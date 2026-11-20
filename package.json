@@ -1,0 +1,17 @@
+{
+  "name": "internet-court-integration",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "audit:collection": "node scripts/verify-historical-collection.mjs",
+    "check": "npm run check:writing && npm test",
+    "check:writing": "node scripts/check-writing.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "genlayer-js": "1.1.8"
+  }
+}
