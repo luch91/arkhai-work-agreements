@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Studio-dev transaction review</title>
+    <link rel="stylesheet" href="/style.css">
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <p class="network">Studio-dev <span>61997</span></p>
+          <h1>Review a GenLayer transaction</h1>
+        </div>
+        <button id="connect" type="button">Connect wallet</button>
+      </header>
+
+      <section aria-labelledby="transaction-title">
+        <h2 id="transaction-title">Transaction</h2>
+        <form id="operation">
+          <label>Job file <input id="job" type="file" accept="application/json,.json" required></label>
+          <button id="estimate" type="submit" disabled>Estimate fees</button>
+        </form>
+        <p id="action" class="muted" hidden></p>
+      </section>
+
+      <section id="review" aria-labelledby="review-title" hidden>
+        <h2 id="review-title">Fee and allocation</h2>
+        <dl id="allocation"></dl>
+        <button id="authorise" type="button">Review in wallet</button>
+      </section>
+
+      <section aria-labelledby="tracking-title">
+        <h2 id="tracking-title">Transaction status</h2>
+        <form id="tracking">
+          <label>Transaction hash <input id="hash" type="text" pattern="0x[0-9a-fA-F]{64}" spellcheck="false" required></label>
+          <button type="submit" id="track" disabled>Track</button>
+        </form>
+        <p id="status" role="status" aria-live="polite">Connect a Studio-dev wallet to begin.</p>
+      </section>
+    </main>
+    <script type="module" src="/main.mjs"></script>
+  </body>
+</html>

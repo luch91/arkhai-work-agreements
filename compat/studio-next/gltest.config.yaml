@@ -1,0 +1,8 @@
+networks:
+  default: studio_devnet
+  studio_devnet:
+    default_wait_interval: 15000
+    default_wait_retries: 40
+paths:
+  contracts: contracts
+  artifacts: artifacts/gltest

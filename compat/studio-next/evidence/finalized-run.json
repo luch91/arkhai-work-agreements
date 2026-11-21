@@ -1,0 +1,203 @@
+{
+  "schemaVersion": 1,
+  "chainId": 61997,
+  "signer": "0x875C380d2CFE7b6BaFDF34F57394E4FEF332e205",
+  "faucetTransaction": "0xeb6d7064c95697871ddc891c6522d5232a40be6c51074a45ba6b732261ef0c72",
+  "startingBalance": "10000000000000000000",
+  "observedSignerBalance": "9998762179999987482",
+  "observedEscalatingBalance": "0",
+  "finalizedDeposits": "404192485600144928",
+  "reservedFeesAndValue": "404192485600144931",
+  "transactions": [
+    {
+      "id": "counsel",
+      "hash": "0x39a9033baaf019a9024d21c4039b64d8157c64f9af45db6afd911f1b0e65d9f7",
+      "address": "0x802dfB88ccfFc4959c91047109C2a4723f29F066",
+      "status": "FINALIZED",
+      "execution": "FINISHED_WITH_RETURN",
+      "feeDeposit": "100000000000010352",
+      "payableValue": "0",
+      "executionConsumed": "78731500000000",
+      "messageFeesConsumed": "0"
+    },
+    {
+      "id": "dissensus",
+      "hash": "0x32ec2b0ac00102fd93cc3231d69a8efadbb2080a1c87f9d8ed765d920824b571",
+      "address": "0x128394B37cA6E33f0b7711Ec6e87958568A36556",
+      "status": "FINALIZED",
+      "execution": "FINISHED_WITH_RETURN",
+      "feeDeposit": "100000000000010352",
+      "payableValue": "0",
+      "executionConsumed": "78699500000000",
+      "messageFeesConsumed": "0"
+    },
+    {
+      "id": "escalating",
+      "hash": "0x78991b90bbabd305b586eb43c6df7fc346a0bf2a518522afc8e52494b436a864",
+      "address": "0xa3dED11F25D11c71353b977Da36ebF8B040D2C65",
+      "status": "FINALIZED",
+      "execution": "FINISHED_WITH_RETURN",
+      "feeDeposit": "100000000000010352",
+      "payableValue": "0",
+      "executionConsumed": "78732250000000",
+      "messageFeesConsumed": "0"
+    },
+    {
+      "id": "dissensus-resolve",
+      "hash": "0x9ea6489cb8dc6bbb31719b8e6081aaa9cf2d1c27666f7d31f028c4a703c2784b",
+      "address": "0x128394B37cA6E33f0b7711Ec6e87958568A36556",
+      "status": "FINALIZED",
+      "execution": "FINISHED_WITH_RETURN",
+      "feeDeposit": "380064000010352",
+      "payableValue": "0",
+      "executionConsumed": "78948000000000",
+      "messageFeesConsumed": "0"
+    },
+    {
+      "id": "escalating-open",
+      "hash": "0xccc8f1316f82fbc14ba372151de52e04850fffd3b5eff3b15f56327cec133041",
+      "address": "0xa3dED11F25D11c71353b977Da36ebF8B040D2C65",
+      "status": "FINALIZED",
+      "execution": "FINISHED_WITH_RETURN",
+      "feeDeposit": "378508800010352",
+      "payableValue": "0",
+      "executionConsumed": "78632000000000",
+      "messageFeesConsumed": "0"
+    },
+    {
+      "id": "escalating-resolve",
+      "hash": "0x80dfa4a40f864c47cd20ce11dfc5daae6d71da35fb813a834d11a1d4cbc7c995",
+      "address": "0xa3dED11F25D11c71353b977Da36ebF8B040D2C65",
+      "status": "FINALIZED",
+      "execution": "FINISHED_WITH_RETURN",
+      "feeDeposit": "378955200010352",
+      "payableValue": "0",
+      "executionConsumed": "78709000000000",
+      "messageFeesConsumed": "0"
+    },
+    {
+      "id": "counsel-insufficient",
+      "hash": "0xd2b24e47ed87494bd0a9b8fae06b1bff10584e8625201ed0cab244f61b7fd8c6",
+      "address": "0x802dfB88ccfFc4959c91047109C2a4723f29F066",
+      "status": "FINALIZED",
+      "execution": "FINISHED_WITH_RETURN",
+      "feeDeposit": "378504000010352",
+      "payableValue": "0",
+      "executionConsumed": "78631000000000",
+      "messageFeesConsumed": "0"
+    },
+    {
+      "id": "counsel-duplicate",
+      "hash": "0xb67227c96bd328e158aa2fb31818db734b76c1f489896bdfb0cd0460b0864c0a",
+      "address": "0x802dfB88ccfFc4959c91047109C2a4723f29F066",
+      "status": "FINALIZED",
+      "execution": "FINISHED_WITH_ERROR",
+      "feeDeposit": "100000000000010352",
+      "payableValue": "0",
+      "executionConsumed": "78628000000000",
+      "messageFeesConsumed": "0"
+    },
+    {
+      "id": "counsel-evidence",
+      "hash": "0xb57e305bee32625e7d6f9632dae51bc31441c381b5abbf48c2c1f20be6788f5e",
+      "address": "0x802dfB88ccfFc4959c91047109C2a4723f29F066",
+      "status": "FINALIZED",
+      "execution": "FINISHED_WITH_RETURN",
+      "feeDeposit": "384868800010352",
+      "payableValue": "0",
+      "executionConsumed": "80069250000000",
+      "messageFeesConsumed": "0"
+    },
+    {
+      "id": "escalating-stake-one",
+      "hash": "0x0f426c3880cecf0376b6f7cae6f5ca9a9ed4ddd7cb81084d39c865505a4f8e70",
+      "address": "0xa3dED11F25D11c71353b977Da36ebF8B040D2C65",
+      "status": "FINALIZED",
+      "execution": "FINISHED_WITH_RETURN",
+      "feeDeposit": "378508800010352",
+      "payableValue": "1",
+      "executionConsumed": "78632000000000",
+      "messageFeesConsumed": "0"
+    },
+    {
+      "id": "escalating-comparative",
+      "hash": "0xa145bf676bfec1a6a9967f5724dc073121ee6049cf26b164e7693d21827846e6",
+      "address": "0xa3dED11F25D11c71353b977Da36ebF8B040D2C65",
+      "status": "FINALIZED",
+      "execution": "FINISHED_WITH_RETURN",
+      "feeDeposit": "383487600010352",
+      "payableValue": "0",
+      "executionConsumed": "79869250000000",
+      "messageFeesConsumed": "0"
+    },
+    {
+      "id": "escalating-stake-two",
+      "hash": "0x876fe2c911eae1b620cc1c97b5565eadb48d901ca5e38be26e625dc9ea022fb6",
+      "address": "0xa3dED11F25D11c71353b977Da36ebF8B040D2C65",
+      "status": "FINALIZED",
+      "execution": "FINISHED_WITH_RETURN",
+      "feeDeposit": "378508800010352",
+      "payableValue": "2",
+      "executionConsumed": "78632000000000",
+      "messageFeesConsumed": "0"
+    },
+    {
+      "id": "escalating-multi-lens",
+      "hash": "0x909502a4ecbce94efb12caa68ae10378f169a3215eebf8b190766f41b407635d",
+      "address": "0xa3dED11F25D11c71353b977Da36ebF8B040D2C65",
+      "status": "FINALIZED",
+      "execution": "FINISHED_WITH_RETURN",
+      "feeDeposit": "391285200010352",
+      "payableValue": "0",
+      "executionConsumed": "164601750000000",
+      "messageFeesConsumed": "0"
+    },
+    {
+      "id": "escalating-treasury",
+      "hash": "0x576fcae3c85b9fefa26c8f2d9c21133c194815d6fe8976d09410538d5ffe99aa",
+      "address": "0xa3dED11F25D11c71353b977Da36ebF8B040D2C65",
+      "status": "FINALIZED",
+      "execution": "FINISHED_WITH_RETURN",
+      "feeDeposit": "759794400010352",
+      "payableValue": "0",
+      "executionConsumed": "126304500000000",
+      "messageFeesConsumed": "0",
+      "messages": [
+        {
+          "messageType": "0",
+          "recipient": "0x875C380d2CFE7b6BaFDF34F57394E4FEF332e205",
+          "value": 3,
+          "data": "",
+          "onAcceptance": false
+        }
+      ]
+    }
+  ],
+  "reconciledNetFees": "1237820000012518",
+  "reconciledRefunds": "402954665600132410",
+  "decisions": [
+    {
+      "id": "counsel-insufficient",
+      "inputHash": "0xdb6624b751ab9022199fa562016efe54aee39b9fc97682cef708fec0553aa4fa",
+      "transactionId": "0xd2b24e47ed87494bd0a9b8fae06b1bff10584e8625201ed0cab244f61b7fd8c6",
+      "evidence_findings": [],
+      "input_hash": "0xdb6624b751ab9022199fa562016efe54aee39b9fc97682cef708fec0553aa4fa",
+      "policy_version": "counsel-1",
+      "reason": "No public HTTPS evidence reference was supplied.",
+      "verdict": "undetermined"
+    },
+    {
+      "id": "counsel-evidence",
+      "inputHash": "0x6b61f100ff89c7c88fc1f2c7db3818cf35a62d785bf33178c7055ba61fbf0ab4",
+      "transactionId": "0xb57e305bee32625e7d6f9632dae51bc31441c381b5abbf48c2c1f20be6788f5e",
+      "evidence_findings": [
+        "The report lists a passing distinct-keys check that creates separate order records.",
+        "It reports sixteen overlapping same-key requests, with responses containing one order ID and the shared SQLite database containing exactly one order."
+      ],
+      "input_hash": "0x6b61f100ff89c7c88fc1f2c7db3818cf35a62d785bf33178c7055ba61fbf0ab4",
+      "policy_version": "counsel-1",
+      "reason": "The report matches the pinned revision and supports all demanded checks.",
+      "verdict": "approve"
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+genlayer-py==0.19.0rc3
+genlayer-test==0.30.0rc3

@@ -15,3 +15,5 @@ Run `npm run audit:collection` to verify the historical Counsel Sepolia collecti
 Run `node scripts/verify-supervisor.mjs <query.json>` to read and verify a Studionet Counsel decision. Supply the supervisor `address`, `submitter`, `transactionId` and the `envelope` returned by Counsel's `createSupervisionEnvelope`. Run this with a query produced from the stored case. The command requires no wallet and performs read-only RPC calls.
 
 The repository name is provisional. See the [Phase 0 audit](docs/phase-0-audit.md) for pinned upstream revisions, network checks and open release gates.
+
+The [Studio-dev compatibility report](docs/studio-next-compatibility.md) records the GenVM v0.4 source ports, isolated release candidates and fee tests.

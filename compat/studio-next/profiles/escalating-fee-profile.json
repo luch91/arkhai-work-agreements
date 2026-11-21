@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "network": "studio_devnet",
+  "measuredAt": "2026-11-21T00:00:21Z",
+  "chainId": 61997,
+  "deploy": {
+    "leaderTimeunitsAllocation": "125",
+    "validatorTimeunitsAllocation": "250",
+    "executionBudgetPerRound": "98415312500000",
+    "totalMessageFees": "0",
+    "rotationsPerRound": "3"
+  },
+  "methods": {
+    "open_dispute": {
+      "leaderTimeunitsAllocation": "125",
+      "validatorTimeunitsAllocation": "250",
+      "executionBudgetPerRound": "98290000000000",
+      "totalMessageFees": "0",
+      "rotationsPerRound": "3"
+    },
+    "resolve": {
+      "leaderTimeunitsAllocation": "125",
+      "validatorTimeunitsAllocation": "250",
+      "executionBudgetPerRound": "205752187500000",
+      "totalMessageFees": "0",
+      "rotationsPerRound": "3"
+    },
+    "withdraw_treasury": {
+      "leaderTimeunitsAllocation": "125",
+      "validatorTimeunitsAllocation": "250",
+      "executionBudgetPerRound": "157880625000000",
+      "totalMessageFees": "150000000000000",
+      "rotationsPerRound": "3"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "reportSha256": "2a095c4c45469dcc2d7b35431ce50a8a4103b9abafe625eca2075635fdcff46a",
+  "report": {
+    "kind": "Local Studio-dev compatibility evidence",
+    "revision": "5235c378384190aa600f35dfa229345b4b1bee12",
+    "runner": "Node v24.11.0",
+    "command": "node --test test/order-service.test.mjs",
+    "passed": [
+      "sequential retries return the persisted order",
+      "overlapping requests with one key create exactly one order",
+      "distinct keys with distinct orders create separate records",
+      "a rejected request can be corrected and retried with the same key",
+      "reusing a key for another payload preserves the original order"
+    ],
+    "countedRequests": 16,
+    "expectedPersistedOrders": 1,
+    "assertions": "Two independent workers shared SQLite. Their same-key responses contained one order ID and the database contained one order. Five assertions groups passed."
+  },
+  "source": "https://postman-echo.com/get?report=%7B%22kind%22%3A%22Local%20Studio-dev%20compatibility%20evidence%22%2C%22revision%22%3A%225235c378384190aa600f35dfa229345b4b1bee12%22%2C%22runner%22%3A%22Node%20v24.11.0%22%2C%22command%22%3A%22node%20--test%20test%2Forder-service.test.mjs%22%2C%22passed%22%3A%5B%22sequential%20retries%20return%20the%20persisted%20order%22%2C%22overlapping%20requests%20with%20one%20key%20create%20exactly%20one%20order%22%2C%22distinct%20keys%20with%20distinct%20orders%20create%20separate%20records%22%2C%22a%20rejected%20request%20can%20be%20corrected%20and%20retried%20with%20the%20same%20key%22%2C%22reusing%20a%20key%20for%20another%20payload%20preserves%20the%20original%20order%22%5D%2C%22countedRequests%22%3A16%2C%22expectedPersistedOrders%22%3A1%2C%22assertions%22%3A%22Two%20independent%20workers%20shared%20SQLite.%20Their%20same-key%20responses%20contained%20one%20order%20ID%20and%20the%20database%20contained%20one%20order.%20Five%20assertions%20groups%20passed.%22%7D"
+}

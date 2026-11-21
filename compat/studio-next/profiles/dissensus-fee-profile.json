@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "network": "studio_devnet",
+  "measuredAt": "2026-11-21T00:00:21Z",
+  "chainId": 61997,
+  "deploy": {
+    "leaderTimeunitsAllocation": "125",
+    "validatorTimeunitsAllocation": "250",
+    "executionBudgetPerRound": "98374375000000",
+    "totalMessageFees": "0",
+    "rotationsPerRound": "3"
+  },
+  "methods": {
+    "resolve": {
+      "leaderTimeunitsAllocation": "125",
+      "validatorTimeunitsAllocation": "250",
+      "executionBudgetPerRound": "98685000000000",
+      "totalMessageFees": "0",
+      "rotationsPerRound": "3"
+    }
+  }
+}
