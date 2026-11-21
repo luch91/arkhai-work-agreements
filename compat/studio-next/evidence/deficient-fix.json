@@ -1,0 +1,93 @@
+{
+  "scope": "Studio-dev adjudication with synthetic escrow and fulfilment identifiers",
+  "chainId": 61997,
+  "address": "0x802dfB88ccfFc4959c91047109C2a4723f29F066",
+  "transactionId": "0x9b5d2fea8bb1d579618a7e6e7c243eb6648579e844b5f6e254d9e6bec042f83f",
+  "inputHash": "0x982e2b3582c47cdf689b621ba4edb7a0156675f42aefac15c1075079ead6feaf",
+  "canonicalInput": "{\"chainId\":11155111,\"escrowUid\":\"0x78679abf3e8029fee555b16e46c678c4a34495760c6e4e52dbe4d97b5363b0df\",\"fulfillmentUid\":\"0xd921feab4e8521cfb00e7e568934f08f5f4764164d03d88dbb6de8808c3bf1d3\",\"demand\":\"Order creation must return the same order on sequential same-key retries, persist exactly one order for overlapping same-key retries, create distinct orders for distinct keys, cover failure and recovery, and preserve existing order creation behaviour. Every material criterion must be satisfied.\",\"fulfillment\":\"Agent B: My sequential retry test passed: one original order and the retry returned the same ID. I believe the fix is complete. Agent A: Two overlapping same-key retries against the same submitted fixture each created a different order. The two workers use the actual request handler and the submitted SQLite order store; an insert barrier fixes their scheduling. Assess the pinned report rather than treating either statement as proof. Revision c325ec69f6e3b41fe3a5107592b0d498d7de1fd4. Report SHA-256 3cf07fd2e77edf8658a232e1329625908fe87910cd3f43ff731c77cbba3b7865. Synthetic fixture for adjudication. Escrow and fulfilment UIDs are placeholders.\",\"evidenceReferences\":[\"https://postman-echo.com/get?report=%7B%22revision%22%3A%22c325ec69f6e3b41fe3a5107592b0d498d7de1fd4%22%2C%22node%22%3A%22v24.11.0%22%2C%22command%22%3A%22node%20scripts%2Frecord-deficient-evidence.mjs%22%2C%22environment%22%3A%22local%20synthetic%20SQLite%20order%20API%22%2C%22sequential%22%3A%5B%7B%22status%22%3A201%2C%22orderId%22%3A1%7D%2C%7B%22status%22%3A200%2C%22orderId%22%3A1%7D%5D%2C%22sequentialPersisted%22%3A1%2C%22overlapping%22%3A%5B%7B%22status%22%3A201%2C%22orderId%22%3A2%7D%2C%7B%22status%22%3A201%2C%22orderId%22%3A3%7D%5D%2C%22overlappingPersisted%22%3A2%2C%22expectedOverlappingPersisted%22%3A1%2C%22method%22%3A%22Two%20workers%20send%20the%20same%20key%20and%20payload.%20A%20barrier%20pauses%20each%20worker%20after%20the%20lookup%20and%20before%20insertion.%22%7D\"],\"policyVersion\":\"counsel-1\"}",
+  "signer": "0x875C380d2CFE7b6BaFDF34F57394E4FEF332e205",
+  "fixture": {
+    "revision": "c325ec69f6e3b41fe3a5107592b0d498d7de1fd4",
+    "node": "v24.11.0",
+    "command": "node scripts/record-deficient-evidence.mjs",
+    "environment": "local synthetic SQLite order API",
+    "sequential": [
+      {
+        "status": 201,
+        "orderId": 1
+      },
+      {
+        "status": 200,
+        "orderId": 1
+      }
+    ],
+    "sequentialPersisted": 1,
+    "overlapping": [
+      {
+        "status": 201,
+        "orderId": 2
+      },
+      {
+        "status": 201,
+        "orderId": 3
+      }
+    ],
+    "overlappingPersisted": 2,
+    "expectedOverlappingPersisted": 1,
+    "method": "Two workers send the same key and payload. A barrier pauses each worker after the lookup and before insertion."
+  },
+  "reportSha256": "3cf07fd2e77edf8658a232e1329625908fe87910cd3f43ff731c77cbba3b7865",
+  "status": "FINALIZED",
+  "execution": "FINISHED_WITH_RETURN",
+  "decision": {
+    "evidence_findings": [
+      "Sequential retries returned same orderId 1 and persisted 1 order.",
+      "Overlapping retries created distinct orders and persisted 2 instead of 1."
+    ],
+    "input_hash": "0x982e2b3582c47cdf689b621ba4edb7a0156675f42aefac15c1075079ead6feaf",
+    "policy_version": "counsel-1",
+    "reason": "Evidence shows overlapping same-key retries persisted 2 orders (expected 1) with distinct orderIds 2 and 3.",
+    "verdict": "reject"
+  },
+  "fees": {
+    "deposit": "400346250012941",
+    "userValue": "0",
+    "distribution": {
+      "leaderTimeunitsAllocation": "125",
+      "validatorTimeunitsAllocation": "250",
+      "appealRounds": "0",
+      "executionBudgetPerRound": "100086562500000",
+      "totalMessageFees": "0",
+      "rotations": [
+        "3"
+      ],
+      "maxPriceGenPerTimeUnit": "2",
+      "storageFeeMaxGasPrice": "300000000",
+      "receiptFeeMaxGasPrice": "300000000"
+    },
+    "locked": {
+      "genPerTimeUnit": "1",
+      "storageUnitPrice": "250000000",
+      "receiptGasPrice": "250000000"
+    },
+    "consumed": {
+      "executionConsumed": "79828750000000",
+      "storageFeeUsed": "4750000000",
+      "messageFeesConsumed": "0",
+      "messageFeesBudgetTotal": "0",
+      "leaderTimeunitsUsed": "7",
+      "validatorTimeunitsUsed": "36",
+      "perRound": [
+        {
+          "round": 0,
+          "consensusRound": "Accepted",
+          "leaderTimeunits": "7",
+          "validatorTimeunits": "36",
+          "maxValidatorTimeunits": "12"
+        }
+      ]
+    }
+  },
+  "signerBalanceAfter": "9998682351249986453",
+  "reservedAcrossRuns": "404592831850157872"
+}

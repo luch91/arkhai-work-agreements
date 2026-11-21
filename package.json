@@ -12,6 +12,8 @@
     "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
-    "genlayer-js": "1.1.8"
+    "alkahest-ts": "0.7.2",
+    "genlayer-js": "1.1.8",
+    "viem": "2.55.5"
   }
 }

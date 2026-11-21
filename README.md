@@ -17,3 +17,5 @@ Run `node scripts/verify-supervisor.mjs <query.json>` to read and verify a Studi
 The repository name is provisional. See the [Phase 0 audit](docs/phase-0-audit.md) for pinned upstream revisions, network checks and open release gates.
 
 The [Studio-dev compatibility report](docs/studio-next-compatibility.md) records the GenVM v0.4 source ports, isolated release candidates and fee tests.
+
+See [lifecycle verification](docs/lifecycle-verification.md) for the deficient-fix adjudication and the fresh Sepolia operator flow.

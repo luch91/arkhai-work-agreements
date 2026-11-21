@@ -3,6 +3,8 @@ import { isDeepStrictEqual } from 'node:util';
 import { createClient } from 'genlayer-js';
 import { studioDevnet } from 'genlayer-js/chains';
 import { verifyStudioNext } from './network.mjs';
+import { readAdjudication } from './read-adjudication.mjs';
+import { sha256 } from '../../src/evidence.mjs';
 
 try {
   const record = JSON.parse(await readFile(new URL('./evidence/finalized-run.json', import.meta.url), 'utf8'));
@@ -35,6 +37,17 @@ try {
     if (!isDeepStrictEqual(JSON.parse(raw), decision)) throw new Error(`Finalized decision did not match ${id}.`);
     console.log(`${id}: verified stored verdict ${decision.verdict}`);
   }
+  const deficient = JSON.parse(await readFile(new URL('./evidence/deficient-fix.json', import.meta.url), 'utf8'));
+  const proof = await readAdjudication(client, deficient);
+  const report = new URL(proof.input.evidenceReferences[0]).searchParams.get('report');
+  if (deficient.address !== supervisor || deficient.signer !== record.signer
+      || sha256(report).slice(2) !== deficient.reportSha256 || !isDeepStrictEqual(JSON.parse(report), deficient.fixture)
+      || proof.inputHash !== deficient.inputHash || !isDeepStrictEqual(proof.decision, deficient.decision)
+      || BigInt(proof.receipt.fees.deposit) !== BigInt(deficient.fees.deposit)
+      || BigInt(proof.receipt.fees.userValue) !== 0n) {
+    throw new Error('The deficient-fix proof does not match the finalized decision, evidence or fees.');
+  }
+  console.log(`deficient-fix: ${proof.receipt.statusName} / ${proof.decision.verdict}`);
 } catch (error) {
   console.error(error.shortMessage ?? error.message);
   process.exitCode = 1;
