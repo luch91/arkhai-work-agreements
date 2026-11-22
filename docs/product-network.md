@@ -6,7 +6,9 @@ The stable Studionet RPC returned chain 61999 and schemas for both Penumbra cont
 
 | Studio-dev v0.4 pilot contract | Address | Interface |
 | --- | --- | --- |
-| CounselSupervisor | `0x802dfB88ccfFc4959c91047109C2a4723f29F066` | `evaluate`, `get_decision`, `get_authorized_submitter`, policy `counsel-1` |
+| CounselSupervisor | `0x80dEDa3378c4a7C526D24642b005D92B868418c8` | `evaluate`, `get_decision`, `get_authorized_submitter`, policy `counsel-1` |
+
+The replacement supervisor finalised with signer `0x762FF3b1946cc7e2bedC746c649A7CDF2D47A9f2` and a deposit of 393657500012941 base units. The former supervisor remains available for historical verification. [Replacement deployment](https://explorer-studio-dev.genlayer.com/tx/0x17c2915e59065b1dc30ba86763f584cc425d322f9598c615b8cfdb82a7be86af)
 | DissensusOracle | `0x128394B37cA6E33f0b7711Ec6e87958568A36556` | `resolve`, `get`, `is_contested` |
 | EscalatingVerdict | `0xa3dED11F25D11c71353b977Da36ebF8B040D2C65` | `open_dispute`, `resolve`, `get` |
 

@@ -12,8 +12,8 @@ import { boundedBytes } from './evidence-intake.mjs';
 
 export const deployments = {
   chainId: 61997,
-  supervisor: '0x802dfB88ccfFc4959c91047109C2a4723f29F066',
-  signer: '0x875C380d2CFE7b6BaFDF34F57394E4FEF332e205',
+  supervisor: '0x80dEDa3378c4a7C526D24642b005D92B868418c8',
+  signer: '0x762FF3b1946cc7e2bedC746c649A7CDF2D47A9f2',
   dissensus: '0x128394B37cA6E33f0b7711Ec6e87958568A36556',
   escalating: '0xa3dED11F25D11c71353b977Da36ebF8B040D2C65',
 };
@@ -184,6 +184,7 @@ export async function advanceAssessment(env, agreement, job, persistIntent) {
   }
 
   if (state.active) return { recovery: true };
+  if (env.STUDIO_NEXT_FUNDED_AGREEMENT && env.STUDIO_NEXT_FUNDED_AGREEMENT !== agreement.id) return { configuration: true };
   const cap = BigInt(env.STUDIO_NEXT_MAX_FEE ?? '0');
   if (!HASH.test(env.STUDIO_NEXT_OPERATOR_KEY ?? '') || cap <= 0n) return { configuration: true };
   const account = createAccount(env.STUDIO_NEXT_OPERATOR_KEY);

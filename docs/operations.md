@@ -15,6 +15,7 @@ Install the root dependencies with `npm ci` and the isolated SDK with `npm --pre
 | `SEPOLIA_MAX_GAS_WEI` | Authorised maximum per Sepolia action in base units. The Worker issues a capped quote before enabling payment. |
 | `STUDIO_NEXT_OPERATOR_KEY` | Worker secret for the dedicated Studio-dev signer already authorised by the deployed supervisor. |
 | `STUDIO_NEXT_MAX_FEE` | Authorised Studio-dev fee deposit per submission in base units. All pilot assessment calls use zero payable value. |
+| `STUDIO_NEXT_FUNDED_AGREEMENT` | Agreement whose assessment the dedicated test wallet is authorised to fund. |
 
 Only the Studio-dev operator key belongs in the Worker. Sepolia payer, fulfiller and oracle wallets authorise transactions locally. Deployments and contract interfaces are recorded in the [network decision](product-network.md). The NLA adapter uses the four-field demand ABI from the pinned upstream `nla.ts`, with the canonical work agreement as the demand and Counsel as the adjudicator. [Pinned NLA source](https://github.com/arkhai-io/natural-language-agreements/blob/13cd580ef2417e20c0507dd22fabb719fdf4c75a/nla.ts)
 
