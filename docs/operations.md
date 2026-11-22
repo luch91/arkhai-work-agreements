@@ -1,0 +1,31 @@
+# Operations and recovery
+
+## Deployment
+
+The Cloudflare Worker serves the static workspace, same-origin API and scheduled verifier. D1 database `arkhai-work-agreements` is bound as `DB`. The private Standard R2 bucket `arkhai-work-agreements-evidence` is bound as `EVIDENCE`. The Worker stores file bytes under the agreement ID and SHA-256. Only an authenticated participant can download them, and the Worker checks the digest on retrieval.
+
+Install the root dependencies with `npm ci` and the isolated SDK with `npm --prefix compat/studio-next ci --ignore-scripts`. Verify account and binding selection with `npx wrangler whoami`. Apply schema changes with `npx wrangler d1 migrations apply arkhai-work-agreements --remote` and deploy with `npx wrangler deploy`. Verify the frontend, `/api/health` and `node scripts/check-hosted-app.mjs <origin>`. The script adds a labelled acceptance-check agreement with disposable wallets. It does not submit a chain transaction.
+
+## Runtime configuration
+
+| Binding | Purpose |
+| --- | --- |
+| `SEPOLIA_ORACLE_WALLET` | Public wallet address for the agreement's trusted Sepolia oracle. It must differ from the payer and fulfiller. |
+| `SEPOLIA_RPC_URL` | Optional Sepolia provider override. Put authenticated RPC URLs in Worker secrets. |
+| `SEPOLIA_MAX_GAS_WEI` | Authorised maximum per Sepolia action in base units. The Worker issues a capped quote before enabling payment. |
+| `STUDIO_NEXT_OPERATOR_KEY` | Worker secret for the dedicated Studio-dev signer already authorised by the deployed supervisor. |
+| `STUDIO_NEXT_MAX_FEE` | Authorised Studio-dev fee deposit per submission in base units. All pilot assessment calls use zero payable value. |
+
+Only the Studio-dev operator key belongs in the Worker. Sepolia payer, fulfiller and oracle wallets authorise transactions locally. Deployments and contract interfaces are recorded in the [network decision](product-network.md). The NLA adapter uses the four-field demand ABI from the pinned upstream `nla.ts`, with the canonical work agreement as the demand and Counsel as the adjudicator. [Pinned NLA source](https://github.com/arkhai-io/natural-language-agreements/blob/13cd580ef2417e20c0507dd22fabb719fdf4c75a/nla.ts)
+
+## Recovery
+
+- **RPC timeout or pending finality.** Keep the job and transaction hash. The Worker defers the next attempt and the scheduled job resumes after the delay. Use the agreement's refresh control for a new read.
+- **Sepolia hash missing.** Use the signing wallet's history and enter the original transaction hash in the agreement. The verifier checks the signer, exact call, gas limits, canonical block and expected effects. Confirm a final revert before reserving another attempt. A wallet rejection with no hash leaves a reservation that needs operator review.
+- **Studio-dev broadcast outcome unknown.** Compare the signer history with the saved operation and case, then attach the known hash as the agreement oracle. The Worker validates finality and calldata before persisting the result.
+- **Manual review.** Inspect the frozen evidence and disputed criterion. No automatic payment action follows this state. A payer may use the verified expiry reclaim path when the escrow qualifies.
+- **Worker restart or redeployment.** Keep the same D1 and R2 bindings. Jobs retain the lease, intent, hash and next-check time across Worker restarts. Use additive migrations and verify the existing record with the participant wallet before sending another transaction.
+
+## Pilot scope
+
+The Worker reads public GitHub PR and CI metadata for an exact commit and checks these artefacts separately from the immutable evidence passed to Counsel. Automatic adjudication requires up to three short, commit-pinned public files. Private, inaccessible or changed evidence goes to manual review. The existing supervisor's unstructured findings are accepted for automated settlement only when the Worker can validate each criterion and its evidence references.

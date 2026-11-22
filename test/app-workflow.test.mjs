@@ -1,0 +1,164 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
+import { test } from 'node:test';
+import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
+import worker from '../app/worker.mjs';
+import { append, getAgreement } from '../app/store.mjs';
+import { paymentIntent } from '../app/payment.mjs';
+import { RequestError } from '../app/domain.mjs';
+import { sha256 } from '../src/evidence.mjs';
+
+const origin = 'https://agreements.example';
+const signer = () => privateKeyToAccount(generatePrivateKey());
+const migrations = ['0001_workflow.sql', '0002_authentication_audit.sql']
+  .map(name => readFileSync(new URL(`../app/migrations/${name}`, import.meta.url), 'utf8'));
+
+function harness(testContext) {
+  const sqlite = new DatabaseSync(':memory:');
+  for (const migration of migrations) sqlite.exec(migration);
+  testContext.after(() => sqlite.close());
+  const db = {
+    prepare(sql) {
+      const prepared = sqlite.prepare(sql);
+      return {
+        bind(...args) {
+          return {
+            first: async () => prepared.get(...args) ?? null,
+            all: async () => ({ success: true, results: prepared.all(...args) }),
+            run: async () => ({ meta: prepared.run(...args) }),
+          };
+        },
+        all: async () => ({ success: true, results: prepared.all() }),
+      };
+    },
+    async batch(statements) {
+      sqlite.exec('BEGIN');
+      try {
+        const values = await Promise.all(statements.map(statement => statement.run()));
+        sqlite.exec('COMMIT');
+        return values;
+      } catch (error) {
+        sqlite.exec('ROLLBACK');
+        throw error;
+      }
+    },
+  };
+  const storage = new Map();
+  const env = { DB: db, SEPOLIA_ORACLE_WALLET: signer().address,
+    EVIDENCE: {
+      async put(key, bytes) { storage.set(key, bytes.slice()); },
+      async get(key) {
+        const bytes = storage.get(key);
+        return bytes ? { arrayBuffer: async () => bytes.buffer } : null;
+      },
+    },
+  };
+  const ctx = { waitUntil(promise) { background.push(promise); } };
+  const background = [];
+  async function call(path, { token, data, key = crypto.randomUUID() } = {}) {
+    return worker.fetch(new Request(`${origin}/api/${path}`, {
+      method: data === undefined ? 'GET' : 'POST',
+      headers: { ...(token && { authorization: `Bearer ${token}` }),
+        ...(data !== undefined && { 'content-type': 'application/json', 'idempotency-key': key }) },
+      body: data === undefined ? undefined : JSON.stringify(data),
+    }), env, ctx);
+  }
+  async function authenticate(account) {
+    const challenge = await (await call('auth/challenge', { data: { wallet: account.address } })).json();
+    const data = { id: challenge.id, signature: await account.signMessage({ message: challenge.message }) };
+    const response = await call('auth/verify', { data });
+    assert.equal(response.status, 200);
+    assert.equal((await call('auth/verify', { data })).status, 401);
+    return (await response.json()).token;
+  }
+  return { env, sqlite, call, authenticate, background };
+}
+
+function agreementTerms(fulfiller) {
+  return {
+    fulfiller, task: 'Persist one order for same-key concurrent retries.', deliverables: ['Order handler patch'],
+    criteria: ['Concurrent retries persist one order'], evidenceRequirements: 'A pinned deterministic test report.',
+    disputeProcedure: 'Counsel checks admissible evidence after both advisory assessments.',
+    deadline: '2099-06-01T00:00:00.000Z', expiry: '2099-06-02T00:00:00.000Z',
+  };
+}
+
+test('two wallets accept the same immutable version and duplicate creates return the original agreement', async t => {
+  const { call, authenticate } = harness(t);
+  const payer = signer();
+  const fulfiller = signer();
+  const outsider = signer();
+  const payerToken = await authenticate(payer);
+  const fulfillerToken = await authenticate(fulfiller);
+  const outsiderToken = await authenticate(outsider);
+  const terms = agreementTerms(fulfiller.address);
+  const key = 'create-agreement-idempotency';
+  const [a, b] = await Promise.all([
+    call('agreements', { token: payerToken, key, data: terms }),
+    call('agreements', { token: payerToken, key, data: terms }),
+  ]);
+  assert.ok([200, 201].includes(a.status) && [200, 201].includes(b.status));
+  const agreement = await a.json();
+  assert.equal((await b.json()).id, agreement.id);
+  assert.equal((await call('agreements', { token: payerToken, key, data: { ...terms, task: 'Other task' } })).status, 409);
+  const path = `agreements/${agreement.id}`;
+  assert.equal((await call(path, { token: fulfillerToken })).status, 404);
+  const proposal = await (await call(`${path}/messages`, { token: payerToken })).json();
+  assert.equal((await call(`${path}/propose`, {
+    token: payerToken, data: { signature: await outsider.signMessage({ message: proposal.propose }) },
+  })).status, 403);
+  assert.equal((await call(`${path}/propose`, {
+    token: payerToken, data: { signature: await payer.signMessage({ message: proposal.propose }) },
+  })).status, 200);
+  assert.equal((await call(path, { token: outsiderToken })).status, 404);
+  const old = await (await call(`${path}/messages`, { token: fulfillerToken })).json();
+  const oldSignature = await fulfiller.signMessage({ message: old.accept });
+  await call(`${path}/revise`, { token: payerToken, data: { ...terms, criteria: ['Exactly one persisted record under concurrent retries'] } });
+  const revised = await (await call(`${path}/messages`, { token: payerToken })).json();
+  await call(`${path}/propose`, { token: payerToken, data: { signature: await payer.signMessage({ message: revised.propose }) } });
+  assert.equal((await call(`${path}/accept`, { token: fulfillerToken, data: { signature: oldSignature } })).status, 403);
+  const acceptedMessage = (await (await call(`${path}/messages`, { token: fulfillerToken })).json()).accept;
+  const accepted = await call(`${path}/accept`, {
+    token: fulfillerToken, data: { signature: await fulfiller.signMessage({ message: acceptedMessage }) },
+  });
+  assert.equal(accepted.status, 200);
+  const audit = await (await call(path, { token: payerToken })).json();
+  assert.equal(audit.agreement.state, 'accepted');
+  assert.equal(audit.agreement.version.number, 2);
+  assert.deepEqual(audit.events.map(event => event.action), ['created', 'propose', 'revise', 'propose', 'accept']);
+  assert.throws(() => paymentIntent(audit.agreement, fulfiller.address.toLowerCase(), 'approve'), RequestError);
+  assert.equal(paymentIntent(audit.agreement, payer.address.toLowerCase(), 'approve').chainId, 11155111);
+});
+
+test('private evidence is participant-only and forces manual review without a payment action', async t => {
+  const { call, authenticate, env, sqlite, background } = harness(t);
+  const payer = signer();
+  const fulfiller = signer();
+  const outsider = signer();
+  const payerToken = await authenticate(payer);
+  const fulfillerToken = await authenticate(fulfiller);
+  const outsiderToken = await authenticate(outsider);
+  const created = await (await call('agreements', { token: payerToken, data: agreementTerms(fulfiller.address) })).json();
+  const seeded = { ...created, revision: 2, state: 'under_review', escrow: { uid: sha256('fixture escrow') },
+    fulfilment: { hash: sha256('fixture fulfilment'), uid: sha256('fixture fulfilment uid') } };
+  await append(env.DB, seeded, 'test:fixture', 'test:seed', 'local-fixture', sha256('fixture'), new Date().toISOString());
+  const path = `agreements/${created.id}`;
+  const evidenceResult = await call(`${path}/evidence`, { token: fulfillerToken, data: { type: 'test-report', content: 'dGVzdA==', filename: 'report.txt' } });
+  assert.equal(evidenceResult.status, 200);
+  const item = (await evidenceResult.json()).evidence[0];
+  const filePath = `${path}/file/${item.id}`;
+  assert.equal((await call(filePath, { token: outsiderToken })).status, 404);
+  assert.equal(await (await call(filePath, { token: payerToken })).text(), 'test');
+  const opened = await call(`${path}/dispute`, { token: payerToken, data: { objection: 'Concurrent test missing.' } });
+  assert.equal(opened.status, 200);
+  const response = await call(`${path}/respond`, { token: fulfillerToken, data: { response: 'See the private report.' } });
+  assert.equal(response.status, 202);
+  await Promise.all(background);
+  const state = await getAgreement(env.DB, created.id);
+  assert.equal(state.state, 'manual_review');
+  assert.equal(state.decision.outcome, 'INDETERMINATE');
+  assert.equal(state.escrow.uid, seeded.escrow.uid);
+  assert.throws(() => paymentIntent(state, created.oracle, 'arbitrate'), RequestError);
+  assert.throws(() => sqlite.exec('DELETE FROM agreement_events'), /immutable/i);
+});

@@ -28,5 +28,7 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci
+      - name: Install the isolated Studio-dev SDK used by the Worker
+        run: npm --prefix compat/studio-next ci --ignore-scripts
       - name: Check writing and run tests
         run: npm run check

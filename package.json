@@ -10,11 +10,16 @@
     "demo:dispute": "node scripts/demo-dispute.mjs",
     "check": "npm run check:writing && npm test",
     "check:writing": "node scripts/check-writing.mjs",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "app:dev": "wrangler dev",
+    "app:migrate": "wrangler d1 migrations apply arkhai-work-agreements --local"
   },
   "dependencies": {
     "alkahest-ts": "0.7.2",
     "genlayer-js": "1.1.8",
     "viem": "2.55.5"
+  },
+  "devDependencies": {
+    "wrangler": "4.166.0"
   }
 }

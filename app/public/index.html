@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Arkhai Work Agreements</title>
+    <link rel="stylesheet" href="/style.css">
+  </head>
+  <body>
+    <header>
+      <div class="mast">
+        <div><span class="network">Ethereum Sepolia · GenLayer Studio-dev</span><h1>Arkhai Work Agreements</h1></div>
+        <button id="connect" type="button">Sign in with wallet</button>
+      </div>
+    </header>
+    <main>
+      <div id="status" role="status" aria-live="polite"></div>
+      <section id="intro">
+        <h2>Your work agreements</h2>
+        <p>Sign in to propose work, review evidence or check a settlement.</p>
+      </section>
+      <div class="workspace" id="workspace" hidden>
+        <aside>
+          <div class="list-heading"><h2>Agreements</h2><button id="new" type="button">New</button></div>
+          <nav id="agreements" aria-label="Agreements"></nav>
+        </aside>
+        <section id="record" aria-label="Agreement record"></section>
+      </div>
+      <template id="terms-form">
+        <form>
+          <label class="counterparty">Fulfiller wallet<input name="fulfiller" required placeholder="0x…" autocomplete="off"></label>
+          <label>Task<textarea name="task" required maxlength="900"></textarea></label>
+          <label>Deliverables, one per line<textarea name="deliverables" required></textarea></label>
+          <label>Acceptance criteria, one per line<textarea name="criteria" required></textarea></label>
+          <div class="dates">
+            <label>Delivery deadline (local time)<input type="datetime-local" name="deadline" required></label>
+            <label>Escrow expiry (local time)<input type="datetime-local" name="expiry" required></label>
+          </div>
+          <label>Evidence requirements<textarea name="evidenceRequirements" required maxlength="700"></textarea></label>
+          <label>Dispute procedure<textarea name="disputeProcedure" required maxlength="700"></textarea></label>
+          <p class="muted">Payment is 1 test USDC. An uncollected escrow can be reclaimed by the payer after expiry.</p>
+          <button type="submit">Save draft</button>
+        </form>
+      </template>
+    </main>
+    <script src="/workspace.mjs" type="module"></script>
+  </body>
+</html>

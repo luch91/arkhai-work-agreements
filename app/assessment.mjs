@@ -1,0 +1,191 @@
+import { createAccount, createClient, decodeInputData, isSuccessful, studioDevnet } from '../compat/studio-next/worker-sdk.mjs';
+import { verifyStudioNext } from '../compat/studio-next/network.mjs';
+import { readAdjudication } from '../compat/studio-next/read-adjudication.mjs';
+import { quoteOperation, submitQuotedOperation } from '../compat/studio-next/fees.mjs';
+import counselProfile from '../compat/studio-next/profiles/counsel-fee-profile.json' with { type: 'json' };
+import dissensusProfile from '../compat/studio-next/profiles/dissensus-fee-profile.json' with { type: 'json' };
+import escalationProfile from '../compat/studio-next/profiles/escalating-fee-profile.json' with { type: 'json' };
+import { bindCounselCase } from '../src/adjudication-case.mjs';
+import { sha256 } from '../src/evidence.mjs';
+import { assert, HASH } from './domain.mjs';
+import { boundedBytes } from './evidence-intake.mjs';
+
+export const deployments = {
+  chainId: 61997,
+  supervisor: '0x802dfB88ccfFc4959c91047109C2a4723f29F066',
+  signer: '0x875C380d2CFE7b6BaFDF34F57394E4FEF332e205',
+  dissensus: '0x128394B37cA6E33f0b7711Ec6e87958568A36556',
+  escalating: '0xa3dED11F25D11c71353b977Da36ebF8B040D2C65',
+};
+
+const profiles = { dissensus: dissensusProfile, open: escalationProfile, resolve: escalationProfile, counsel: counselProfile };
+const balance = value => typeof value === 'bigint' ? value.toString() : value;
+const reader = () => createClient({ chain: studioDevnet });
+const questionFor = agreement => JSON.stringify({
+  agreement: agreement.id, snapshot: agreement.dispute.frozen.hash, criteria: agreement.version.terms.criteria,
+  objection: agreement.dispute.objection, response: agreement.dispute.response,
+  question: 'Does the fulfiller response resolve the objection against every listed acceptance criterion?',
+});
+
+async function verifiedReferences(agreement) {
+  const active = agreement.evidence.filter(item => !item.supersededBy);
+  const records = active.filter(item => item.reference.startsWith('https://raw.githubusercontent.com/'));
+  if (!records.length || records.length > 3 || active.some(item => item.verificationStatus !== 'verified' || item.visibility === 'private')) {
+    return null;
+  }
+  const verification = await Promise.all(records.map(async record => {
+    try {
+      const response = await fetch(record.reference, { redirect: 'error', headers: { 'user-agent': 'arkhai-work-agreements' },
+        signal: AbortSignal.timeout(7000) });
+      if (!response.ok) return false;
+      const bytes = await boundedBytes(response, 12000);
+      return sha256(bytes) === record.contentHash;
+    } catch {
+      return false;
+    }
+  }));
+  return verification.every(Boolean) ? records.map(record => record.reference) : null;
+}
+
+function write(address, functionName, args) {
+  return { kind: 'write', address, functionName, args, payableValue: '0' };
+}
+
+async function prepare(client, agreement, state) {
+  const question = questionFor(agreement);
+  if (state.phase === 'dissensus') {
+    return { operation: write(deployments.dissensus, 'resolve', [question]),
+      first: String(await client.readContract({ address: deployments.dissensus, functionName: 'count', args: [], transactionHashVariant: 'latest-final' })) };
+  }
+  if (state.phase === 'open') return { operation: write(deployments.escalating, 'open_dispute', [question]) };
+  if (state.phase === 'resolve') return { operation: write(deployments.escalating, 'resolve', [state.receipts.open.recordId]) };
+  const { id, version, escrow, fulfilment, dispute } = agreement;
+  const input = bindCounselCase({
+    canonical: dispute.frozen.canonical, snapshotHash: dispute.frozen.hash,
+    expected: { agreementId: id, agreementVersion: version.number, termsHash: version.hash, escrowUid: escrow.uid,
+      fulfilmentUid: fulfilment.uid, fulfilmentHash: fulfilment.hash, disputeId: dispute.id },
+    terms: version.canonical, fulfilment: fulfilment.canonical, evidenceReferences: state.references,
+  });
+  const details = JSON.parse(input.fulfillment);
+  input.fulfillment = JSON.stringify({ ...details, assessments: state.receipts,
+    findingsFormat: 'Return one JSON string in evidence_findings per criterion. Each string contains criterion (one-based number), finding, references (array of supplied URLs) and limitation. Report limits honestly. Reports describe tests and validators do not execute them.' });
+  assert(input.fulfillment.length <= 8000, 422, 'The bound case cannot fit in the existing Counsel interface.');
+  const canonicalInput = JSON.stringify(input);
+  const inputHash = sha256(canonicalInput);
+  return { canonicalInput, operation: write(deployments.supervisor, 'evaluate', [inputHash, input.chainId,
+    input.escrowUid, input.fulfillmentUid, input.demand, input.fulfillment, JSON.stringify(input.evidenceReferences), input.policyVersion]) };
+}
+
+export function verifyAssessmentCall(receipt, hash, operation) {
+  const args = operation.args;
+  const raw = receipt.tx_data;
+  assert(receipt.hash === hash && receipt.statusName === 'FINALIZED' && isSuccessful(receipt)
+    && receipt.to_address?.toLowerCase() === operation.address.toLowerCase()
+    && receipt.from_address?.toLowerCase() === deployments.signer.toLowerCase()
+    && !receipt.leader_only && BigInt(receipt.fees.userValue) === 0n && typeof raw === 'string',
+  422, 'The assessment receipt does not match the verified preview deployment and signer.');
+  const decoded = decodeInputData(raw.startsWith('0x') ? raw : `0x${raw}`, operation.address);
+  const call = decoded?.callData;
+  const observed = call instanceof Map ? call.get('args') : null;
+  assert(decoded?.type === 'call' && !decoded.leaderOnly && call instanceof Map && !call.has('kwargs') && call.get('') === operation.functionName
+    && Array.isArray(observed) && observed.length === args.length
+    && observed.every((value, index) => value === (typeof args[index] === 'number' ? BigInt(args[index]) : args[index])),
+  422, 'The assessment transaction arguments do not match the stored case.');
+  const reported = receipt.consensus_data?.leader_receipt?.[0]?.result;
+  assert(reported?.status === 'return' && typeof reported.payload?.readable === 'string', 422, 'The finalized assessment return value is unavailable.');
+  return JSON.parse(reported.payload.readable);
+}
+
+const stored = async (client, address, id) => JSON.parse(await client.readContract({
+  address, functionName: 'get', args: [id], transactionHashVariant: 'latest-final',
+}));
+
+async function signalResult(client, agreement, state, receipt, hash) {
+  const operation = state.active.operation;
+  const result = verifyAssessmentCall(receipt, hash, operation);
+  const question = questionFor(agreement);
+  const base = { chainId: deployments.chainId, address: operation.address, hash, evidenceHash: state.hash, result };
+  if (state.phase === 'dissensus') {
+    const end = Number(await client.readContract({ address: operation.address, functionName: 'count', args: [], transactionHashVariant: 'latest-final' }));
+    const start = Number(state.active.first);
+    assert(Number.isSafeInteger(start) && Number.isSafeInteger(end) && end > start && end - start <= 10,
+      422, 'Dissensus record range requires operator verification.');
+    const found = [];
+    for (let id = start; id < end; id++) {
+      const item = await stored(client, operation.address, id);
+      if (item.question === question && item.verdict === result) found.push({ id, item });
+    }
+    assert(found.length === 1, 422, 'A unique Dissensus result could not be bound to the finalized question.');
+    return { ...base, recordId: found[0].id, result: found[0].item };
+  }
+  const recordId = state.phase === 'open' ? result : state.receipts.open.recordId;
+  assert(Number.isSafeInteger(recordId) && recordId >= 0, 422, 'EscalatingVerdict did not return a valid record identifier.');
+  const record = await stored(client, operation.address, recordId);
+  assert(record.question === question && Number(record.stake) === 0 && (state.phase === 'open' || record.verdict === result),
+    422, 'The EscalatingVerdict record does not match the finalized transaction.');
+  return { ...base, recordId, result: record };
+}
+
+function mapDecision(result, agreement, references) {
+  const outcome = { approve: 'FULFILLED', reject: 'NOT_FULFILLED', undetermined: 'INDETERMINATE' }[result.verdict];
+  const findings = result.evidence_findings.map(item => {
+    try { return JSON.parse(item); } catch { return null; }
+  });
+  const criteria = agreement.version.terms.criteria;
+  const coverage = findings.length === criteria.length && new Set(findings.map(item => item?.criterion)).size === criteria.length
+    && findings.every(item => item && Number.isInteger(item.criterion) && item.criterion >= 1 && item.criterion <= criteria.length
+      && typeof item.finding === 'string' && item.finding.trim() && typeof item.limitation === 'string'
+      && Array.isArray(item.references) && item.references.length > 0 && item.references.every(reference => references.includes(reference)));
+  if (!coverage || outcome === 'INDETERMINATE') {
+    return { outcome: 'INDETERMINATE', chainOutcome: outcome, reason: coverage ? result.reason : 'Criterion-level findings require manual review.',
+      rawReason: result.reason, findings: coverage ? findings : [] };
+  }
+  return { outcome, reason: result.reason, findings };
+}
+
+export async function advanceAssessment(env, agreement, job, persistIntent) {
+  const existing = JSON.parse(job.intent);
+  assert(existing.hash === agreement.dispute.frozen.hash, 422, 'Assessment snapshot hash mismatch.');
+  const state = { phase: 'dissensus', receipts: {}, ...existing };
+  if (!state.references) {
+    state.references = await verifiedReferences(agreement);
+    if (!state.references) return { terminal: { outcome: 'INDETERMINATE', reason: 'Material evidence needs operator review before adjudication.', findings: [] } };
+  }
+  const client = reader();
+  await verifyStudioNext();
+  if (job.tx_hash) {
+    assert(state.active, 422, 'No stored operation exists for this transaction.');
+    const receipt = await client.getTransaction({ hash: job.tx_hash });
+    if (receipt.statusName !== 'FINALIZED') return { pending: true };
+    if (state.phase === 'counsel') {
+      assert(isSuccessful(receipt), 422, 'Counsel execution did not complete. Review the evidence and finalized transaction.');
+      const proof = await readAdjudication(client, { address: deployments.supervisor, signer: deployments.signer,
+        transactionId: job.tx_hash, canonicalInput: state.active.canonicalInput });
+      return { terminal: { ...mapDecision(proof.decision, agreement, state.references),
+        address: deployments.supervisor, chainId: deployments.chainId, txHash: job.tx_hash, inputHash: proof.inputHash,
+        evidenceHash: state.hash, assessments: state.receipts, feeDeposit: balance(receipt.fees.deposit) } };
+    }
+    state.receipts[state.phase] = await signalResult(client, agreement, state, receipt, job.tx_hash);
+    state.phase = { dissensus: 'open', open: 'resolve', resolve: 'counsel' }[state.phase];
+    delete state.active;
+    return { next: state };
+  }
+
+  if (state.active) return { recovery: true };
+  const cap = BigInt(env.STUDIO_NEXT_MAX_FEE ?? '0');
+  if (!HASH.test(env.STUDIO_NEXT_OPERATOR_KEY ?? '') || cap <= 0n) return { configuration: true };
+  const account = createAccount(env.STUDIO_NEXT_OPERATOR_KEY);
+  assert(account.address.toLowerCase() === deployments.signer.toLowerCase(), 422, 'The configured Studio-dev signer cannot submit to the pinned supervisor.');
+  const authorised = await client.readContract({ address: deployments.supervisor, functionName: 'get_authorized_submitter',
+    args: [], transactionHashVariant: 'latest-final' });
+  assert(String(authorised).toLowerCase() === account.address.toLowerCase(), 422, 'The pinned supervisor does not recognise the configured signer.');
+  state.active = await prepare(client, agreement, state);
+  const operation = state.active.operation;
+  const quote = await quoteOperation(client, operation, profiles[state.phase]);
+  assert(quote.fees.feeValue <= cap, 422, 'The Studio-dev fee quote exceeds the authorised maximum.');
+  assert(await persistIntent(state), 409, 'The assessment reservation expired. Reload its state.');
+  const writer = createClient({ chain: studioDevnet, account });
+  const hash = await submitQuotedOperation(writer, operation, quote, { maxFee: cap, maxPayableValue: 0n });
+  assert(HASH.test(hash), 502, 'The SDK did not return a transaction hash.');
+  return { hash };
+}

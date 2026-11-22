@@ -4,6 +4,12 @@ Arkhai Work Agreements is the working title for a Builders Working Group integra
 
 Counsel coordinates the agreement and dispute. Penumbra supplies assessment signals. The Counsel supervisor evaluates the evidence against the accepted criteria on GenLayer. Alkahest holds the payment on Ethereum Sepolia. An authorised operator must confirm any settlement after the decision and case binding have been verified.
 
+## Agreement workspace
+
+Use the [hosted Cloudflare workspace](https://arkhai-work-agreements.uhlor-metreome.workers.dev) with a wallet extension. The pilot uses Ethereum Sepolia for payments and Studio-dev for adjudication. See the [network decision](docs/product-network.md) and [operations runbook](docs/operations.md) for deployment and recovery.
+
+For local development with Node.js 24, run `npm ci`, `npm --prefix compat/studio-next ci --ignore-scripts`, `npm run app:migrate` and `npm run app:dev`. Run `node scripts/check-hosted-app.mjs <origin>` to check the deployed or local API through agreement acceptance.
+
 ## Local checks
 
 Use Node.js 24 and Git. Run `npm ci`, then `npm run check` from this repository. The checks cover the writing policy, local order API regressions, dispute evidence and receipt verification. They run without credentials.
