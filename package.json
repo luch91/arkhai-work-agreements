@@ -1,5 +1,5 @@
 {
-  "name": "internet-court-integration",
+  "name": "arkhai-work-agreements",
   "private": true,
   "type": "module",
   "engines": {
@@ -7,6 +7,7 @@
   },
   "scripts": {
     "audit:collection": "node scripts/verify-historical-collection.mjs",
+    "demo:dispute": "node scripts/demo-dispute.mjs",
     "check": "npm run check:writing && npm test",
     "check:writing": "node scripts/check-writing.mjs",
     "test": "node --test test/*.test.mjs"

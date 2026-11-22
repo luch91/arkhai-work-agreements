@@ -1,12 +1,13 @@
 import { readFile } from 'node:fs/promises';
 import { contractAddresses, makeClient } from 'alkahest-ts';
-import { createPublicClient, createWalletClient, encodeAbiParameters, http, isAddress, isAddressEqual, parseAbi, parseEventLogs, publicActions, verifyMessage } from 'viem';
+import { createPublicClient, createWalletClient, encodeAbiParameters, encodePacked, http, isAddress, isAddressEqual, keccak256, parseAbi, parseEventLogs, publicActions, verifyMessage } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { sepolia } from 'viem/chains';
 import { getAdjudication } from '../compat/studio-next/read-adjudication.mjs';
 import { reserveJob } from '../compat/studio-next/job-store.mjs';
 import { sha256 } from '../src/evidence.mjs';
 import { verifyCollectionReceipt } from '../src/settlement-evidence.mjs';
+import { capSettlementWrite } from '../src/sepolia-wallet.mjs';
 
 const TOKEN = '0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238';
 const AMOUNT = 1_000_000n;
@@ -66,19 +67,20 @@ async function main() {
     throw new Error('Usage: node scripts/sepolia-settlement.mjs <step> <case.json>');
   }
   const config = JSON.parse(await readFile(file, 'utf8'));
-  const { id, payer, fulfiller, oracle, terms, acceptance, fulfilment, escrowUid, fulfilmentUid, transactions = {} } = config;
+  const { id, version, payer, fulfiller, oracle, terms, acceptance, fulfilment, escrowUid, fulfilmentUid, transactions = {} } = config;
   const roles = { payer, fulfiller, oracle };
   if (Object.values(roles).some(address => !isAddress(address))
       || new Set(Object.values(roles).map(address => address.toLowerCase())).size !== 3) {
     throw new Error('Three distinct Sepolia accounts are required.');
   }
   if (step === 'inspect') return publicChecks(roles);
-  if (typeof terms !== 'string' || !terms.trim() || !/^[a-zA-Z0-9_-]{1,55}$/.test(id ?? '')) {
-    throw new Error('Case ID and agreed terms are required.');
+  if (typeof terms !== 'string' || !terms.trim() || !/^[a-zA-Z0-9_-]{1,55}$/.test(id ?? '')
+      || !Number.isSafeInteger(version) || version < 1) {
+    throw new Error('Case ID, agreement version and agreed terms are required.');
   }
   const termsHash = sha256(terms);
   const expires = BigInt(config.expires);
-  const message = `Accept Sepolia agreement ${id}\nTerms SHA-256 ${termsHash}\nPayer ${payer.toLowerCase()}\n` +
+  const message = `Accept Sepolia agreement ${id}\nVersion ${version}\nTerms SHA-256 ${termsHash}\nPayer ${payer.toLowerCase()}\n` +
     `Fulfiller ${fulfiller.toLowerCase()}\nOracle ${oracle.toLowerCase()}\nAmount ${AMOUNT}\nExpiry ${expires}`;
   if (step === 'acceptance-message') return { message, termsHash };
   const observation = await publicChecks(roles);
@@ -118,18 +120,15 @@ async function main() {
   if ((await reader.getBlock()).timestamp >= expires) throw new Error('The agreement expiry has passed.');
 
   const wallet = createWalletClient({ account, chain: sepolia, transport: transport() }).extend(publicActions);
-  const client = makeClient({ ...wallet, async writeContract(request) {
-    if (BigInt(request.value ?? 0) !== 0n) throw new Error('Sepolia settlement actions use zero native value.');
-    const [estimate, fees] = await Promise.all([
-      reader.estimateContractGas({ ...request, account }), reader.estimateFeesPerGas(),
-    ]);
-    const gas = (estimate * 120n + 99n) / 100n;
-    if (gas * fees.maxFeePerGas > maxFee) throw new Error('Estimated gas exceeds the confirmed Sepolia cap.');
-    return wallet.writeContract({ ...request, ...fees, gas });
-  } }, addresses);
+  let saveSubmission;
+  let submitted;
+  const client = makeClient(capSettlementWrite(wallet, reader, maxFee, async hash => {
+    console.log(json({ action: step, transactionId: hash }));
+    submitted = await saveSubmission(hash);
+  }), addresses);
   const sdkOracle = client.arbiters.general.trustedOracle;
   const escrow = client.erc20.escrow.nonTierable;
-  const innerDemand = encodeAbiParameters([{ type: 'string' }], [json({ id, termsHash, payer, fulfiller, expires })]);
+  const innerDemand = encodeAbiParameters([{ type: 'string' }], [json({ id, version, termsHash, payer, fulfiller, expires })]);
   const demand = sdkOracle.encodeDemand({ oracle, data: innerDemand });
   if (['fulfil', 'request', 'arbitrate', 'collect'].includes(step)) {
     const { receipt } = await finalized(transactions.fund);
@@ -158,14 +157,17 @@ async function main() {
     const binding = JSON.parse(decision.input.demand);
     const submitted = JSON.parse(decision.input.fulfillment);
     if (decision.decision.verdict !== 'approve' || decision.input.escrowUid !== escrowUid
-        || decision.input.fulfillmentUid !== fulfilmentUid || binding.agreementId !== id || binding.termsHash !== termsHash
+        || decision.input.fulfillmentUid !== fulfilmentUid || binding.agreementId !== id || binding.version !== version || binding.termsHash !== termsHash
         || binding.terms !== terms || submitted.fulfilment !== fulfilment) {
       throw new Error('Collection requires a verified approval bound to this exact agreement, escrow and fulfilment.');
     }
   }
   if (step === 'collect') {
     const { receipt } = await finalized(transactions.arbitrate);
-    verifyEvent(receipt, arbiter, arbitrationAbi, 'ArbitrationMade', { obligation: fulfilmentUid, oracle, decision: true });
+    const decisionKey = keccak256(encodePacked(['bytes32', 'bytes'], [fulfilmentUid, innerDemand]));
+    verifyEvent(receipt, arbiter, arbitrationAbi, 'ArbitrationMade', {
+      decisionKey, obligation: fulfilmentUid, oracle, decision: true,
+    });
   }
   const operations = {
     'approve-token': () => client.erc20.util.approve({ address: TOKEN, value: AMOUNT }, 'escrow'),
@@ -188,9 +190,10 @@ async function main() {
   const store = new URL('../data/sepolia/', import.meta.url);
   const slot = await reserveJob(store, { jobId: `${id}-${step}`, jobHash: sha256(json(config)), submitter: account.address });
   if (slot.submitted) return slot.submitted;
+  saveSubmission = slot.save;
   const transactionId = await operations[step]();
-  console.log(json({ action: step, transactionId }));
-  return slot.save(transactionId);
+  if (transactionId !== submitted?.transactionId) throw new Error('The SDK result did not match the recorded submission.');
+  return submitted;
 }
 
 try {
