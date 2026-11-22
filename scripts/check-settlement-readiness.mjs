@@ -18,7 +18,7 @@ const payment = createPublicClient({ chain: sepolia, transport: http(
 ) });
 const preview = createClient({ chain: studioDevnet });
 const abi = parseAbi(['function decimals() view returns (uint8)', 'function balanceOf(address) view returns (uint256)']);
-const [chain, decimals, payerUsdc, balances, bytecode, feeConfig, authorised, signerBalance] = await Promise.all([
+const checks = await Promise.allSettled([
   payment.getChainId(),
   payment.readContract({ address: USDC, abi, functionName: 'decimals' }),
   payment.readContract({ address: USDC, abi, functionName: 'balanceOf', args: [roles[0][1]] }),
@@ -28,14 +28,19 @@ const [chain, decimals, payerUsdc, balances, bytecode, feeConfig, authorised, si
   preview.readContract({ address: deployments.supervisor, functionName: 'get_authorized_submitter', args: [], transactionHashVariant: 'latest-final' }),
   preview.getBalance({ address: deployments.signer }),
 ]);
-if (chain !== sepolia.id || decimals !== 6 || bytecode.some(code => !code || code === '0x')) {
-  throw new Error('Sepolia or one of the pinned payment contracts could not be verified.');
-}
-const report = {
-  sepolia: { chain, token: USDC, decimals, payerUsdc, requiredUsdc: AMOUNT, wallets: Object.fromEntries(balances),
-    minimumFundingPresent: payerUsdc >= BigInt(AMOUNT) && balances.every(([, item]) => item.ethWei > 0n) },
-  studioDev: { chain: deployments.chainId, feesEnabled: feeConfig.enabled, supervisor: deployments.supervisor,
-    authorised, matchesPinnedSigner: String(authorised).toLowerCase() === deployments.signer.toLowerCase(), signerBalance },
-};
+const [chain, decimals, payerUsdc, balances, bytecode, feeConfig, authorised, signerBalance] = checks.map(check => check.value);
+const sepoliaVerified = chain === sepolia.id && decimals === 6 && !!bytecode?.every(code => code && code !== '0x')
+  && typeof payerUsdc === 'bigint' && Array.isArray(balances);
+const studioVerified = typeof feeConfig?.enabled === 'boolean' && typeof authorised === 'string' && typeof signerBalance === 'bigint';
+const report = {};
+report.sepolia = sepoliaVerified
+  ? { chain, token: USDC, decimals, payerUsdc, requiredUsdc: AMOUNT, wallets: Object.fromEntries(balances),
+      minimumFundingPresent: payerUsdc >= BigInt(AMOUNT) && balances.every(([, item]) => item.ethWei > 0n) }
+  : { error: 'Could not verify the Sepolia deployment and funding.' };
+report.studioDev = studioVerified
+  ? { chain: deployments.chainId, feesEnabled: feeConfig.enabled, supervisor: deployments.supervisor,
+      authorised, matchesPinnedSigner: authorised.toLowerCase() === deployments.signer.toLowerCase(), signerBalance }
+  : { error: 'Could not verify the Studio-dev deployment and signer.' };
 console.log(JSON.stringify(report, (_, value) => typeof value === 'bigint' ? value.toString() : value, 2));
-if (!report.sepolia.minimumFundingPresent || !report.studioDev.matchesPinnedSigner || signerBalance === 0n) process.exitCode = 2;
+if (!sepoliaVerified || !studioVerified) process.exitCode = 1;
+else if (!report.sepolia.minimumFundingPresent || !report.studioDev.matchesPinnedSigner || !feeConfig.enabled || signerBalance === 0n) process.exitCode = 2;
