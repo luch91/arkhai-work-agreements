@@ -17,7 +17,7 @@ const tokenABI = parseAbi([
   'event Transfer(address indexed from,address indexed to,uint256 value)',
 ]);
 const escrowABI = parseAbi([
-  'function doObligation((address token,uint256 amount,address arbiter,bytes demand) data,uint64 expirationTime) returns (bytes32)',
+  'function doObligation((address arbiter,bytes demand,address token,uint256 amount) data,uint64 expirationTime) returns (bytes32)',
   'function collectEscrow(bytes32 escrow,bytes32 fulfilment) returns (bool)',
   'function reclaimExpired(bytes32 uid) returns (bool)',
 ]);
@@ -34,7 +34,7 @@ const easABI = parseAbi([
 const zeroHash = `0x${'0'.repeat(64)}`;
 const nlaParameters = parseAbiParameters('(string arbitrationProvider,string arbitrationModel,string arbitrationPrompt,string demand)');
 const oracleParameters = parseAbiParameters('(address oracle,bytes data)');
-const escrowParameters = parseAbiParameters('(address token,uint256 amount,address arbiter,bytes demand)');
+const escrowParameters = parseAbiParameters('(address arbiter,bytes demand,address token,uint256 amount)');
 const stringParameters = parseAbiParameters('(string item,bytes32 schema)');
 
 export function encodeAgreementDemand(agreement) {

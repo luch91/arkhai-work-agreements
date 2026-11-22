@@ -3,9 +3,10 @@ import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
+import { decodeFunctionData } from 'viem';
 import worker from '../app/worker.mjs';
 import { append, getAgreement } from '../app/store.mjs';
-import { paymentIntent } from '../app/payment.mjs';
+import { contracts, encodeAgreementDemand, paymentIntent } from '../app/payment.mjs';
 import { RequestError } from '../app/domain.mjs';
 import { sha256 } from '../src/evidence.mjs';
 
@@ -13,6 +14,23 @@ const origin = 'https://agreements.example';
 const signer = () => privateKeyToAccount(generatePrivateKey());
 const migrations = ['0001_workflow.sql', '0002_authentication_audit.sql']
   .map(name => readFileSync(new URL(`../app/migrations/${name}`, import.meta.url), 'utf8'));
+
+test('the funding intent matches the pinned Alkahest escrow ABI and amount', () => {
+  const artifact = new URL('../node_modules/alkahest-ts/src/contracts/obligations/escrow/non-tierable/ERC20EscrowObligation.json', import.meta.url);
+  const { abi } = JSON.parse(readFileSync(artifact, 'utf8'));
+  const payer = signer().address.toLowerCase();
+  const expiry = '2099-07-01T00:00:00.000Z';
+  const agreement = { payer, oracle: signer().address, state: 'token_approved',
+    version: { canonical: 'Accepted terms', terms: { expiry, disputeProcedure: 'Refer to Counsel.' } } };
+  const intent = paymentIntent(agreement, payer, 'fund');
+  const decoded = decodeFunctionData({ abi, data: intent.data });
+  assert.equal(decoded.functionName, 'doObligation');
+  const [obligation, expiration] = decoded.args;
+  assert.equal(obligation.arbiter, contracts.oracle);
+  assert.equal(obligation.demand, encodeAgreementDemand(agreement).outer);
+  assert.equal(obligation.amount, 1000000n);
+  assert.equal(expiration, BigInt(Date.parse(expiry) / 1000));
+});
 
 function harness(testContext) {
   const sqlite = new DatabaseSync(':memory:');
