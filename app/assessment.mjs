@@ -67,8 +67,12 @@ async function prepare(client, agreement, state) {
     terms: version.canonical, fulfilment: fulfilment.canonical, evidenceReferences: state.references,
   });
   const details = JSON.parse(input.fulfillment);
-  input.fulfillment = JSON.stringify({ ...details, assessments: state.receipts,
-    findingsFormat: 'Return one JSON string in evidence_findings per criterion. Each string contains criterion (one-based number), finding, references (array of supplied URLs) and limitation. Report limits honestly. Reports describe tests and validators do not execute them.' });
+  const { dissensus, open, resolve } = state.receipts;
+  input.fulfillment = JSON.stringify({ ...details, assessments: {
+    dissensus: { ...dissensus, result: { verdict: dissensus.result.verdict, contested: dissensus.result.contested,
+      dissensus_milli: dissensus.result.dissensus_milli, sample_size: dissensus.result.sample_size } },
+    escalating: { ...resolve, openingHash: open.hash, result: { verdict: resolve.result.verdict, tier: resolve.result.tier } },
+  }, findingsFormat: 'Return one compact JSON string in evidence_findings per criterion with criterion (one-based number), status (met, unmet or uncertain), finding, references (one-based indexes into the supplied evidence list), and limitation. Validators read test reports and do not execute the tests.' });
   assert(input.fulfillment.length <= 8000, 422, 'The bound case cannot fit in the existing Counsel interface.');
   const canonicalInput = JSON.stringify(input);
   const inputHash = sha256(canonicalInput);
@@ -126,7 +130,7 @@ async function signalResult(client, agreement, state, receipt, hash) {
   return { ...base, recordId, result: record };
 }
 
-function mapDecision(result, agreement, references) {
+export function mapDecision(result, agreement, references) {
   const outcome = { approve: 'FULFILLED', reject: 'NOT_FULFILLED', undetermined: 'INDETERMINATE' }[result.verdict];
   const findings = result.evidence_findings.map(item => {
     try { return JSON.parse(item); } catch { return null; }
@@ -134,13 +138,21 @@ function mapDecision(result, agreement, references) {
   const criteria = agreement.version.terms.criteria;
   const coverage = findings.length === criteria.length && new Set(findings.map(item => item?.criterion)).size === criteria.length
     && findings.every(item => item && Number.isInteger(item.criterion) && item.criterion >= 1 && item.criterion <= criteria.length
+      && ['met', 'unmet', 'uncertain'].includes(item.status)
       && typeof item.finding === 'string' && item.finding.trim() && typeof item.limitation === 'string'
-      && Array.isArray(item.references) && item.references.length > 0 && item.references.every(reference => references.includes(reference)));
-  if (!coverage || outcome === 'INDETERMINATE') {
-    return { outcome: 'INDETERMINATE', chainOutcome: outcome, reason: coverage ? result.reason : 'Criterion-level findings require manual review.',
-      rawReason: result.reason, findings: coverage ? findings : [] };
+      && Array.isArray(item.references) && item.references.length > 0
+      && item.references.every(reference => Number.isInteger(reference) && reference >= 1 && reference <= references.length));
+  const verified = coverage ? findings.map(item => ({
+    ...item, references: item.references.map(index => references[index - 1]),
+  })) : [];
+  const consistent = outcome === 'FULFILLED' ? verified.every(item => item.status === 'met')
+    : verified.some(item => item.status === 'unmet');
+  if (!coverage || !consistent || outcome === 'INDETERMINATE') {
+    return { outcome: 'INDETERMINATE', chainOutcome: outcome,
+      reason: outcome === 'INDETERMINATE' ? result.reason : 'Criterion-level findings require manual review.',
+      rawReason: result.reason, findings: verified };
   }
-  return { outcome, reason: result.reason, findings };
+  return { outcome, reason: result.reason, findings: verified };
 }
 
 export async function advanceAssessment(env, agreement, job, persistIntent) {

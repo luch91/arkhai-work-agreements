@@ -18,6 +18,8 @@ Install the root dependencies with `npm ci` and the isolated SDK with `npm --pre
 
 Only the Studio-dev operator key belongs in the Worker. Sepolia payer, fulfiller and oracle wallets authorise transactions locally. Deployments and contract interfaces are recorded in the [network decision](product-network.md). The NLA adapter uses the four-field demand ABI from the pinned upstream `nla.ts`, with the canonical work agreement as the demand and Counsel as the adjudicator. [Pinned NLA source](https://github.com/arkhai-io/natural-language-agreements/blob/13cd580ef2417e20c0507dd22fabb719fdf4c75a/nla.ts)
 
+Run `node scripts/check-settlement-readiness.mjs <public-wallets.json>` before attempting a live case. The JSON contains only the public `payer`, `fulfiller` and `oracle` addresses. The script reads the configured networks, Sepolia deployment code, USDC decimals and balances, and the Studio-dev supervisor's authorised signer and balance. Exit code 2 indicates an unmet funding or signer requirement. The Worker separately enforces the configured fee limits.
+
 ## Recovery
 
 - **RPC timeout or pending finality.** Keep the job and transaction hash. The Worker defers the next attempt and the scheduled job resumes after the delay. Use the agreement's refresh control for a new read.
