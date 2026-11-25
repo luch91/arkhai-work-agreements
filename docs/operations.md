@@ -21,6 +21,8 @@ Only the Studio-dev operator key belongs in the Worker. Sepolia payer, fulfiller
 
 For the funded Windows pilot, invoke participant lifecycle actions with `scripts/agent-pilot-actions.ps1 -Role <payer|fulfiller|oracle> -ActionsPath <json>`. The JSON contains only the action, public inputs and stable idempotency key. The wrapper decrypts the selected role credential only in memory, and the client verifies that the derived address is a participant before sending any action.
 
+Settlement uses `scripts/agent-pilot-payment.ps1 -Step <arbitrate|collect>`. The operator client validates the accepted role address, Worker's reserved calldata and gas ceiling, records the signed hash before broadcast, and never replaces an ambiguous broadcast. The Worker's verifier independently binds arbitration to the actual fulfilment UID and NLA demand, then binds collection to the escrow, fulfilment and exact USDC transfer.
+
 Run `node scripts/check-settlement-readiness.mjs <public-wallets.json>` before attempting a live case. The JSON contains only the public `payer`, `fulfiller` and `oracle` addresses. The script reads the configured networks, Sepolia deployment code, USDC decimals and balances, and the Studio-dev supervisor's authorised signer and balance. Exit code 2 indicates an unmet funding or signer requirement. The Worker separately enforces the configured fee limits.
 
 ## Recovery
