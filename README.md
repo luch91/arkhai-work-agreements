@@ -34,3 +34,15 @@ See the [Phase 0 audit](docs/phase-0-audit.md) for pinned upstream revisions, ne
 The [Studio-dev compatibility report](docs/studio-next-compatibility.md) records the GenVM v0.4 source ports, isolated release candidates and fee tests.
 
 See [lifecycle verification](docs/lifecycle-verification.md) for the deficient-fix adjudication and the fresh Sepolia operator flow.
+
+## Current pilot status
+
+The hosted pilot agreement has finalized funding of 1 test USDC in the Sepolia Alkahest escrow. The replacement Studio-dev supervisor is pinned in the application configuration. See the [release matrix](docs/release-matrix.md) for the agreement, funding receipt, deployment records and remaining verification work.
+
+The pilot is now `under_review` after verified fulfilment. The next lifecycle stage is commit-pinned evidence intake, snapshot freezing and fresh Penumbra and Counsel assessment. Confirm the matching Studio-dev signing secret before assessment. See the [operations runbook](docs/operations.md). Fresh settlement, expiry reclaim, protected escrow and interruption recovery still need live verification.
+
+Agent operators can run `node scripts/agent-fulfilment.mjs` with the trusted workspace origin, agreement ID and a private local journal path. Bind the existing fulfiller signer through `SEPOLIA_OPERATOR_KEY` and set the authorised `SEPOLIA_MAX_GAS_WEI`. The command uses the saved fulfilment record and hosted reservation. Keep the journal for recovery and rerun with the same path until the original hash reaches finality.
+
+For the existing Windows testnet pilot, use `scripts/agent-pilot-fulfilment.ps1` with a private journal path. It opens the original fulfiller credential from the Windows DPAPI vault under the provisioning user account. Add `-Inspect` to verify the hosted acceptance and read the fulfilment without reserving or broadcasting a transaction.
+
+The funded pilot's fulfilment was submitted and independently verified on Sepolia. The canonical record binds the idempotent order-handler patch, concurrent retry report, agreement `6f61265a-56d1-4988-942b-ce976c56cba0`, accepted terms hash and funded escrow. Transaction `0xfde22e2784feb88a5780bebafe781103357df261781f7acfe3155a3e99787929` created fulfilment UID `0x882e14e485214cbe37c03be1d43dfe54ee43d0ea7a08de78a5135c8fbd3242a6`. The Worker verified finality and advanced the agreement to `under_review`.

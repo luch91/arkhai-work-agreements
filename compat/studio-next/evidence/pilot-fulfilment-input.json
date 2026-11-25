@@ -1,0 +1,8 @@
+{
+  "statement": "Delivered the pinned idempotent order-handler patch and commit-pinned concurrent retry evidence. The patch enforces a unique idempotency key and returns the existing order for a repeated matching payload. The verified test run sent 16 overlapping same-key requests through two independent workers, observed one created order and one order ID, and confirmed that distinct keys persist distinct orders. Limitations: this evidence exercises the repository's SQLite order-service fixture on Node.js 24 rather than a separately deployed production order API.",
+  "deliverables": [
+    "https://github.com/luch91/arkhai-work-agreements/blob/5235c378384190aa600f35dfa229345b4b1bee12/fixtures/order-service/orders.mjs",
+    "https://github.com/luch91/arkhai-work-agreements/blob/5235c378384190aa600f35dfa229345b4b1bee12/test/order-service.test.mjs",
+    "https://github.com/luch91/arkhai-work-agreements/blob/2370d7301cb1455397194230499fdde7f9be68c3/compat/studio-next/evidence/idempotency-case.json"
+  ]
+}

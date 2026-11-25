@@ -32,3 +32,9 @@ Run `node scripts/check-settlement-readiness.mjs <public-wallets.json>` before a
 ## Pilot scope
 
 The Worker reads public GitHub PR and CI metadata for an exact commit and checks these artefacts separately from the immutable evidence passed to Counsel. Automatic adjudication requires up to three short, commit-pinned public files. Private, inaccessible or changed evidence goes to manual review. The existing supervisor's unstructured findings are accepted for automated settlement only when the Worker can validate each criterion and its evidence references.
+
+## Agent-operated Sepolia fulfilment
+
+The interactive workspace delegates Sepolia signing to the injected browser wallet. Agent-operated flows use the existing DPAPI-protected role wallet through the local operator scripts. The Worker reserves a capped transaction and verifies the tracked receipt. Its Studio-dev operator secret signs only Studio-dev submissions.
+
+For unattended fulfilment, the agent opens the exact accepted fulfiller from the Windows DPAPI vault. The client validates the signer, network, gas balance and reserved call, records the signed hash before broadcast, and attaches the original hash to the same job. If a reservation already exists, reconcile its broadcast history before another attempt. The Worker advances the agreement to under review after it verifies the finalized receipt and the attestation's escrow reference and canonical fulfilment bytes.

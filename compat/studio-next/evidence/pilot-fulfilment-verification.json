@@ -1,0 +1,13 @@
+{
+  "agreementId": "6f61265a-56d1-4988-942b-ce976c56cba0",
+  "agreementRevision": 10,
+  "fulfilmentHash": "0xde7a128a99caaa9e7885697f6f5ad0ec2bd1513b4c2edf5d0ce90850409aa628",
+  "escrowUid": "0xd30cd42f4526902cf1ad216410a78c2286360436766e84b204723e988f5c4a93",
+  "hash": "0xfde22e2784feb88a5780bebafe781103357df261781f7acfe3155a3e99787929",
+  "chainId": 11155111,
+  "block": "12208328",
+  "blockHash": "0x5c5c209c14cf2dc3bc8865c1f5857443bdfa371a77a0269942c8fce2af1a668c",
+  "step": "fulfilment",
+  "uid": "0x882e14e485214cbe37c03be1d43dfe54ee43d0ea7a08de78a5135c8fbd3242a6",
+  "persistedState": "under_review"
+}
