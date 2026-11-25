@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 
 const url = new URL(process.argv[2] || 'http://127.0.0.1:8789');
+const readOnly = process.argv.includes('--read-only');
 
 async function call(path, { token, data, key = crypto.randomUUID(), status = 200 } = {}) {
   const response = await fetch(new URL(`/api/${path}`, url), {
@@ -29,6 +30,12 @@ const health = await call('health');
 assert.deepEqual(health, { ready: true, paymentChainId: 11155111, decisionChainId: 61997 });
 const html = await (await fetch(url, { signal: AbortSignal.timeout(20_000) })).text();
 assert.ok(html.includes('<title>Thesmia</title>'));
+if (readOnly) {
+  await call('agreements', { status: 401 });
+  console.log(JSON.stringify({ url: url.origin, health, title: 'Thesmia',
+    checks: ['frontend asset', 'API proxy', 'unauthenticated access denied'], mode: 'read-only' }, null, 2));
+  process.exit(0);
+}
 const payer = await signIn();
 const fulfiller = await signIn();
 const outsider = await signIn();

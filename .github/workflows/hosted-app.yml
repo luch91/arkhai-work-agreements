@@ -17,4 +17,4 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - run: node scripts/check-hosted-app.mjs https://arkhai-work-agreements.uhlor-metreome.workers.dev
+      - run: node scripts/check-hosted-app.mjs https://thesmia.pages.dev --read-only

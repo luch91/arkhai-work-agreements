@@ -36,14 +36,19 @@ async function main() {
   const challenge = await api('auth/challenge', { wallet: actor });
   ({ token } = await api('auth/verify', { id: challenge.id,
     signature: await account.signMessage({ message: challenge.message }) }));
-  let { agreement, jobs } = await api(path);
+  let { agreement, jobs, events = [] } = await api(path);
   assert(agreement.id === id && agreement.fulfiller === actor && agreement.signatures?.fulfiller,
     'Signer must match the accepted fulfiller.');
   const acceptanceOrigin = process.env.ARKHAI_ACCEPTANCE_ORIGIN || url.origin;
   assert(await verifyMessage({ address: account.address, message: termsMessage(acceptanceOrigin, agreement, 'fulfiller'),
     signature: agreement.signatures.fulfiller }), 'Saved acceptance signature does not match the signer.');
   if (mode === '--inspect') {
-    console.log(JSON.stringify({ signer: actor, acceptanceVerified: true, state: agreement.state,
+    const payerAcceptanceVerified = await verifyMessage({ address: agreement.payer,
+      message: termsMessage(acceptanceOrigin, agreement, 'payer'), signature: agreement.signatures.payer });
+    console.log(JSON.stringify({ signer: actor, acceptanceVerified: true, payerAcceptanceVerified,
+      revision: agreement.revision, state: agreement.state, evidenceCount: agreement.evidence?.length ?? 0,
+      disputeState: agreement.dispute?.state ?? null, decisionResult: agreement.adjudication?.result ?? null,
+      settlement: agreement.settlement ?? null, auditActions: events.map(event => event.action),
       fulfilment: agreement.fulfilment ?? null, jobs: jobs.filter(job => job.kind === 'payment:fulfilment') }));
     return;
   }
