@@ -1,0 +1,35 @@
+[
+  {
+    "action": "evidence",
+    "requestKey": "pilot-evidence-order-handler-supersession-5235c378",
+    "input": {
+      "type": "source",
+      "repository": "luch91/arkhai-work-agreements",
+      "commitSha": "5235c378384190aa600f35dfa229345b4b1bee12",
+      "path": "fixtures/order-service/orders.mjs",
+      "supersedes": "ed083843-0ead-4f46-a4c1-fa6844176575"
+    }
+  },
+  {
+    "action": "evidence",
+    "requestKey": "pilot-evidence-order-tests-supersession-5235c378",
+    "input": {
+      "type": "test-report",
+      "repository": "luch91/arkhai-work-agreements",
+      "commitSha": "5235c378384190aa600f35dfa229345b4b1bee12",
+      "path": "test/order-service.test.mjs",
+      "supersedes": "5141da73-cbac-4ae0-90e0-2c757071cbd8"
+    }
+  },
+  {
+    "action": "evidence",
+    "requestKey": "pilot-evidence-idempotency-report-supersession-2370d730",
+    "input": {
+      "type": "test-report",
+      "repository": "luch91/arkhai-work-agreements",
+      "commitSha": "2370d7301cb1455397194230499fdde7f9be68c3",
+      "path": "compat/studio-next/evidence/idempotency-case.json",
+      "supersedes": "c039a325-94ef-43e0-9f1a-274c0b1a318e"
+    }
+  }
+]

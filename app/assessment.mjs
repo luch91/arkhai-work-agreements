@@ -35,7 +35,7 @@ async function verifiedReferences(agreement) {
   }
   const verification = await Promise.all(records.map(async record => {
     try {
-      const response = await fetch(record.reference, { redirect: 'error', headers: { 'user-agent': 'arkhai-work-agreements' },
+      const response = await fetch(record.reference, { redirect: 'follow', headers: { 'user-agent': 'arkhai-work-agreements' },
         signal: AbortSignal.timeout(7000) });
       if (!response.ok) return false;
       const bytes = await boundedBytes(response, 12000);

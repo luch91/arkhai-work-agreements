@@ -50,7 +50,7 @@ export async function intakeEvidence(env, agreement, actor, input, now) {
   const mediaType = reference.startsWith(root) ? 'application/json' : 'text/plain';
   let provenance = 'Source could not be retrieved and verified';
   try {
-    const response = await fetch(reference, { headers: { 'user-agent': 'arkhai-work-agreements' }, redirect: 'error',
+    const response = await fetch(reference, { headers: { 'user-agent': 'arkhai-work-agreements' }, redirect: 'follow',
       signal: AbortSignal.timeout(7000) });
     assert(response.ok, 422, 'Evidence could not be retrieved.');
     const bytes = await boundedBytes(response, 262144);

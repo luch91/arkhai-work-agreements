@@ -45,4 +45,6 @@ Agent operators can run `node scripts/agent-fulfilment.mjs` with the trusted wor
 
 For the existing Windows testnet pilot, use `scripts/agent-pilot-fulfilment.ps1` with a private journal path. It opens the original fulfiller credential from the Windows DPAPI vault under the provisioning user account. Add `-Inspect` to verify the hosted acceptance and read the fulfilment without reserving or broadcasting a transaction.
 
+Authenticated post-fulfilment actions use `scripts/agent-pilot-actions.ps1`. The wrapper opens only the selected DPAPI-protected role credential, while `agent-agreement-actions.mjs` authenticates the exact participant and sends idempotency-keyed evidence, dispute or response actions. Signing material is removed from the process environment and never appears in the action file or API response.
+
 The funded pilot's fulfilment was submitted and independently verified on Sepolia. The canonical record binds the idempotent order-handler patch, concurrent retry report, agreement `6f61265a-56d1-4988-942b-ce976c56cba0`, accepted terms hash and funded escrow. Transaction `0xfde22e2784feb88a5780bebafe781103357df261781f7acfe3155a3e99787929` created fulfilment UID `0x882e14e485214cbe37c03be1d43dfe54ee43d0ea7a08de78a5135c8fbd3242a6`. The Worker verified finality and advanced the agreement to `under_review`.

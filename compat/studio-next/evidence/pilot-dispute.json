@@ -1,0 +1,9 @@
+[
+  {
+    "action": "dispute",
+    "requestKey": "pilot-dispute-evidence-scope-v1",
+    "input": {
+      "objection": "Determine whether the submitted SQLite order-service fixture and Node.js 24 test evidence establishes both accepted idempotency criteria despite not exercising a separately deployed production order API."
+    }
+  }
+]

@@ -1,0 +1,9 @@
+[
+  {
+    "action": "respond",
+    "requestKey": "pilot-response-evidence-scope-v1",
+    "input": {
+      "response": "The immutable handler patch enforces a unique idempotency key and returns the existing order for matching retries. The pinned tests cover 16 overlapping same-key requests through two workers and verify one persisted order and one order ID; they also verify that distinct keys create distinct orders. The evidence limitation remains explicit: the run uses the repository's SQLite fixture on Node.js 24 and does not independently exercise a deployed production API."
+    }
+  }
+]
