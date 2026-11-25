@@ -12,7 +12,8 @@
     "check:writing": "node scripts/check-writing.mjs",
     "test": "node --test test/*.test.mjs",
     "app:dev": "wrangler dev",
-    "app:migrate": "wrangler d1 migrations apply arkhai-work-agreements --local"
+    "app:migrate": "wrangler d1 migrations apply arkhai-work-agreements --local",
+    "pages:deploy": "wrangler pages deploy app/public --project-name thesmia --branch main"
   },
   "dependencies": {
     "alkahest-ts": "0.7.2",

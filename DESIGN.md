@@ -1,4 +1,4 @@
-# Arkhai Work Agreements design
+# Thesmia design
 
 The workspace is a shared agreement record for a payer, fulfiller and authorised oracle. The timeline is its organising element. It gives each milestone an actor and a state, with the related proof attached to the same agreement.
 

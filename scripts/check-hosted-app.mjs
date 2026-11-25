@@ -28,7 +28,7 @@ async function signIn() {
 const health = await call('health');
 assert.deepEqual(health, { ready: true, paymentChainId: 11155111, decisionChainId: 61997 });
 const html = await (await fetch(url, { signal: AbortSignal.timeout(20_000) })).text();
-assert.ok(html.includes('<title>Arkhai Work Agreements</title>'));
+assert.ok(html.includes('<title>Thesmia</title>'));
 const payer = await signIn();
 const fulfiller = await signIn();
 const outsider = await signIn();

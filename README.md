@@ -1,12 +1,12 @@
-# Arkhai Work Agreements
+# Thesmia
 
-Arkhai Work Agreements is the working title for a Builders Working Group integration with Counsel, GenLayer and Arkhai. The first agreement concerns an order API that must create one order when the client retries with the same key, including during concurrent retries.
+Thesmia is a Builders Working Group integration with Counsel, GenLayer and Arkhai. The first agreement concerns an order API that must create one order when the client retries with the same key, including during concurrent retries.
 
 Counsel coordinates the agreement and dispute. Penumbra supplies assessment signals. The Counsel supervisor evaluates the evidence against the accepted criteria on GenLayer. Alkahest holds the payment on Ethereum Sepolia. An authorised operator must confirm any settlement after the decision and case binding have been verified.
 
 ## Agreement workspace
 
-Use the [hosted Cloudflare workspace](https://arkhai-work-agreements.uhlor-metreome.workers.dev) with a wallet extension. The pilot uses Ethereum Sepolia for payments and Studio-dev for adjudication. See the [network decision](docs/product-network.md) and [operations runbook](docs/operations.md) for deployment and recovery.
+Use the public [Thesmia workspace](https://thesmia.pages.dev) with a wallet extension. The unchanged backend API remains at `https://arkhai-work-agreements.uhlor-metreome.workers.dev`; the Pages frontend proxies only `/api/*` to that Worker so browser traffic remains same-origin. The pilot uses Ethereum Sepolia for payments and Studio-dev for adjudication. See the [network decision](docs/product-network.md) and [operations runbook](docs/operations.md) for deployment and recovery.
 
 For local development with Node.js 24, run `npm ci`, `npm --prefix compat/studio-next ci --ignore-scripts`, `npm run app:migrate` and `npm run app:dev`. Run `node scripts/check-hosted-app.mjs <origin>` to check the deployed or local API through agreement acceptance.
 
