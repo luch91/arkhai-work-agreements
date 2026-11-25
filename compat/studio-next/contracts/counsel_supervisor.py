@@ -14,6 +14,7 @@ MAX_EVIDENCE_LENGTH = 12000
 MAX_REASON_LENGTH = 1000
 MAX_FINDING_COUNT = 20
 MAX_FINDING_LENGTH = 500
+FINDING_RESULTS = ("met", "unmet", "uncertain")
 
 
 class CounselSupervisor(gl.contract.Contract):
@@ -92,7 +93,7 @@ class CounselSupervisor(gl.contract.Contract):
                 prompt_prefix + self._format_evidence(evidence),
                 response_format="json",
             )
-            return self._validate_model_result(response)
+            return self._validate_model_result(response, evidence_urls)
 
         def validator_fn(leader_result) -> bool:
             try:
@@ -100,7 +101,7 @@ class CounselSupervisor(gl.contract.Contract):
                     proposed_value = leader_result.calldata
                 else:
                     proposed_value = leader_result
-                proposed = self._validate_model_result(proposed_value)
+                proposed = self._validate_model_result(proposed_value, evidence_urls)
                 independent = leader_fn()
                 return proposed["verdict"] == independent["verdict"]
             except Exception:
@@ -276,10 +277,14 @@ Return JSON only. Do not return Markdown fences, labels, commentary, or extra ke
 Use exactly these keys and types:
 - verdict: one string, exactly "approve", "reject", or "undetermined"
 - reason: one non-empty factual string
-- evidence_findings: an array of zero or more non-empty strings
+- evidence_findings: an array with one object per demand criterion
+- each finding object has exactly criterion, result, finding, evidence_references, and limitation
+- criterion is a one-based integer; result is exactly "met", "unmet", or "uncertain"
+- evidence_references is a non-empty array containing only exact supplied evidence URLs
+- finding and limitation are non-empty factual strings
 
 Valid output example:
-{{"verdict":"approve","reason":"The evidence supports every demand criterion.","evidence_findings":["The supplied evidence supports the fulfillment."]}}
+{{"verdict":"approve","reason":"The evidence supports every demand criterion.","evidence_findings":[{{"criterion":1,"result":"met","finding":"The retry test persisted one order.","evidence_references":["https://example.invalid/report"],"limitation":"The test uses a fixture."}}]}}
 
 Return one object only. Never omit reason or evidence_findings.
 
@@ -299,9 +304,9 @@ policy_version: {policy_version}
 """
 
     def _format_evidence(self, evidence: list[dict]) -> str:
-        return "\n<untrusted_evidence>\n" + json.dumps(evidence) + "\n</untrusted_evidence>\nFINAL OUTPUT ONLY: Return exactly {verdict: approve, reason: short factual reason, evidence_findings: [short finding]}. Use all three keys. No other text."
+        return "\n<untrusted_evidence>\n" + json.dumps(evidence) + "\n</untrusted_evidence>\nFINAL OUTPUT ONLY: Return exactly {verdict, reason, evidence_findings}. Return one structured finding object per criterion and cite only exact URLs from the evidence array. No other text."
 
-    def _validate_model_result(self, value) -> dict:
+    def _validate_model_result(self, value, evidence_urls: list[str]) -> dict:
         if not isinstance(value, dict):
             raise gl.vm.UserError("INVALID_MODEL_RESULT")
         verdict = value.get("verdict")
@@ -317,13 +322,41 @@ policy_version: {policy_version}
             raise gl.vm.UserError("INVALID_MODEL_RESULT")
         if not isinstance(findings, list) or len(findings) > MAX_FINDING_COUNT:
             raise gl.vm.UserError("INVALID_MODEL_RESULT")
+        seen_criteria = []
         for finding in findings:
             if (
-                not isinstance(finding, str)
-                or len(finding.strip()) == 0
-                or len(finding) > MAX_FINDING_LENGTH
+                not isinstance(finding, dict)
+                or set(finding.keys()) != set(("criterion", "result", "finding", "evidence_references", "limitation"))
             ):
                 raise gl.vm.UserError("INVALID_MODEL_RESULT")
+            criterion = finding.get("criterion")
+            result = finding.get("result")
+            statement = finding.get("finding")
+            references = finding.get("evidence_references")
+            limitation = finding.get("limitation")
+            if (
+                not isinstance(criterion, int)
+                or isinstance(criterion, bool)
+                or criterion < 1
+                or criterion in seen_criteria
+                or result not in FINDING_RESULTS
+                or not isinstance(statement, str)
+                or len(statement.strip()) == 0
+                or len(statement) > MAX_FINDING_LENGTH
+                or not isinstance(limitation, str)
+                or len(limitation.strip()) == 0
+                or len(limitation) > MAX_FINDING_LENGTH
+                or not isinstance(references, list)
+                or len(references) == 0
+                or len(references) > MAX_EVIDENCE_COUNT
+            ):
+                raise gl.vm.UserError("INVALID_MODEL_RESULT")
+            for reference in references:
+                if not isinstance(reference, str) or reference not in evidence_urls:
+                    raise gl.vm.UserError("INVALID_MODEL_RESULT")
+            seen_criteria.append(criterion)
+        if verdict != "undetermined" and len(findings) == 0:
+            raise gl.vm.UserError("INVALID_MODEL_RESULT")
         return {
             "verdict": verdict,
             "reason": reason.strip(),

@@ -25,6 +25,8 @@ Settlement uses `scripts/agent-pilot-payment.ps1 -Step <arbitrate|collect>`. The
 
 Do not invoke settlement from a raw Counsel verdict. Only the Worker's persisted `release_ready` state may reserve arbitration. Missing, uncited or inconsistent criterion findings map to `manual_review` even when the chain verdict says `approve`; no wallet command may bypass that state.
 
+An indeterminate manual-review decision may be retried only through `retry-adjudication`, authenticated by the agreement oracle and bound to the exact prior Counsel transaction. The append-only revision stores the prior decision in `decisionHistory`; it reuses finalized Penumbra receipts and the unchanged frozen evidence hash, but submits a new input hash to the pinned structured Counsel supervisor. This action never edits or reinterprets the previous decision.
+
 Run `node scripts/check-settlement-readiness.mjs <public-wallets.json>` before attempting a live case. The JSON contains only the public `payer`, `fulfiller` and `oracle` addresses. The script reads the configured networks, Sepolia deployment code, USDC decimals and balances, and the Studio-dev supervisor's authorised signer and balance. Exit code 2 indicates an unmet funding or signer requirement. The Worker separately enforces the configured fee limits.
 
 ## Recovery

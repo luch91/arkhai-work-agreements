@@ -19,7 +19,8 @@ async function body(request) {
 
 function participant(agreement, actor, allowOracle = false) {
   assert(agreement && (agreement.payer === actor || (agreement.fulfiller === actor && agreement.state !== 'draft')
-    || (allowOracle && agreement.oracle === actor && ['assessment_pending', 'release_ready', 'arbitrated', 'settled'].includes(agreement.state))),
+    || (allowOracle && agreement.oracle === actor
+      && ['assessment_pending', 'manual_review', 'release_ready', 'arbitrated', 'settled'].includes(agreement.state))),
   404, 'Agreement not found.');
 }
 
@@ -139,7 +140,7 @@ async function route(request, env, ctx) {
       id: `${id}.${step}.${previous.length + 1}`, kind: `payment:${step}`, intent: quote,
     } };
   } else {
-    participant(agreement, actor);
+    participant(agreement, actor, action === 'retry-adjudication');
     if (action === 'evidence') {
       assert(['fulfilment_pending', 'under_review'].includes(agreement.state), 409, 'The evidence snapshot is closed.');
       input.record = await intakeEvidence(env, agreement, actor, input, now);

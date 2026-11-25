@@ -47,7 +47,8 @@ export async function readVerifiedSupervisorDecision(client, { address, transact
   if (decision?.input_hash !== envelope.inputHash || decision.policy_version !== envelope.input.policyVersion
       || !VERDICTS.has(decision.verdict) || typeof decision.reason !== 'string' || !decision.reason.trim()
       || !Array.isArray(decision.evidence_findings)
-      || decision.evidence_findings.some(finding => typeof finding !== 'string' || !finding.trim())) {
+      || decision.evidence_findings.some(finding => (typeof finding === 'string' ? !finding.trim()
+        : !finding || typeof finding !== 'object' || Array.isArray(finding)))) {
     throw new Error('The recorded decision does not match the expected hash, policy or decision format.');
   }
 

@@ -51,4 +51,6 @@ After a verified Counsel approval, `scripts/agent-pilot-payment.ps1 -Step arbitr
 
 The funded pilot's first bound Counsel run is recorded in `compat/studio-next/evidence/pilot-lifecycle-verification.json`. Its raw approval lacked the required cited criterion records, so the Worker correctly persisted `manual_review` and no settlement transaction was sent.
 
+Structured adjudication recovery preserves that revision-19 decision in `decisionHistory` and creates a new Counsel-only job only when the oracle confirms the exact prior transaction. Counsel findings use criterion number, explicit result, exact frozen evidence URLs, and the Worker's resolved evidence IDs and content hashes. Any missing criterion, citation, malformed result or contradiction remains indeterminate.
+
 The funded pilot's fulfilment was submitted and independently verified on Sepolia. The canonical record binds the idempotent order-handler patch, concurrent retry report, agreement `6f61265a-56d1-4988-942b-ce976c56cba0`, accepted terms hash and funded escrow. Transaction `0xfde22e2784feb88a5780bebafe781103357df261781f7acfe3155a3e99787929` created fulfilment UID `0x882e14e485214cbe37c03be1d43dfe54ee43d0ea7a08de78a5135c8fbd3242a6`. The Worker verified finality and advanced the agreement to `under_review`.

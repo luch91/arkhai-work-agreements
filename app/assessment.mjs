@@ -27,10 +27,13 @@ const questionFor = agreement => JSON.stringify({
   question: 'Does the fulfiller response resolve the objection against every listed acceptance criterion?',
 });
 
-async function verifiedReferences(agreement) {
-  const active = agreement.evidence.filter(item => !item.supersededBy);
-  const records = active.filter(item => item.reference.startsWith('https://raw.githubusercontent.com/'));
-  if (!records.length || records.length > 3 || active.some(item => item.verificationStatus !== 'verified' || item.visibility === 'private')) {
+async function verifiedEvidenceManifest(agreement) {
+  const frozen = JSON.parse(agreement.dispute.frozen.canonical);
+  const records = frozen.evidence;
+  if (!Array.isArray(records) || !records.length || records.length > 3
+      || records.some(item => item.verificationStatus !== 'verified'
+        || !item.id || !HASH.test(item.contentHash ?? '')
+        || !item.reference.startsWith('https://raw.githubusercontent.com/'))) {
     return null;
   }
   const verification = await Promise.all(records.map(async record => {
@@ -44,7 +47,7 @@ async function verifiedReferences(agreement) {
       return false;
     }
   }));
-  return verification.every(Boolean) ? records.map(record => record.reference) : null;
+  return verification.every(Boolean) ? records.map(({ id, reference, contentHash }) => ({ id, reference, contentHash })) : null;
 }
 
 function write(address, functionName, args) {
@@ -68,11 +71,11 @@ async function prepare(client, agreement, state) {
   });
   const details = JSON.parse(input.fulfillment);
   const { dissensus, open, resolve } = state.receipts;
-  input.fulfillment = JSON.stringify({ ...details, assessments: {
+  input.fulfillment = JSON.stringify({ ...details, evidenceManifest: state.evidenceManifest, assessments: {
     dissensus: { ...dissensus, result: { verdict: dissensus.result.verdict, contested: dissensus.result.contested,
       dissensus_milli: dissensus.result.dissensus_milli, sample_size: dissensus.result.sample_size } },
     escalating: { ...resolve, openingHash: open.hash, result: { verdict: resolve.result.verdict, tier: resolve.result.tier } },
-  }, findingsFormat: 'Return one compact JSON string in evidence_findings per criterion with criterion (one-based number), status (met, unmet or uncertain), finding, references (one-based indexes into the supplied evidence list), and limitation. Validators read test reports and do not execute the tests.' });
+  }, findingsFormat: 'Return one object per criterion with criterion (one-based integer), result (met, unmet or uncertain), finding, evidence_references (exact supplied URLs), and limitation. Cite at least one supplied URL per criterion. Validators read test reports and do not execute the tests.' });
   assert(input.fulfillment.length <= 8000, 422, 'The bound case cannot fit in the existing Counsel interface.');
   const canonicalInput = JSON.stringify(input);
   const inputHash = sha256(canonicalInput);
@@ -130,23 +133,27 @@ async function signalResult(client, agreement, state, receipt, hash) {
   return { ...base, recordId, result: record };
 }
 
-export function mapDecision(result, agreement, references) {
+export function mapDecision(result, agreement, evidenceManifest) {
   const outcome = { approve: 'FULFILLED', reject: 'NOT_FULFILLED', undetermined: 'INDETERMINATE' }[result.verdict];
+  const byReference = new Map(evidenceManifest.map(item => [item.reference, item]));
   const findings = result.evidence_findings.map(item => {
+    if (item && typeof item === 'object' && !Array.isArray(item)) return item;
     try { return JSON.parse(item); } catch { return null; }
   });
   const criteria = agreement.version.terms.criteria;
   const coverage = findings.length === criteria.length && new Set(findings.map(item => item?.criterion)).size === criteria.length
     && findings.every(item => item && Number.isInteger(item.criterion) && item.criterion >= 1 && item.criterion <= criteria.length
-      && ['met', 'unmet', 'uncertain'].includes(item.status)
+      && ['met', 'unmet', 'uncertain'].includes(item.result)
       && typeof item.finding === 'string' && item.finding.trim() && typeof item.limitation === 'string'
-      && Array.isArray(item.references) && item.references.length > 0
-      && item.references.every(reference => Number.isInteger(reference) && reference >= 1 && reference <= references.length));
+      && item.limitation.trim() && Array.isArray(item.evidence_references) && item.evidence_references.length > 0
+      && new Set(item.evidence_references).size === item.evidence_references.length
+      && item.evidence_references.every(reference => byReference.has(reference)));
   const verified = coverage ? findings.map(item => ({
-    ...item, references: item.references.map(index => references[index - 1]),
+    criterion: item.criterion, result: item.result, finding: item.finding, limitation: item.limitation,
+    evidence: item.evidence_references.map(reference => byReference.get(reference)),
   })) : [];
-  const consistent = outcome === 'FULFILLED' ? verified.every(item => item.status === 'met')
-    : verified.some(item => item.status === 'unmet');
+  const consistent = outcome === 'FULFILLED' ? verified.every(item => item.result === 'met')
+    : verified.some(item => item.result === 'unmet');
   if (!coverage || !consistent || outcome === 'INDETERMINATE') {
     return { outcome: 'INDETERMINATE', chainOutcome: outcome,
       reason: outcome === 'INDETERMINATE' ? result.reason : 'Criterion-level findings require manual review.',
@@ -159,10 +166,11 @@ export async function advanceAssessment(env, agreement, job, persistIntent) {
   const existing = JSON.parse(job.intent);
   assert(existing.hash === agreement.dispute.frozen.hash, 422, 'Assessment snapshot hash mismatch.');
   const state = { phase: 'dissensus', receipts: {}, ...existing };
-  if (!state.references) {
-    state.references = await verifiedReferences(agreement);
-    if (!state.references) return { terminal: { outcome: 'INDETERMINATE', reason: 'Material evidence needs operator review before adjudication.', findings: [] } };
+  if (!state.evidenceManifest) {
+    state.evidenceManifest = await verifiedEvidenceManifest(agreement);
+    if (!state.evidenceManifest) return { terminal: { outcome: 'INDETERMINATE', reason: 'Material evidence needs operator review before adjudication.', findings: [] } };
   }
+  state.references = state.evidenceManifest.map(item => item.reference);
   const client = reader();
   await verifyStudioNext();
   if (job.tx_hash) {
@@ -173,7 +181,7 @@ export async function advanceAssessment(env, agreement, job, persistIntent) {
       assert(isSuccessful(receipt), 422, 'Counsel execution did not complete. Review the evidence and finalized transaction.');
       const proof = await readAdjudication(client, { address: deployments.supervisor, signer: deployments.signer,
         transactionId: job.tx_hash, canonicalInput: state.active.canonicalInput });
-      return { terminal: { ...mapDecision(proof.decision, agreement, state.references),
+      return { terminal: { ...mapDecision(proof.decision, agreement, state.evidenceManifest),
         address: deployments.supervisor, chainId: deployments.chainId, txHash: job.tx_hash, inputHash: proof.inputHash,
         evidenceHash: state.hash, assessments: state.receipts, feeDeposit: balance(receipt.fees.deposit) } };
     }

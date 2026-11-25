@@ -1,0 +1,9 @@
+[
+  {
+    "action": "retry-adjudication",
+    "requestKey": "pilot-structured-adjudication-retry-v2",
+    "input": {
+      "previousDecisionTxHash": "0x79fb21396018bb7e73735a7a8a746737d9e270a461af61ff0c0549d14b689645"
+    }
+  }
+]

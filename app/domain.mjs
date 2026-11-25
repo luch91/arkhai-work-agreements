@@ -152,6 +152,20 @@ export async function changeAgreement(agreement, actor, action, input, { origin,
         privateEvidenceHash: sha256(JSON.stringify(agreement.evidence)) },
         queuedJob: { id: `${agreement.id}.assessment`, kind: 'assessment', intent: { hash: frozen.hash } } };
     }
+    case 'retry-adjudication': {
+      requireAction(agreement, actor, 'oracle', ['manual_review']);
+      assert(agreement.decision?.outcome === 'INDETERMINATE' && HASH.test(agreement.decision.txHash ?? ''),
+        409, 'Only a verified indeterminate decision can enter structured adjudication recovery.');
+      assert(input.previousDecisionTxHash?.toLowerCase() === agreement.decision.txHash.toLowerCase(),
+        409, 'Confirm the exact prior decision transaction before retrying adjudication.');
+      const history = [...(agreement.decisionHistory ?? []), agreement.decision];
+      const attempt = history.length + 1;
+      return { ...next, state: 'assessment_pending', decisionHistory: history, decision: null,
+        queuedJob: { id: `${agreement.id}.assessment.${attempt}`, kind: 'assessment', intent: {
+          hash: agreement.dispute.frozen.hash, phase: 'counsel', receipts: agreement.decision.assessments,
+          retryOf: agreement.decision.txHash,
+        } } };
+    }
     default:
       throw new RequestError(404, 'Unknown agreement action.');
   }
