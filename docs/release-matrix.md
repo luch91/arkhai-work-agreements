@@ -4,6 +4,8 @@ The structured recovery source is `ce54f360c965dd31929b8e792aa09d702411d009`. An
 
 The public frontend identity is **Thesmia**. Cloudflare Pages project `thesmia` serves [the workspace](https://thesmia.pages.dev). Production deployment `84557574-b5be-45f1-a8d5-dad712854eae` was created from source `6f5c677822a502258920d6c18237371b19beb264`; its immutable URL is `https://84557574.thesmia.pages.dev`. Pages proxies only `/api/*` to the unchanged [Worker API health endpoint](https://arkhai-work-agreements.uhlor-metreome.workers.dev/api/health). Direct reads returned HTTP 200 and the same chain IDs from both origins. The Worker, D1, R2, secrets, contracts and all financial records were not renamed or redeployed.
 
+Published identity and operations source `7c109da279aa4756e01830ddfd4262c8a9c0f551` passed main CI `45636542470`, read-only hosted Pages verification `45637498471` and Studio-next compatibility `45637509530`. The Pages runtime remains the preceding `6f5c677…` deployment because the follow-up commit changes only documentation, verification scripts and workflow configuration; no backend redeployment was performed.
+
 | Area and source | Designed | Implemented locally | Automated tests passed | Deployed | Live execution verified | Independently verified |
 | --- | --- | --- | --- | --- | --- | --- |
 | Wallet sign-in, versioned proposals, acceptance and audit history. [Worker](../app/worker.mjs), [auth](../app/auth.mjs), [domain](../app/domain.mjs) | Yes | Yes | Yes | Cloudflare | Payer proposal and fulfiller acceptance exercised through the hosted API, including replay and wrong-signer checks | Read-back of the agreement and audit events from an independent GitHub runner |
