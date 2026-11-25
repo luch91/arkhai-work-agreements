@@ -180,6 +180,22 @@ function empty(text) {
   return nodes('p', text, 'muted');
 }
 
+function referenceValue(label, value, explorer) {
+  const row = nodes('div', undefined, 'reference-value');
+  row.append(nodes('strong', label), nodes('code', value), copyValue(value, `Copy ${label.toLowerCase()}`));
+  if (explorer) {
+    const link = nodes('a', 'Open explorer');
+    link.href = explorer;
+    link.target = '_blank';
+    link.rel = 'noreferrer';
+    row.append(link);
+  }
+  return row;
+}
+
+const sepoliaTransaction = hash => `https://sepolia.etherscan.io/tx/${hash}`;
+const studioTransaction = hash => `https://explorer-studio-dev.genlayer.com/tx/${hash}`;
+
 function dataList(pairs) {
   const list = nodes('dl');
   for (const [label, value] of pairs) list.append(nodes('dt', label), nodes('dd', value));
@@ -348,7 +364,8 @@ function jobList(jobs, agreement) {
   for (const job of jobs) {
     const item = nodes('li', `${job.kind.replace('payment:', '')}: ${job.status}`);
     if (job.last_error) item.append(nodes('p', job.last_error, 'muted'));
-    if (job.tx_hash) item.append(nodes('code', job.tx_hash));
+    if (job.tx_hash) item.append(referenceValue('Transaction', job.tx_hash,
+      job.kind === 'assessment' ? studioTransaction(job.tx_hash) : sepoliaTransaction(job.tx_hash)));
     if (job.status === 'pending' && job.kind.startsWith('payment:') && !job.tx_hash && agent.wallet === job.signer) {
       item.append(button('Recover transaction hash', () => textForm('Track Sepolia transaction', [['hash', 'Transaction hash from the signing wallet']],
         async values => {
@@ -400,8 +417,11 @@ async function open(id) {
   ]), nodes('h3', 'Deliverables'), bullets(terms.deliverables), nodes('h3', 'Acceptance criteria'), bullets(terms.criteria))];
   const actions = actionLinks(agreement, jobs);
   if (actions.childElementCount) panels.push(section('Available actions', actions));
-  if (agreement.escrow) panels.push(section('Verified escrow', dataList([['Escrow UID', agreement.escrow.uid], ['Funding transaction', agreement.escrow.hash]])));
-  if (agreement.fulfilment) panels.push(section('Fulfilment', nodes('p', agreement.fulfilment.statement), bullets(agreement.fulfilment.deliverables)));
+  if (agreement.escrow) panels.push(section('Verified escrow', referenceValue('Escrow UID', agreement.escrow.uid),
+    referenceValue('Funding transaction', agreement.escrow.hash, sepoliaTransaction(agreement.escrow.hash))));
+  if (agreement.fulfilment) panels.push(section('Fulfilment', nodes('p', agreement.fulfilment.statement),
+    bullets(agreement.fulfilment.deliverables), referenceValue('Fulfilment hash', agreement.fulfilment.hash),
+    ...(agreement.fulfilment.uid ? [referenceValue('Fulfilment UID', agreement.fulfilment.uid)] : [])));
   const agentActivity = nodes('ul');
   for (const walletAddress of [agreement.payer, agreement.fulfiller, agreement.oracle]) {
     const role = walletAddress === agreement.payer ? 'payer' : walletAddress === agreement.fulfiller ? 'fulfiller' : 'oracle';
@@ -414,6 +434,8 @@ async function open(id) {
     const evidence = nodes('ul');
     for (const item of agreement.evidence) {
       const row = nodes('li', `${item.type} · ${item.source} · ${item.supersededBy ? 'superseded' : item.verificationStatus}`);
+      row.append(referenceValue('Evidence ID', item.id));
+      if (item.contentHash) row.append(referenceValue('Content hash', item.contentHash));
       if (item.visibility === 'private' && [agreement.payer, agreement.fulfiller].includes(agent.wallet)) {
         row.append(button('Download', async () => {
           const response = await api(`${path}/file/${item.id}`);
@@ -434,11 +456,17 @@ async function open(id) {
     : empty('No dispute has been opened.'), agreement.dispute
     ? nodes('p', agreement.dispute.response ?? 'Awaiting the fulfiller response.', 'muted') : empty('')));
   if (agreement.decision) panels.push(section('Decision', nodes('p', agreement.decision.outcome), nodes('p', agreement.decision.reason),
-    bullets(agreement.decision.findings.map(item => `Criterion ${item.criterion}: ${item.finding} ${item.limitation}`))));
+    bullets(agreement.decision.findings.map(item => `Criterion ${item.criterion}: ${item.finding} ${item.limitation}`)),
+    ...(agreement.decision.txHash ? [referenceValue('Counsel transaction', agreement.decision.txHash,
+      studioTransaction(agreement.decision.txHash))] : [])));
   panels.push(lifecycleSection('settlement', 'Settlement', agreement.settlement
-    ? dataList([['Status', stage(agreement.state)], ['Verified transaction', agreement.settlement.hash],
-      ['Block', agreement.settlement.block ?? 'Recorded in receipt']])
+    ? nodes('div', undefined, 'settlement-proof')
     : empty('No verified settlement receipt is persisted for this agreement.')));
+  if (agreement.settlement) {
+    const settlementPanel = panels.at(-1).querySelector('.settlement-proof');
+    settlementPanel.append(nodes('p', `Status: ${stage(agreement.state)} · block ${agreement.settlement.block ?? 'recorded in receipt'}`),
+      referenceValue('Settlement transaction', agreement.settlement.hash, sepoliaTransaction(agreement.settlement.hash)));
+  }
   if (jobs.length) panels.push(section('Transaction and assessment jobs', jobList(jobs, agreement),
     button('Refresh and check pending jobs', async () => {
       await post(`${path}/poll`);

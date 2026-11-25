@@ -45,6 +45,8 @@ nav small { display: block; color: var(--muted); margin-top: 4px; }
 .lifecycle-navigation { display: flex; flex-wrap: wrap; gap: 8px; padding: 16px 0 4px; }
 .lifecycle-navigation a { border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; text-decoration: none; }
 .lifecycle-navigation a:hover { border-color: var(--action); }
+.reference-value { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin: 6px 0; }
+.reference-value strong { min-width: 130px; }
 .stage { display: inline-block; margin: 0 0 9px; padding: 3px 8px; background: #e9edff; color: #2d3a9d; border-radius: 5px; font-size: .82rem; font-weight: 700; }
 .muted { color: var(--muted); }
 .section { border-bottom: 1px solid var(--line); padding: 19px 0; }
