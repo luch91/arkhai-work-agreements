@@ -1,0 +1,91 @@
+{
+  "baseline": {
+    "document": "Agent_Work_Agreements_Fair_Payment_Settlement_Handover_v2.docx",
+    "sha256": "0x84d5fdaec11fbbbca93e8b9a718b8855f198c04cc26f61538dae7df8705e30a4",
+    "requirement": "An undetermined or unverifiable case cannot trigger automatic settlement; escrow remains protected and the case enters manual review."
+  },
+  "manualReview": {
+    "agreementId": "6f61265a-56d1-4988-942b-ce976c56cba0",
+    "revision": 19,
+    "persistedAt": "2026-11-25T09:16:49.175Z",
+    "action": "verified:assessment",
+    "actor": "system:verifier",
+    "state": "manual_review",
+    "outcome": "INDETERMINATE",
+    "reason": "Criterion-level findings require manual review.",
+    "evidenceHash": "0x746d0881b405c02e6ed30a7a781d0c8c24d71e1ea0f9817dce25f693722713b0",
+    "counsel": {
+      "chainId": 61997,
+      "supervisor": "0x80dEDa3378c4a7C526D24642b005D92B868418c8",
+      "authorisedSigner": "0x762FF3b1946cc7e2bedC746c649A7CDF2D47A9f2",
+      "transactionHash": "0x79fb21396018bb7e73735a7a8a746737d9e270a461af61ff0c0549d14b689645",
+      "status": "FINALIZED",
+      "execution": "FINISHED_WITH_RETURN",
+      "inputHash": "0x37cf932d4dcc94f3f66a739fa16f6f8d29d23d3df235f3eb7af6b39460681a06",
+      "rawVerdict": "approve",
+      "formatFailure": "The returned evidence findings were uncited prose and could not be resolved to the frozen evidence records."
+    },
+    "sepoliaAtPersistence": {
+      "chainId": 11155111,
+      "block": 12208623,
+      "blockHash": "0x81971c2d8e7c1b67c84874043cb15b23cd9f764975fbfe3020dd172017ddd29a",
+      "timestamp": "2026-11-25T09:16:48.000Z",
+      "escrowUid": "0xd30cd42f4526902cf1ad216410a78c2286360436766e84b204723e988f5c4a93",
+      "revocationTime": "0",
+      "escrowUsdcBalance": "1000000",
+      "fulfillerUsdcBalance": "0",
+      "arbitrationReceipt": null,
+      "collectionReceipt": null
+    },
+    "conclusion": "satisfies-live-indeterminate-or-unverifiable-protection"
+  },
+  "expiryReclaim": {
+    "implementation": {
+      "network": "Sepolia",
+      "chainId": 11155111,
+      "escrowContract": "0xB2c808911E84E80156101983897Da7c80e13cB47",
+      "deployedCodeBytes": 8458,
+      "method": "reclaimExpired(bytes32)",
+      "authorisedRole": "payer",
+      "verifierRequires": [
+        "finalized successful transaction",
+        "exact reserved sender, target and calldata",
+        "EAS Revoked event for the escrow UID",
+        "exact 1000000-unit USDC transfer to the payer",
+        "block timestamp at or after attestation expiration",
+        "nonzero attestation revocation time"
+      ]
+    },
+    "existingPilot": {
+      "expiry": "2026-11-29T19:40:20.000Z",
+      "state": "settled",
+      "revokedAt": "2026-11-25T10:31:12.000Z",
+      "revocationCause": "successful collection",
+      "readOnlyReclaimSimulation": "reverted: UnauthorizedCall()",
+      "eligibleForReclaim": false
+    },
+    "fixtureEvidence": {
+      "test": "a separate expired deficient case exposes reclaim only to its payer",
+      "coverage": "payer-only intent, exact deployed target and calldata, and blocked oracle arbitration",
+      "liveTransferReceipt": false
+    },
+    "conclusion": "implementation-and-fixture-verified-live-reclaim-outstanding"
+  },
+  "zodAdvisory": {
+    "id": "GHSA-mrhx-c7xc-m3w5",
+    "cve": "CVE-2023-54404",
+    "severity": "high",
+    "affected": "zod <4.6.6",
+    "patched": "zod >=4.6.6",
+    "installedPath": "arkhai-work-agreements -> alkahest-ts@0.7.2 -> zod@3.25.76",
+    "latestAlkahestTs": "1.1.2",
+    "latestAlkahestConstraint": "zod ^3.25.76",
+    "runtimeReachability": "The deployed Worker does not import alkahest-ts or Zod. The SDK is imported by local operator and compatibility scripts; this repository does not call its decodeZod helper.",
+    "unsafeOptionsRejected": [
+      "npm audit's alkahest-ts@0.3.1 downgrade",
+      "forcing Zod 4 across alkahest-ts's declared Zod 3 range"
+    ],
+    "preferredRemediation": "Upgrade when Alkahest publishes a release whose supported dependency range resolves to Zod 4.6.6 or later, then rerun ABI, wallet, settlement and receipt tests.",
+    "alternativeRemediation": "Remove alkahest-ts from the operational path by completing and validating the existing direct-Viem adapter, then remove the dependency."
+  }
+}

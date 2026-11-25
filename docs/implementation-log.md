@@ -1,0 +1,31 @@
+# Implementation log
+
+## 2026-11-25 protected outcomes and dependency review
+
+Acceptance was checked against the uploaded Agent Work Agreements and Fair Payment Settlement handover v2, SHA-256 `84d5fdaec11fbbbca93e8b9a718b8855f198c04cc26f61538dae7df8705e30a4`. Its negative-path gate accepts rejection/refund or an undetermined outcome that stops automatic settlement, and separately states that an undetermined or unverifiable case must preserve escrow and enter manual review.
+
+### Live manual-review protection
+
+Production D1 revision 19 was independently re-read. At `2026-11-25T09:16:49.175Z`, `system:verifier` persisted action `verified:assessment`, state `manual_review`, outcome `INDETERMINATE` and reason `Criterion-level findings require manual review.` The bound evidence hash was `0x746d0881b405c02e6ed30a7a781d0c8c24d71e1ea0f9817dce25f693722713b0`.
+
+Studio-dev transaction `0x79fb21396018bb7e73735a7a8a746737d9e270a461af61ff0c0549d14b689645` was independently read through the GenLayer client. It is `FINALIZED / FINISHED_WITH_RETURN`, targeted supervisor `0x80dEDa3378c4a7C526D24642b005D92B868418c8` and was sent by authorised signer `0x762FF3b1946cc7e2bedC746c649A7CDF2D47A9f2`. The supervisor stored raw verdict `approve`, but returned uncited prose findings. The Worker did not reinterpret that output as release authority.
+
+Historical Sepolia state at block 12208623, timestamp `2026-11-25T09:16:48Z`, independently showed escrow UID `0xd30cd42f4526902cf1ad216410a78c2286360436766e84b204723e988f5c4a93` with revocation time zero. The escrow contract held 1,000,000 USDC base units and the fulfiller held zero. Revision 19 had no arbitration or collection receipt. This is live evidence that an unverifiable decision stopped settlement and preserved the funded escrow. It satisfies the handover's indeterminate/manual-review protection scenario. The later, separately authorised structured retry does not erase this append-only event.
+
+### Expiry reclaim investigation
+
+The active Sepolia escrow contract has deployed bytecode and exposes `reclaimExpired(bytes32)`. The application restricts reservation to the payer, checks expiry against the latest Sepolia block, applies the gas ceiling and independently requires a finalized matching transaction, escrow revocation, the exact 1,000,000-unit USDC transfer to the payer and a block timestamp at or after expiration.
+
+The existing pilot cannot supply a reclaim receipt. Its expiry is `2026-11-29T19:40:20Z`, but collection already revoked the escrow at `2026-11-25T10:31:12Z`; a read-only reclaim simulation now reverts with `UnauthorizedCall()`. Reclaiming it would be both impossible and contrary to preserving the settled record.
+
+The automated separate fixture verifies payer-only reclaim intent for an expired `refund_ready` case and blocks oracle arbitration. This establishes application authorization and calldata construction, not a live token refund. A live expiry-reclaim proof requires a distinct funded, uncollected escrow with a defined expiry, the payer signer, test USDC and Sepolia gas. Creating or funding that case requires separate approval under the current spending restriction.
+
+### Zod advisory investigation
+
+`npm audit --omit=dev` reports high-severity [`GHSA-mrhx-c7xc-m3w5`](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5) / `CVE-2023-54404`: oversized failing collections can cause uncontrolled memory consumption. The installed path is `alkahest-ts@0.7.2 -> zod@3.25.76`; all Zod releases below 4.6.6 are affected.
+
+The latest published `alkahest-ts@1.1.2` [still declares `zod ^3.25.76`](https://github.com/arkhai-io/alkahest/blob/main/sdks/ts/package.json), so upgrading Alkahest alone does not remediate the advisory. npm's proposed `alkahest-ts@0.3.1` downgrade crosses the SDK's compatibility history and would regress the pinned integration. Forcing Zod 4 also violates Alkahest's declared range and risks type and runtime differences in `decodeZod` and bundled exports.
+
+The deployed Worker does not import `alkahest-ts` or Zod. The SDK is used by local operator and compatibility scripts, and the repository does not call `decodeZod`, so the advisory is present but not exposed through the hosted request parser. The preferred fix is an upstream Alkahest release supporting Zod 4.6.6 or later. A second supported route is to finish validating the existing direct-Viem payment adapter and remove the SDK from operational dependencies. Either route requires the complete payment ABI, signer, settlement and receipt suites before release.
+
+No demo, new agreement, funding, wallet transaction, dependency override or downgrade was performed during this review. The machine-readable evidence is in [`pilot-protected-outcomes-verification.json`](../compat/studio-next/evidence/pilot-protected-outcomes-verification.json).

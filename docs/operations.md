@@ -33,6 +33,10 @@ The funded pilot's retry finalized as `FULFILLED` in transaction `0xd3a89a2bd7ee
 
 Run `npm audit --omit=dev` in both the root and `compat/studio-next` before releases. Do not accept npm's current suggested `alkahest-ts@0.3.1` downgrade for the transitive Zod advisory, and do not force Zod 4 under a package that declares Zod 3. Treat an upstream Alkahest release with a patched supported range as the preferred remediation, then rerun payment ABI and receipt compatibility tests before upgrading.
 
+The live revision-19 `manual_review` event is the protected-outcome proof: retain its D1 snapshot, finalized Counsel transaction and the historical Sepolia block showing an active funded escrow. Do not attempt to recreate it or reinterpret the later settlement as evidence that the original fail-closed transition was ineffective.
+
+Do not use the settled pilot for expiry reclaim. Its escrow is already revoked by collection. Until a separate funded case is explicitly authorised, verification is limited to deployed bytecode and ABI reads, payer-only intent tests, expiry-gated quoting and deterministic refund-receipt checks. A qualifying live run must use a distinct escrow, wait for actual expiry, sign once with its payer, preserve the original hash through finality and independently prove revocation plus the exact token return.
+
 Run `node scripts/check-settlement-readiness.mjs <public-wallets.json>` before attempting a live case. The JSON contains only the public `payer`, `fulfiller` and `oracle` addresses. The script reads the configured networks, Sepolia deployment code, USDC decimals and balances, and the Studio-dev supervisor's authorised signer and balance. Exit code 2 indicates an unmet funding or signer requirement. The Worker separately enforces the configured fee limits.
 
 ## Recovery
