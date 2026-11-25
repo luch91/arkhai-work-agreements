@@ -13,7 +13,7 @@ $pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
 try {
   $env:SEPOLIA_OPERATOR_KEY = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer)
   $env:SEPOLIA_MAX_GAS_WEI = '100000000000000'
-  $env:SEPOLIA_RPC_URL = 'https://rpc.sepolia.ethpandaops.io'
+  $env:SEPOLIA_RPC_URL = 'https://ethereum-sepolia-rpc.publicnode.com'
   $env:SEPOLIA_VERIFY_RPC_URL = 'https://sepolia.gateway.tenderly.co'
   & node (Join-Path $PSScriptRoot 'agent-payment.mjs') $Origin `
     '6f61265a-56d1-4988-942b-ce976c56cba0' $Step $journal
