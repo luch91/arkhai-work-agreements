@@ -23,6 +23,8 @@ For the funded Windows pilot, invoke participant lifecycle actions with `scripts
 
 Settlement uses `scripts/agent-pilot-payment.ps1 -Step <arbitrate|collect>`. The operator client validates the accepted role address, Worker's reserved calldata and gas ceiling, records the signed hash before broadcast, and never replaces an ambiguous broadcast. The Worker's verifier independently binds arbitration to the actual fulfilment UID and NLA demand, then binds collection to the escrow, fulfilment and exact USDC transfer.
 
+Do not invoke settlement from a raw Counsel verdict. Only the Worker's persisted `release_ready` state may reserve arbitration. Missing, uncited or inconsistent criterion findings map to `manual_review` even when the chain verdict says `approve`; no wallet command may bypass that state.
+
 Run `node scripts/check-settlement-readiness.mjs <public-wallets.json>` before attempting a live case. The JSON contains only the public `payer`, `fulfiller` and `oracle` addresses. The script reads the configured networks, Sepolia deployment code, USDC decimals and balances, and the Studio-dev supervisor's authorised signer and balance. Exit code 2 indicates an unmet funding or signer requirement. The Worker separately enforces the configured fee limits.
 
 ## Recovery

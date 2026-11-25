@@ -1,0 +1,72 @@
+{
+  "agreementId": "6f61265a-56d1-4988-942b-ce976c56cba0",
+  "agreementRevision": 19,
+  "persistedState": "manual_review",
+  "termsHash": "0x2ac10b5db768a3da21055fbc588248d4890e8b667db16fcb29c3d0a821bc63dc",
+  "escrowUid": "0xd30cd42f4526902cf1ad216410a78c2286360436766e84b204723e988f5c4a93",
+  "fulfilmentUid": "0x882e14e485214cbe37c03be1d43dfe54ee43d0ea7a08de78a5135c8fbd3242a6",
+  "fulfilmentHash": "0xde7a128a99caaa9e7885697f6f5ad0ec2bd1513b4c2edf5d0ce90850409aa628",
+  "disputeId": "d73edd9a-2f9a-4833-a52a-e3457b14ed25",
+  "evidenceSnapshotHash": "0x746d0881b405c02e6ed30a7a781d0c8c24d71e1ea0f9817dce25f693722713b0",
+  "evidence": [
+    {
+      "id": "6fa64f02-1bf6-45f4-99d2-a20c13f92d5f",
+      "commit": "5235c378384190aa600f35dfa229345b4b1bee12",
+      "path": "fixtures/order-service/orders.mjs",
+      "contentHash": "0xf2337d1d4a16d86a1c55e575c37e82a0a85913ee80d198750945aa151e1aef33",
+      "verificationStatus": "verified"
+    },
+    {
+      "id": "5a38c961-b5de-436d-a602-841fbf49c7c1",
+      "commit": "5235c378384190aa600f35dfa229345b4b1bee12",
+      "path": "test/order-service.test.mjs",
+      "contentHash": "0xf52f100e4e4ca260a1bb68caa7a6e234fcc21033b8d7d71fbaba65a33689e998",
+      "verificationStatus": "verified"
+    },
+    {
+      "id": "e6eb8aaf-b671-4262-bf5a-4fd3f535ce98",
+      "commit": "2370d7301cb1455397194230499fdde7f9be68c3",
+      "path": "compat/studio-next/evidence/idempotency-case.json",
+      "contentHash": "0x4f664dcff52d526cf53893b198e9556d93f05780efd4087fbd59eea3daaa735f",
+      "verificationStatus": "verified"
+    }
+  ],
+  "assessments": {
+    "dissensus": {
+      "address": "0x128394B37cA6E33f0b7711Ec6e87958568A36556",
+      "transactionHash": "0xfd5488d074e7bd0469bb3ab1827be3579bd5ea3e9b769d735445b1325ab6aef0",
+      "recordId": 1,
+      "verdict": "yes",
+      "contested": false,
+      "dissensusMilli": 200,
+      "sampleSize": 5
+    },
+    "escalating": {
+      "address": "0xa3dED11F25D11c71353b977Da36ebF8B040D2C65",
+      "openTransactionHash": "0x5c561f0e217d5990146bf12cdbba5077ca7259351d82f2d1e994e2efae211e4e",
+      "resolveTransactionHash": "0x18c3f92f6f53557be8fc12b132922298f6f3946a4b2c872888beee33e54dd839",
+      "recordId": 3,
+      "tier": "STRICT",
+      "stake": "0",
+      "verdict": "yes"
+    }
+  },
+  "counsel": {
+    "supervisor": "0x80dEDa3378c4a7C526D24642b005D92B868418c8",
+    "authorisedSigner": "0x762FF3b1946cc7e2bedC746c649A7CDF2D47A9f2",
+    "transactionHash": "0x79fb21396018bb7e73735a7a8a746737d9e270a461af61ff0c0549d14b689645",
+    "inputHash": "0x37cf932d4dcc94f3f66a739fa16f6f8d29d23d3df235f3eb7af6b39460681a06",
+    "chainVerdict": "approve",
+    "chainReason": "The commit-pinned patch and test report support both idempotency criteria. The tests used a local SQLite fixture on Node.js 24; the agreement does not require testing a deployed production API.",
+    "storedOutcome": "INDETERMINATE",
+    "storedReason": "Criterion-level findings require manual review.",
+    "formatFailure": "Counsel returned two uncited prose strings instead of the required criterion JSON records.",
+    "feeDeposit": "400346250012941"
+  },
+  "settlement": {
+    "authorised": false,
+    "arbitrationTransaction": null,
+    "collectionTransaction": null,
+    "reason": "The persisted manual-review outcome cannot authorise collection."
+  }
+}

@@ -49,4 +49,6 @@ Authenticated post-fulfilment actions use `scripts/agent-pilot-actions.ps1`. The
 
 After a verified Counsel approval, `scripts/agent-pilot-payment.ps1 -Step arbitrate` and `-Step collect` execute the reserved Worker calls with the existing oracle and fulfiller credentials. Each command writes the transaction hash and exact reservation to a private DPAPI-vault journal before broadcast, reports the same hash to the Worker, and independently verifies finality. Collection additionally checks the fulfiller's block-to-block USDC balance increase.
 
+The funded pilot's first bound Counsel run is recorded in `compat/studio-next/evidence/pilot-lifecycle-verification.json`. Its raw approval lacked the required cited criterion records, so the Worker correctly persisted `manual_review` and no settlement transaction was sent.
+
 The funded pilot's fulfilment was submitted and independently verified on Sepolia. The canonical record binds the idempotent order-handler patch, concurrent retry report, agreement `6f61265a-56d1-4988-942b-ce976c56cba0`, accepted terms hash and funded escrow. Transaction `0xfde22e2784feb88a5780bebafe781103357df261781f7acfe3155a3e99787929` created fulfilment UID `0x882e14e485214cbe37c03be1d43dfe54ee43d0ea7a08de78a5135c8fbd3242a6`. The Worker verified finality and advanced the agreement to `under_review`.
