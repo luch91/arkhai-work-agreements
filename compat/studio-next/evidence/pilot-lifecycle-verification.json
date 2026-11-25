@@ -1,7 +1,7 @@
 {
   "agreementId": "6f61265a-56d1-4988-942b-ce976c56cba0",
-  "agreementRevision": 19,
-  "persistedState": "manual_review",
+  "agreementRevision": 25,
+  "persistedState": "settled",
   "termsHash": "0x2ac10b5db768a3da21055fbc588248d4890e8b667db16fcb29c3d0a821bc63dc",
   "escrowUid": "0xd30cd42f4526902cf1ad216410a78c2286360436766e84b204723e988f5c4a93",
   "fulfilmentUid": "0x882e14e485214cbe37c03be1d43dfe54ee43d0ea7a08de78a5135c8fbd3242a6",
@@ -51,7 +51,7 @@
       "verdict": "yes"
     }
   },
-  "counsel": {
+  "initialCounsel": {
     "supervisor": "0x80dEDa3378c4a7C526D24642b005D92B868418c8",
     "authorisedSigner": "0x762FF3b1946cc7e2bedC746c649A7CDF2D47A9f2",
     "transactionHash": "0x79fb21396018bb7e73735a7a8a746737d9e270a461af61ff0c0549d14b689645",
@@ -63,10 +63,67 @@
     "formatFailure": "Counsel returned two uncited prose strings instead of the required criterion JSON records.",
     "feeDeposit": "400346250012941"
   },
+  "counsel": {
+    "supervisor": "0x128fE3C122B87aFa280C7E29618401AE17760a23",
+    "supervisorDeploymentTransaction": "0x6f504602ae643087f81aeaf870e46aaf9e67be83ab09fbba32935d23946fe49f",
+    "authorisedSigner": "0x762FF3b1946cc7e2bedC746c649A7CDF2D47A9f2",
+    "transactionHash": "0xd3a89a2bd7eee0944dd143634cc49980740b4a276ccb900df63e831768d144ce",
+    "inputHash": "0xa629c3560fa33e4c04d9797fb7d0802e8d86d0f94bfc1001894aa8dcd8798d1e",
+    "storedOutcome": "FULFILLED",
+    "storedReason": "The fetched evidence fully supports both demand criteria.",
+    "findings": [
+      {
+        "criterion": 1,
+        "result": "met",
+        "finding": "Concurrent requests carrying the same idempotency key persist exactly one order.",
+        "limitation": "The test exercises the repository SQLite fixture rather than a separately deployed production order API.",
+        "evidence": [
+          {
+            "id": "5a38c961-b5de-436d-a602-841fbf49c7c1",
+            "contentHash": "0xf52f100e4e4ca260a1bb68caa7a6e234fcc21033b8d7d71fbaba65a33689e998"
+          },
+          {
+            "id": "e6eb8aaf-b671-4262-bf5a-4fd3f535ce98",
+            "contentHash": "0x4f664dcff52d526cf53893b198e9556d93f05780efd4087fbd59eea3daaa735f"
+          }
+        ]
+      },
+      {
+        "criterion": 2,
+        "result": "met",
+        "finding": "Distinct idempotency keys persist distinct orders.",
+        "limitation": "The test exercises the repository SQLite fixture on Node.js 24.",
+        "evidence": [
+          {
+            "id": "5a38c961-b5de-436d-a602-841fbf49c7c1",
+            "contentHash": "0xf52f100e4e4ca260a1bb68caa7a6e234fcc21033b8d7d71fbaba65a33689e998"
+          }
+        ]
+      }
+    ],
+    "feeDeposit": "400346250012941"
+  },
   "settlement": {
-    "authorised": false,
-    "arbitrationTransaction": null,
-    "collectionTransaction": null,
-    "reason": "The persisted manual-review outcome cannot authorise collection."
+    "authorised": true,
+    "arbitrationTransaction": "0xebb8bc43b9af61409aae9e6b8f01c08b896def490fc950b369086dd0a38e2250",
+    "arbitrationBlock": 12208879,
+    "decisionKey": "0x01f99f547abe231475790dd873ab16a7ee1f904ab8170b5886f453efcf8941c2",
+    "collectionTransaction": "0xba3831bf3d41cea1b77f7b8ed49289793769f80c0889e98b5263522c968664e4",
+    "collectionBlock": 12208979,
+    "collectionBlockHash": "0x14dd462409140360403229c5d3d08b1ab390c3f4a216ebe60b5304070137aaa1",
+    "token": "0x1c7d4b196cb0c7b01d743fbc6116a902379c7238",
+    "beneficiary": "0x3a7d9e7e7a2a7dd183a6780c2b19e5c1b543ae09",
+    "amount": "1000000",
+    "beneficiaryBalanceBefore": "0",
+    "beneficiaryBalanceAfter": "1000000",
+    "escrowRevoked": true,
+    "workerPersistedAt": "2026-11-25T10:50:45.992Z"
+  },
+  "recovery": {
+    "rpcTimeoutBeforeReservation": "No job, signature or broadcast was created.",
+    "delayedFinality": "Both original transaction hashes remained journaled and were retried without replacement.",
+    "workerRestart": "Worker version changed while arbitration was pending; D1 retained the reservation and original transaction hash.",
+    "concurrentPolling": "D1 leases serialized pollers and produced one verified revision.",
+    "duplicateSubmission": "Repeated operator invocations reused the same private journal and transaction hash."
   }
 }

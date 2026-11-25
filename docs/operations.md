@@ -29,6 +29,8 @@ An indeterminate manual-review decision may be retried only through `retry-adjud
 
 Structured recovery is pinned to supervisor `0x128fE3C122B87aFa280C7E29618401AE17760a23`, deployment transaction `0x6f504602ae643087f81aeaf870e46aaf9e67be83ab09fbba32935d23946fe49f`, and policy `counsel-structured-2`. The source-level output validator requires a unique one-based criterion, explicit result, non-empty finding and limitation, and at least one exact supplied evidence URL. The Worker resolves those URLs back to frozen evidence IDs and content hashes before mapping an outcome.
 
+The funded pilot's retry finalized as `FULFILLED` in transaction `0xd3a89a2bd7eee0944dd143634cc49980740b4a276ccb900df63e831768d144ce`; the Worker alone converted that verified result to `release_ready`. Arbitration and collection then reused their private journals through delayed finality. Never delete or replace those journals while a transaction is pending. A pre-reservation RPC failure is safe to retry because it creates no job or signature; after signing, recovery must reconcile the recorded hash. The live recovery run also verified that D1 retained the arbitration job across a Worker deployment and that concurrent pollers produced a single verified revision.
+
 Run `node scripts/check-settlement-readiness.mjs <public-wallets.json>` before attempting a live case. The JSON contains only the public `payer`, `fulfiller` and `oracle` addresses. The script reads the configured networks, Sepolia deployment code, USDC decimals and balances, and the Studio-dev supervisor's authorised signer and balance. Exit code 2 indicates an unmet funding or signer requirement. The Worker separately enforces the configured fee limits.
 
 ## Recovery
