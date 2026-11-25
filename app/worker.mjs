@@ -8,6 +8,12 @@ import { sha256 } from '../src/evidence.mjs';
 
 const json = (data, status = 200) => Response.json(data, { status, headers: { 'cache-control': 'no-store' } });
 
+function correlated(response, requestId) {
+  const headers = new Headers(response.headers);
+  headers.set('x-request-id', requestId);
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
 async function body(request) {
   assert(request.headers.get('content-type')?.startsWith('application/json'), 415, 'Send a JSON request.');
   const bytes = await boundedBytes(request, 400_000);
@@ -154,11 +160,13 @@ async function route(request, env, ctx) {
 
 export default {
   async fetch(request, env, ctx) {
-    try { return await route(request, env, ctx); }
+    const requestId = request.headers.get('cf-ray') || crypto.randomUUID();
+    try { return correlated(await route(request, env, ctx), requestId); }
     catch (error) {
-      if (error instanceof RequestError) return json({ error: error.message }, error.status);
-      console.error('Agreement request failed', error.name);
-      return json({ error: 'The service could not complete the request. Reload and retry.' }, 500);
+      if (error instanceof RequestError) return correlated(json({ error: error.message }, error.status), requestId);
+      console.error(JSON.stringify({ event: 'agreement_request_failed', requestId, method: request.method,
+        path: new URL(request.url).pathname, error: error.name }));
+      return correlated(json({ error: 'The service could not complete the request. Reload and retry.' }, 500), requestId);
     }
   },
   async scheduled(_event, env, ctx) {

@@ -35,6 +35,8 @@ The [Studio-dev compatibility report](docs/studio-next-compatibility.md) records
 
 See [lifecycle verification](docs/lifecycle-verification.md) for the deficient-fix adjudication and the fresh Sepolia operator flow.
 
+The [requirements traceability matrix](docs/requirements-traceability.md) maps every applicable handover requirement to source, automated, deployed and live-chain evidence. It also distinguishes fixture coverage from live financial execution and records the remaining gates; the project is not declared demo-ready while those gates remain.
+
 ## Current pilot status
 
 The hosted pilot agreement has finalized funding of 1 test USDC in the Sepolia Alkahest escrow. The replacement Studio-dev supervisor is pinned in the application configuration. See the [release matrix](docs/release-matrix.md) for the agreement, funding receipt, deployment records and remaining verification work.
@@ -56,5 +58,7 @@ Structured adjudication recovery preserves that revision-19 decision in `decisio
 The funded pilot's fulfilment was submitted and independently verified on Sepolia. The canonical record binds the idempotent order-handler patch, concurrent retry report, agreement `6f61265a-56d1-4988-942b-ce976c56cba0`, accepted terms hash and funded escrow. Transaction `0xfde22e2784feb88a5780bebafe781103357df261781f7acfe3155a3e99787929` created fulfilment UID `0x882e14e485214cbe37c03be1d43dfe54ee43d0ea7a08de78a5135c8fbd3242a6`. The Worker verified finality and advanced the agreement to `under_review`.
 
 Settlement used arbitration transaction `0xebb8bc43b9af61409aae9e6b8f01c08b896def490fc950b369086dd0a38e2250` and collection transaction `0xba3831bf3d41cea1b77f7b8ed49289793769f80c0889e98b5263522c968664e4`. Independent finalized-state reads matched the actual escrow and fulfilment, confirmed escrow revocation, and measured the accepted fulfiller's USDC balance changing from 0 to 1,000,000 base units in collection block 12208979.
+
+Run `node scripts/verify-pilot-settlement.mjs` for a read-only reconciliation of production D1, finalized Counsel, the Sepolia arbitration and collection receipts, and the fulfiller's block-to-block USDC balance increase. Set `SEPOLIA_VERIFY_RPC_URL` to a trusted public or authenticated archival Sepolia endpoint when the default endpoint is unavailable. The command does not sign or broadcast a transaction.
 
 The earlier revision-19 `manual_review` transition is also the live protected-outcome proof required by the handover. Its finalized but structurally unverifiable Counsel result caused no arbitration or collection; a historical Sepolia read at the persistence timestamp showed the full 1 test USDC still held by the unrevoked escrow. Expiry reclaim is implemented and fixture-tested but needs a separately authorised funded escrow for a live receipt. See the [implementation log](docs/implementation-log.md).

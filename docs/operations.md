@@ -4,6 +4,8 @@
 
 The Cloudflare Worker serves the static workspace, same-origin API and scheduled verifier. D1 database `arkhai-work-agreements` is bound as `DB`. The private Standard R2 bucket `arkhai-work-agreements-evidence` is bound as `EVIDENCE`. The Worker stores file bytes under the agreement ID and SHA-256. Only an authenticated participant can download them, and the Worker checks the digest on retrieval.
 
+The deployment stays within the Cloudflare Free architecture. As checked on 25 November 2026, Workers Free permits 100,000 requests/day, 10 ms CPU/request, 128 MB memory and 50 subrequests/request; D1 Free permits a 500 MB database, 5 GB/account and 50 queries/invocation; R2 Standard includes 10 GB-month, one million Class A and ten million Class B operations/month. The application adds tighter limits: 400 KB JSON, 256 KiB private uploads, bounded external evidence reads, at most three automatic-adjudication references, short RPC timeouts and one leased job per scheduler pass. Monitor account usage and fail closed when a platform quota interrupts verification. [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) · [D1 limits](https://developers.cloudflare.com/d1/platform/limits/) · [R2 pricing](https://developers.cloudflare.com/r2/pricing/)
+
 Install the root dependencies with `npm ci` and the isolated SDK with `npm --prefix compat/studio-next ci --ignore-scripts`. Verify account and binding selection with `npx wrangler whoami`. Apply schema changes with `npx wrangler d1 migrations apply arkhai-work-agreements --remote` and deploy with `npx wrangler deploy`. Verify the frontend, `/api/health` and `node scripts/check-hosted-app.mjs <origin>`. The script adds a labelled acceptance-check agreement with disposable wallets. It does not submit a chain transaction.
 
 ## Runtime configuration
@@ -33,6 +35,8 @@ The funded pilot's retry finalized as `FULFILLED` in transaction `0xd3a89a2bd7ee
 
 Run `npm audit --omit=dev` in both the root and `compat/studio-next` before releases. Do not accept npm's current suggested `alkahest-ts@0.3.1` downgrade for the transitive Zod advisory, and do not force Zod 4 under a package that declares Zod 3. Treat an upstream Alkahest release with a patched supported range as the preferred remediation, then rerun payment ABI and receipt compatibility tests before upgrading.
 
+The 25 November dry-run bundle audit found no `zod`, `ZodError` or `decodeZod` marker in the generated Worker bundle. `alkahest-ts` remains a root production dependency only because local operator/compatibility tooling imports it; no hosted request path imports it. This reduces remote exposure but does not resolve `GHSA-mrhx-c7xc-m3w5`. Do not suppress the finding: either take an upstream-supported patched release or fully remove the SDK after the direct-Viem ABI, wallet, settlement and receipt suites pass.
+
 The live revision-19 `manual_review` event is the protected-outcome proof: retain its D1 snapshot, finalized Counsel transaction and the historical Sepolia block showing an active funded escrow. Do not attempt to recreate it or reinterpret the later settlement as evidence that the original fail-closed transition was ineffective.
 
 Do not use the settled pilot for expiry reclaim. Its escrow is already revoked by collection. Until a separate funded case is explicitly authorised, verification is limited to deployed bytecode and ABI reads, payer-only intent tests, expiry-gated quoting and deterministic refund-receipt checks. A qualifying live run must use a distinct escrow, wait for actual expiry, sign once with its payer, preserve the original hash through finality and independently prove revocation plus the exact token return.
@@ -46,6 +50,7 @@ Run `node scripts/check-settlement-readiness.mjs <public-wallets.json>` before a
 - **Studio-dev broadcast outcome unknown.** Compare the signer history with the saved operation and case, then attach the known hash as the agreement oracle. The Worker validates finality and calldata before persisting the result.
 - **Manual review.** Inspect the frozen evidence and disputed criterion. No automatic payment action follows this state. A payer may use the verified expiry reclaim path when the escrow qualifies.
 - **Worker restart or redeployment.** Keep the same D1 and R2 bindings. Jobs retain the lease, intent, hash and next-check time across Worker restarts. Use additive migrations and verify the existing record with the participant wallet before sending another transaction.
+- **Correlation and audit.** API responses include `X-Request-Id`. Persisted transitions expose their idempotency request key and SHA-256 request hash to agreement participants. Error logs use structured fields and never include request bodies, session tokens or signing material.
 
 ## Pilot scope
 

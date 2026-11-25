@@ -17,7 +17,7 @@ export async function listAgreements(db, actor) {
 }
 
 export async function history(db, agreement) {
-  const { results } = await db.prepare(`SELECT revision, actor, action, created_at
+  const { results } = await db.prepare(`SELECT revision, actor, action, request_key, request_hash, created_at
     FROM agreement_events WHERE agreement_id = ? ORDER BY revision`).bind(agreement.id).all();
   return results;
 }

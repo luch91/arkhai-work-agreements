@@ -148,6 +148,38 @@ function section(title, ...contents) {
   return block;
 }
 
+function lifecycleSection(key, title, ...contents) {
+  const block = section(title, ...contents);
+  block.id = `panel-${key}`;
+  return block;
+}
+
+function lifecycleNavigation() {
+  const navigation = nodes('nav', undefined, 'lifecycle-navigation');
+  navigation.setAttribute('aria-label', 'Agreement workflow');
+  for (const [key, label] of [['overview', 'Overview'], ['details', 'Agreement details'], ['activity', 'Agent activity'],
+    ['evidence', 'Evidence submission'], ['dispute', 'Dispute centre'], ['settlement', 'Settlement'], ['history', 'Audit history']]) {
+    const link = nodes('a', label);
+    link.href = `#panel-${key}`;
+    navigation.append(link);
+  }
+  return navigation;
+}
+
+function copyValue(value, label = 'Copy') {
+  const control = nodes('button', label, 'secondary compact');
+  control.type = 'button';
+  control.onclick = async () => {
+    await navigator.clipboard.writeText(value);
+    status(`${label} copied.`);
+  };
+  return control;
+}
+
+function empty(text) {
+  return nodes('p', text, 'muted');
+}
+
 function dataList(pairs) {
   const list = nodes('dl');
   for (const [label, value] of pairs) list.append(nodes('dt', label), nodes('dd', value));
@@ -347,14 +379,21 @@ async function open(id) {
   if (sequence !== view) return;
   const terms = agreement.version.terms;
   const heading = nodes('div', undefined, 'record-heading');
-  heading.append(nodes('p', stage(agreement.state), 'stage'), nodes('h2', terms.task), nodes('code', id));
+  const identifier = nodes('div', undefined, 'identifier');
+  identifier.append(nodes('code', id), copyValue(id, 'Copy agreement ID'));
+  heading.append(nodes('p', stage(agreement.state), 'stage'), nodes('h2', terms.task), identifier);
   const timeline = nodes('ol', undefined, 'timeline');
   for (const event of events.slice().reverse()) {
     const line = nodes('li');
-    line.append(nodes('strong', stage(event.action)), nodes('div', `${new Date(event.created_at).toLocaleString()} · ${event.actor}`, 'muted'));
+    line.append(nodes('strong', `Revision ${event.revision} · ${stage(event.action)}`),
+      nodes('div', `${new Date(event.created_at).toLocaleString()} · ${event.actor}`, 'muted'),
+      nodes('code', event.request_key), nodes('code', event.request_hash));
     timeline.append(line);
   }
-  const panels = [heading, section(agreement.signatures?.fulfiller ? 'Accepted terms' : 'Agreement terms', dataList([
+  const panels = [heading, lifecycleNavigation(), lifecycleSection('overview', 'Overview', dataList([
+    ['Persisted state', stage(agreement.state)], ['Revision', String(agreement.revision)],
+    ['Payer agent', agreement.payer], ['Fulfiller agent', agreement.fulfiller], ['Oracle agent', agreement.oracle],
+  ])), lifecycleSection('details', agreement.signatures?.fulfiller ? 'Accepted agreement details' : 'Agreement details', dataList([
     ['Version', String(agreement.version.number)], ['Terms hash', agreement.version.hash], ['Payer', agreement.payer],
     ['Fulfiller', agreement.fulfiller], ['Delivery', new Date(terms.deadline).toLocaleString()], ['Expiry', new Date(terms.expiry).toLocaleString()],
     ['Payment', '1 test USDC on Sepolia'], ['Evidence required', terms.evidenceRequirements], ['Dispute procedure', terms.disputeProcedure],
@@ -363,6 +402,14 @@ async function open(id) {
   if (actions.childElementCount) panels.push(section('Available actions', actions));
   if (agreement.escrow) panels.push(section('Verified escrow', dataList([['Escrow UID', agreement.escrow.uid], ['Funding transaction', agreement.escrow.hash]])));
   if (agreement.fulfilment) panels.push(section('Fulfilment', nodes('p', agreement.fulfilment.statement), bullets(agreement.fulfilment.deliverables)));
+  const agentActivity = nodes('ul');
+  for (const walletAddress of [agreement.payer, agreement.fulfiller, agreement.oracle]) {
+    const role = walletAddress === agreement.payer ? 'payer' : walletAddress === agreement.fulfiller ? 'fulfiller' : 'oracle';
+    const count = events.filter(event => event.actor === walletAddress).length;
+    agentActivity.append(nodes('li', `${role}: ${walletAddress} · ${count} persisted action${count === 1 ? '' : 's'}`));
+  }
+  panels.push(lifecycleSection('activity', 'Agent activity', agentActivity));
+  let evidencePanel = empty('No evidence has been submitted. Eligible participants can use the available evidence action.');
   if (agreement.evidence.length) {
     const evidence = nodes('ul');
     for (const item of agreement.evidence) {
@@ -380,19 +427,24 @@ async function open(id) {
       }
       evidence.append(row);
     }
-    panels.push(section('Evidence', evidence));
+    evidencePanel = evidence;
   }
-  if (agreement.dispute) panels.push(section('Dispute', nodes('p', agreement.dispute.objection),
-    nodes('p', agreement.dispute.response ?? 'Awaiting the fulfiller response.', 'muted')));
+  panels.push(lifecycleSection('evidence', 'Evidence submission', evidencePanel));
+  panels.push(lifecycleSection('dispute', 'Dispute centre', agreement.dispute ? nodes('p', agreement.dispute.objection)
+    : empty('No dispute has been opened.'), agreement.dispute
+    ? nodes('p', agreement.dispute.response ?? 'Awaiting the fulfiller response.', 'muted') : empty('')));
   if (agreement.decision) panels.push(section('Decision', nodes('p', agreement.decision.outcome), nodes('p', agreement.decision.reason),
     bullets(agreement.decision.findings.map(item => `Criterion ${item.criterion}: ${item.finding} ${item.limitation}`))));
-  if (agreement.settlement) panels.push(section('Verified settlement', nodes('p', stage(agreement.state)), nodes('code', agreement.settlement.hash)));
+  panels.push(lifecycleSection('settlement', 'Settlement', agreement.settlement
+    ? dataList([['Status', stage(agreement.state)], ['Verified transaction', agreement.settlement.hash],
+      ['Block', agreement.settlement.block ?? 'Recorded in receipt']])
+    : empty('No verified settlement receipt is persisted for this agreement.')));
   if (jobs.length) panels.push(section('Transaction and assessment jobs', jobList(jobs, agreement),
     button('Refresh and check pending jobs', async () => {
       await post(`${path}/poll`);
       await open(id);
     }, true)));
-  panels.push(section('Agreement history', timeline));
+  panels.push(lifecycleSection('history', 'Audit history', timeline));
   record.replaceChildren(...panels);
   await loadList();
   if (sequence === view) status('Agreement loaded.');

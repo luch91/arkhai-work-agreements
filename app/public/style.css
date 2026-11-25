@@ -40,6 +40,11 @@ nav button { background: white; color: var(--ink); border: 1px solid var(--line)
 nav button[aria-current="true"] { border-color: var(--action); box-shadow: inset 3px 0 var(--action); }
 nav small { display: block; color: var(--muted); margin-top: 4px; }
 .record-heading { border-bottom: 1px solid var(--line); padding-bottom: 18px; }
+.identifier { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.compact { min-height: 32px; padding: 4px 9px; font-size: .8rem; }
+.lifecycle-navigation { display: flex; flex-wrap: wrap; gap: 8px; padding: 16px 0 4px; }
+.lifecycle-navigation a { border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; text-decoration: none; }
+.lifecycle-navigation a:hover { border-color: var(--action); }
 .stage { display: inline-block; margin: 0 0 9px; padding: 3px 8px; background: #e9edff; color: #2d3a9d; border-radius: 5px; font-size: .82rem; font-weight: 700; }
 .muted { color: var(--muted); }
 .section { border-bottom: 1px solid var(--line); padding: 19px 0; }
@@ -59,6 +64,7 @@ dt { font-weight: 650; }
 dd { margin: 0; }
 code, dd, li { overflow-wrap: anywhere; }
 code { font-size: .875rem; }
+.timeline code { display: block; color: var(--muted); margin-top: 3px; }
 @media (max-width: 720px) {
   .mast { align-items: start; flex-direction: column; gap: 12px; }
   .workspace, .dates { grid-template-columns: minmax(0, 1fr); }

@@ -117,6 +117,7 @@ test('two wallets accept the same immutable version and duplicate creates return
     call('agreements', { token: payerToken, key, data: terms }),
   ]);
   assert.ok([200, 201].includes(a.status) && [200, 201].includes(b.status));
+  assert.match(a.headers.get('x-request-id'), /.+/);
   const agreement = await a.json();
   assert.equal((await b.json()).id, agreement.id);
   assert.equal((await call('agreements', { token: payerToken, key, data: { ...terms, task: 'Other task' } })).status, 409);
@@ -145,6 +146,7 @@ test('two wallets accept the same immutable version and duplicate creates return
   assert.equal(audit.agreement.state, 'accepted');
   assert.equal(audit.agreement.version.number, 2);
   assert.deepEqual(audit.events.map(event => event.action), ['created', 'propose', 'revise', 'propose', 'accept']);
+  assert.ok(audit.events.every(event => event.request_key && /^0x[0-9a-f]{64}$/.test(event.request_hash)));
   assert.throws(() => paymentIntent(audit.agreement, fulfiller.address.toLowerCase(), 'approve'), RequestError);
   assert.equal(paymentIntent(audit.agreement, payer.address.toLowerCase(), 'approve').chainId, 11155111);
 });
