@@ -12,7 +12,7 @@ import { boundedBytes } from './evidence-intake.mjs';
 
 export const deployments = {
   chainId: 61997,
-  supervisor: '0x80dEDa3378c4a7C526D24642b005D92B868418c8',
+  supervisor: '0x128fE3C122B87aFa280C7E29618401AE17760a23',
   signer: '0x762FF3b1946cc7e2bedC746c649A7CDF2D47A9f2',
   dissensus: '0x128394B37cA6E33f0b7711Ec6e87958568A36556',
   escalating: '0xa3dED11F25D11c71353b977Da36ebF8B040D2C65',

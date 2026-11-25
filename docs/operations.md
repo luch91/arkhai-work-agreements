@@ -27,6 +27,8 @@ Do not invoke settlement from a raw Counsel verdict. Only the Worker's persisted
 
 An indeterminate manual-review decision may be retried only through `retry-adjudication`, authenticated by the agreement oracle and bound to the exact prior Counsel transaction. The append-only revision stores the prior decision in `decisionHistory`; it reuses finalized Penumbra receipts and the unchanged frozen evidence hash, but submits a new input hash to the pinned structured Counsel supervisor. This action never edits or reinterprets the previous decision.
 
+Structured recovery is pinned to supervisor `0x128fE3C122B87aFa280C7E29618401AE17760a23`, deployment transaction `0x6f504602ae643087f81aeaf870e46aaf9e67be83ab09fbba32935d23946fe49f`, and policy `counsel-structured-2`. The source-level output validator requires a unique one-based criterion, explicit result, non-empty finding and limitation, and at least one exact supplied evidence URL. The Worker resolves those URLs back to frozen evidence IDs and content hashes before mapping an outcome.
+
 Run `node scripts/check-settlement-readiness.mjs <public-wallets.json>` before attempting a live case. The JSON contains only the public `payer`, `fulfiller` and `oracle` addresses. The script reads the configured networks, Sepolia deployment code, USDC decimals and balances, and the Studio-dev supervisor's authorised signer and balance. Exit code 2 indicates an unmet funding or signer requirement. The Worker separately enforces the configured fee limits.
 
 ## Recovery

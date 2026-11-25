@@ -28,6 +28,6 @@ export function bindCounselCase({ canonical, snapshotHash, expected, terms, fulf
     demand,
     fulfillment: submission,
     evidenceReferences: [...evidenceReferences],
-    policyVersion: 'counsel-1',
+    policyVersion: 'counsel-structured-2',
   };
 }
