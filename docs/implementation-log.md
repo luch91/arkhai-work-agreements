@@ -47,3 +47,5 @@ Published source `34f192e3f210ae3ec039573d0e6b1809e54be2f9` passed main CI run `
 The final frontend pass added one reusable, network-aware identifier control rather than per-screen ad hoc links. Agreement, escrow, fulfilment, evidence, Counsel, job and settlement identifiers are copyable; transaction links target the Sepolia or Studio-dev explorer as appropriate. Two static contract tests enforce the required lifecycle labels, copy capability and explorer bases. The root suite now contains 36 passing tests.
 
 That frontend source was deployed as deployment `8b530b2e-6d58-4aee-93d2-ed90ae41849a`, version `ce342d2a-07ad-4333-b846-7cefbb2c4aed`, from `e646512e15a5d9c73aba2e81e74d1127c6870e68` at `2026-11-25T12:28:16.306316Z`. Direct HTTP reads verified both explorer bases, the evidence reference control, clipboard support, health 200 and a response correlation ID.
+
+Published source `401eab73adb0a31d2e3e3c493efbf738bdeb408f` passed final main run `45614370580` with all 36 tests and final compatibility run `45614415461` with all 6 tests.
