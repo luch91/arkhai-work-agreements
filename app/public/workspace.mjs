@@ -17,7 +17,7 @@ const nodes = (tag, content, className) => {
 };
 
 function status(text, error = false) {
-  byId('status').textContent = text;
+  byId('status-message').textContent = text;
   byId('status').dataset.error = String(error);
 }
 
@@ -43,11 +43,17 @@ const agreementPath = id => `agreements/${id}`;
 async function task(button, pending, operation) {
   if (busy) return;
   busy = true;
-  button.disabled = true;
+  const keepFocus = button === byId('connect');
+  if (keepFocus) button.setAttribute('aria-disabled', 'true');
+  else button.disabled = true;
   status(pending);
   try { await operation(); }
   catch (error) { status(error.message, true); }
-  finally { busy = false; button.disabled = false; }
+  finally {
+    busy = false;
+    if (keepFocus) button.removeAttribute('aria-disabled');
+    else button.disabled = false;
+  }
 }
 
 function button(label, handler, secondary = false) {

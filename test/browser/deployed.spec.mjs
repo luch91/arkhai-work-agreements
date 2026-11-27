@@ -214,6 +214,7 @@ test('keyboard focus, wallet error and protected-route recovery are visible', as
   if (local) await expect(page.locator('#connect')).toHaveCSS('outline-color', 'rgb(244, 193, 110)');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('status')).toContainText('Open the workspace in a browser with an Ethereum wallet.');
+  if (local) await expect(page.locator('#connect')).toBeFocused();
 
   const listReady = Promise.withResolvers();
   await mockApplication(page, { listReady: listReady.promise, listFailure: true });
