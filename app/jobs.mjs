@@ -6,6 +6,7 @@ import { append, getAgreement, replay, requestHash } from './store.mjs';
 const paymentStates = {
   approve: 'token_approved', fund: 'funded', fulfilment: 'under_review',
   arbitrate: 'arbitrated', collect: 'settled', refund: 'refunded',
+  'refund-claim': 'refund_claimed', 'authorise-refund': 'refund_authorised', 'refund-on-rejection': 'refunded',
 };
 const SYSTEM = 'system:verifier';
 
@@ -32,7 +33,8 @@ async function verifyReservedPayment(env, agreement, job, paymentVerifier) {
   const patch = { paymentReceipts: { ...agreement.paymentReceipts, [intent.step]: receipt } };
   if (intent.step === 'fund') patch.escrow = receipt;
   if (intent.step === 'fulfilment') patch.fulfilment = { ...agreement.fulfilment, uid: receipt.uid };
-  if (intent.step === 'refund' || intent.step === 'collect') patch.settlement = receipt;
+  if (intent.step === 'refund-claim') patch.refundClaim = receipt;
+  if (['refund', 'collect', 'refund-on-rejection'].includes(intent.step)) patch.settlement = receipt;
   await project(env.DB, agreement, job, receipt, paymentStates[intent.step], patch);
   return receipt;
 }

@@ -42,6 +42,7 @@ export function draft(raw, now) {
   const deadline = timestamp(raw.deadline);
   const expiry = timestamp(raw.expiry);
   assert(deadline > now && expiry > deadline && Date.parse(expiry) % 1000 === 0, 422, 'Set a future deadline and a later whole-second escrow expiry.');
+  assert(raw.settlementMode === undefined || raw.settlementMode === 'rejection-refund', 422, 'Select a supported settlement mode.');
   return {
     task: line(raw.task, 'Task', 900),
     deliverables: list(raw.deliverables, 'deliverables'),
@@ -51,7 +52,10 @@ export function draft(raw, now) {
     evidenceRequirements: line(raw.evidenceRequirements, 'Evidence requirements', 700),
     disputeProcedure: line(raw.disputeProcedure, 'Dispute procedure', 700),
     expiry,
-    refundConditions: 'The payer can reclaim an uncollected escrow after its expiry.',
+    ...(raw.settlementMode && { settlementMode: raw.settlementMode }),
+    refundConditions: raw.settlementMode
+      ? 'A verified final rejection enables an oracle-authorised return to the payer before expiry. The payer can also reclaim an uncollected escrow after expiry.'
+      : 'The payer can reclaim an uncollected escrow after its expiry.',
   };
 }
 

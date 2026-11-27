@@ -72,6 +72,7 @@ async function mockApplication(page, options = {}) {
     const path = url.pathname.replace('/api/', '');
     const method = route.request().method();
     const agreement = fixture(options.state);
+    if (options.settlementMode) agreement.version.terms.settlementMode = options.settlementMode;
     if (method === 'POST') {
       if (path === 'agreements' && options.draftError) {
         await options.draftError;
@@ -270,4 +271,35 @@ test('evidence form submits a fixture and pending/manual-review states show no v
   await agreement.click();
   await expect(page.getByText('INDETERMINATE', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /collect|authorise.*release/i })).toHaveCount(0);
+});
+
+test('rejection refund controls follow the signed mode, role and verified state', async ({ page }) => {
+  test.skip(!local, 'The rejection refund candidate is verified against the checkout.');
+  const app = await mockApplication(page, { state: 'refund_ready' });
+  const open = async () => {
+    await page.goto('/');
+    await page.getByRole('button', { name: /Prevent duplicate orders/ }).click();
+    await expect(page.getByRole('status')).toHaveText('Agreement loaded.');
+  };
+  const claim = page.getByRole('button', { name: 'Record payer refund claim' });
+  const authorise = page.getByRole('button', { name: 'Authorise refund after rejection' });
+  const refund = page.getByRole('button', { name: 'Return 1 test USDC to payer' });
+  await open();
+  await expect(claim).toHaveCount(0);
+  app.set({ settlementMode: 'rejection-refund' });
+  await open();
+  await expect(claim).toBeVisible();
+  await expect(refund).toHaveCount(0);
+  app.set({ state: 'refund_claimed', agent: oracle });
+  await open();
+  await expect(authorise).toBeVisible();
+  await expect(refund).toHaveCount(0);
+  app.set({ state: 'refund_authorised', agent: payer });
+  await open();
+  await expect(refund).toBeVisible();
+  app.set({ state: 'manual_review' });
+  await open();
+  await expect(claim).toHaveCount(0);
+  await expect(authorise).toHaveCount(0);
+  await expect(refund).toHaveCount(0);
 });

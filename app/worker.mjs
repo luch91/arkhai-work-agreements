@@ -26,7 +26,9 @@ async function body(request) {
 function participant(agreement, actor, allowOracle = false) {
   assert(agreement && (agreement.payer === actor || (agreement.fulfiller === actor && agreement.state !== 'draft')
     || (allowOracle && agreement.oracle === actor
-      && ['assessment_pending', 'manual_review', 'release_ready', 'arbitrated', 'settled'].includes(agreement.state))),
+      && (['assessment_pending', 'manual_review', 'release_ready', 'arbitrated', 'settled'].includes(agreement.state)
+        || (agreement.version.terms.settlementMode === 'rejection-refund'
+          && ['refund_ready', 'refund_claimed', 'refund_authorised', 'refunded'].includes(agreement.state))))),
   404, 'Agreement not found.');
 }
 
@@ -128,6 +130,10 @@ async function route(request, env, ctx) {
   const digest = requestHash(url.pathname, input);
   const existing = await replay(env.DB, actor, key, digest);
   if (existing) return json(existing);
+
+  if ((!id || action === 'revise') && input.settlementMode !== undefined) {
+    assert(env.REJECTION_REFUND_ENABLED === 'true', 422, 'Rejection-enabled refunds are unavailable in this environment.');
+  }
 
   if (!id) {
     assert(env.SEPOLIA_ORACLE_WALLET, 503, 'Configure a dedicated Sepolia oracle wallet first.');

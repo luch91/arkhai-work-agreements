@@ -3,6 +3,7 @@ import { createPublicClient, decodeAbiParameters, encodeAbiParameters, encodeFun
 import { sepolia } from 'viem/chains';
 import { verifyCollectionReceipt } from '../src/settlement-evidence.mjs';
 import { AMOUNT, PAYMENT_CHAIN, USDC, assert } from './domain.mjs';
+import { rejectionClaim, rejectionEscrowDemand } from './rejection-escrow.mjs';
 
 export const contracts = {
   escrow: '0xB2c808911E84E80156101983897Da7c80e13cB47',
@@ -46,13 +47,22 @@ export function encodeAgreementDemand(agreement) {
   return { inner, outer: encodeAbiParameters(oracleParameters, [{ oracle: agreement.oracle, data: inner }]) };
 }
 
+function escrowCondition(agreement) {
+  if (agreement.version.terms.settlementMode === 'rejection-refund') return rejectionEscrowDemand(agreement, contracts);
+  const { inner, outer } = encodeAgreementDemand(agreement);
+  return { arbiter: contracts.oracle, release: inner, outer };
+}
+
 const operations = {
   approve: { role: 'payer', state: 'accepted' },
   fund: { role: 'payer', state: 'token_approved' },
   fulfilment: { role: 'fulfiller', state: 'fulfilment_pending' },
   arbitrate: { role: 'oracle', state: 'release_ready' },
   collect: { role: 'fulfiller', state: 'arbitrated' },
-  refund: { role: 'payer', states: ['funded', 'fulfilment_pending', 'under_review', 'refund_ready', 'manual_review', 'release_ready', 'arbitrated'] },
+  'refund-claim': { role: 'payer', state: 'refund_ready' },
+  'authorise-refund': { role: 'oracle', state: 'refund_claimed' },
+  'refund-on-rejection': { role: 'payer', state: 'refund_authorised' },
+  refund: { role: 'payer', states: ['funded', 'fulfilment_pending', 'under_review', 'refund_ready', 'refund_claimed', 'refund_authorised', 'manual_review', 'release_ready', 'arbitrated'] },
 };
 
 export function paymentIntent(agreement, actor, step) {
@@ -61,14 +71,27 @@ export function paymentIntent(agreement, actor, step) {
   assert(agreement[op.role] === actor, 403, `The ${op.role} wallet must authorise this transaction.`);
   assert((op.states ?? [op.state]).includes(agreement.state), 409, 'This transaction is unavailable in the current agreement state.');
   const expiry = BigInt(Date.parse(agreement.version.terms.expiry) / 1000);
-  const demand = encodeAgreementDemand(agreement);
+  const demand = escrowCondition(agreement);
   const amount = BigInt(AMOUNT);
+  if (['refund-claim', 'authorise-refund', 'refund-on-rejection'].includes(step)) {
+    rejectionClaim(agreement);
+    if (step !== 'refund-claim') assert(agreement.refundClaim?.uid && agreement.refundClaim.decisionHash === agreement.decision.txHash,
+      409, 'A verified payer claim for this rejection is required.');
+    if (step === 'refund-on-rejection') {
+      const authorisation = agreement.paymentReceipts?.['authorise-refund'];
+      assert(authorisation?.hash && authorisation.claimUid === agreement.refundClaim.uid && authorisation.decisionHash === agreement.decision.txHash,
+        409, 'A final oracle authorisation for this claim is required.');
+    }
+  }
   const calls = {
     approve: () => [USDC, tokenABI, 'approve', [contracts.escrow, amount]],
-    fund: () => [contracts.escrow, escrowABI, 'doObligation', [{ token: USDC, amount, arbiter: contracts.oracle, demand: demand.outer }, expiry]],
+    fund: () => [contracts.escrow, escrowABI, 'doObligation', [{ token: USDC, amount, arbiter: demand.arbiter, demand: demand.outer }, expiry]],
     fulfilment: () => [contracts.fulfilment, stringABI, 'doObligation', [{ item: agreement.fulfilment.canonical, schema: zeroHash }, agreement.escrow.uid]],
-    arbitrate: () => [contracts.oracle, oracleABI, 'arbitrate', [agreement.fulfilment.uid, demand.inner, true]],
+    arbitrate: () => [contracts.oracle, oracleABI, 'arbitrate', [agreement.fulfilment.uid, demand.release, true]],
     collect: () => [contracts.escrow, escrowABI, 'collectEscrow', [agreement.escrow.uid, agreement.fulfilment.uid]],
+    'refund-claim': () => [contracts.fulfilment, stringABI, 'doObligation', [{ item: rejectionClaim(agreement), schema: zeroHash }, agreement.escrow.uid]],
+    'authorise-refund': () => [contracts.oracle, oracleABI, 'arbitrate', [agreement.refundClaim.uid, demand.refund, true]],
+    'refund-on-rejection': () => [contracts.escrow, escrowABI, 'collectEscrow', [agreement.escrow.uid, agreement.refundClaim.uid]],
     refund: () => [contracts.escrow, escrowABI, 'reclaimExpired', [agreement.escrow.uid]],
   };
   const [to, abi, functionName, args] = calls[step]();
@@ -134,9 +157,10 @@ export async function verifyPayment(env, agreement, intent, hash, client = payme
       event(receipt, USDC, tokenABI, 'Transfer', { from: agreement.payer, to: contracts.escrow, value: amount });
       const [state, decimals] = await Promise.all([at(uid), client.readContract({ address: USDC, abi: tokenABI, functionName: 'decimals' })]);
       const [data] = decodeAbiParameters(escrowParameters, state.data);
+      const demand = escrowCondition(agreement);
       assert(decimals === 6 && state.uid === uid && isAddressEqual(state.recipient, agreement.payer)
-        && isAddressEqual(state.attester, contracts.escrow) && isAddressEqual(data.arbiter, contracts.oracle)
-        && isAddressEqual(data.token, USDC) && data.amount === amount && data.demand === encodeAgreementDemand(agreement).outer
+        && isAddressEqual(state.attester, contracts.escrow) && isAddressEqual(data.arbiter, demand.arbiter)
+        && isAddressEqual(data.token, USDC) && data.amount === amount && data.demand === demand.outer
         && state.revocationTime === 0n && state.expirationTime === BigInt(Date.parse(agreement.version.terms.expiry) / 1000),
       422, 'The funded escrow attestation does not bind the accepted agreement.');
       return { ...proof, uid, contract: contracts.escrow, token: USDC, amount: AMOUNT,
@@ -151,21 +175,41 @@ export async function verifyPayment(env, agreement, intent, hash, client = payme
       422, 'The attestation does not bind the submitted fulfilment.');
       return { ...proof, uid };
     }
-    case 'arbitrate': {
-      const decisionKey = keccak256(encodePacked(['bytes32', 'bytes'], [agreement.fulfilment.uid, encodeAgreementDemand(agreement).inner]));
-      event(receipt, contracts.oracle, oracleABI, 'ArbitrationMade', {
-        decisionKey, obligation: agreement.fulfilment.uid, oracle: agreement.oracle, decision: true,
-      });
-      return { ...proof, decisionKey };
+    case 'refund-claim': {
+      const { uid } = event(receipt, contracts.eas, easABI, 'Attested', { attester: contracts.fulfilment, recipient: agreement.payer });
+      const state = await at(uid);
+      assert(state.uid === uid && state.refUID === agreement.escrow.uid && state.revocationTime === 0n
+        && isAddressEqual(state.recipient, agreement.payer) && isAddressEqual(state.attester, contracts.fulfilment)
+        && decodeAbiParameters(stringParameters, state.data)[0].item === rejectionClaim(agreement),
+      422, 'The payer claim does not bind the verified rejection.');
+      return { ...proof, uid, decisionHash: agreement.decision.txHash };
     }
-    case 'collect': {
+    case 'arbitrate':
+    case 'authorise-refund': {
+      const demand = escrowCondition(agreement);
+      const refund = intent.step === 'authorise-refund';
+      const uid = refund ? agreement.refundClaim.uid : agreement.fulfilment.uid;
+      const decisionKey = keccak256(encodePacked(['bytes32', 'bytes'], [uid, refund ? demand.refund : demand.release]));
+      event(receipt, contracts.oracle, oracleABI, 'ArbitrationMade', {
+        decisionKey, obligation: uid, oracle: agreement.oracle, decision: true,
+      });
+      return { ...proof, decisionKey, ...(refund && { claimUid: uid, decisionHash: agreement.decision.txHash }) };
+    }
+    case 'collect':
+    case 'refund-on-rejection': {
+      const refund = intent.step === 'refund-on-rejection';
       const collection = verifyCollectionReceipt({ txHash: hash, escrowContract: contracts.escrow, escrowUid: agreement.escrow.uid,
-        fulfilmentUid: agreement.fulfilment.uid, token: USDC, beneficiary: agreement.fulfiller, amount },
+        fulfilmentUid: refund ? agreement.refundClaim.uid : agreement.fulfilment.uid,
+        token: USDC, beneficiary: refund ? agreement.payer : agreement.fulfiller, amount },
       { chainId, receipt: { ...receipt, status: '0x1', blockNumber: toHex(block.number) },
         canonicalBlock: { hash: block.hash, number: toHex(block.number) }, finalizedBlock: { number: toHex(latestFinal.number) } });
       const state = await at(agreement.escrow.uid);
       assert(state.revocationTime !== 0n, 422, 'The collected escrow attestation is still active.');
-      return { ...proof, ...collection };
+      if (refund) {
+        event(receipt, contracts.eas, easABI, 'Revoked', { uid: agreement.escrow.uid, attester: contracts.escrow, recipient: agreement.payer });
+        assert(state.revocationTime < state.expirationTime, 422, 'A rejection refund must complete before escrow expiry.');
+      }
+      return { ...proof, ...collection, ...(refund && { decisionHash: agreement.decision.txHash }) };
     }
     case 'refund': {
       const uid = agreement.escrow.uid;

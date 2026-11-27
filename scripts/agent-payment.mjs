@@ -7,8 +7,15 @@ import { AMOUNT, USDC } from '../app/domain.mjs';
 import { paymentIntent, verifyPayment } from '../app/payment.mjs';
 
 const [origin, id, step, journalPath] = process.argv.slice(2);
-assert(origin && /^[\da-f-]{36}$/i.test(id) && ['arbitrate', 'collect'].includes(step) && journalPath,
-  'Usage: agent-payment.mjs <origin> <agreement-id> <arbitrate|collect> <journal-path>');
+const steps = {
+  approve: ['payer', 'token_approved'], fund: ['payer', 'funded'], fulfilment: ['fulfiller', 'under_review'],
+  arbitrate: ['oracle', 'arbitrated'], collect: ['fulfiller', 'settled'],
+  'refund-claim': ['payer', 'refund_claimed'], 'authorise-refund': ['oracle', 'refund_authorised'],
+  'refund-on-rejection': ['payer', 'refunded'],
+};
+assert(origin && /^[\da-f-]{36}$/i.test(id) && Object.hasOwn(steps, step) && journalPath,
+  'Usage: agent-payment.mjs <origin> <agreement-id> <payment-step> <journal-path>');
+const [role, expectedState] = steps[step];
 const url = new URL(origin);
 assert(url.protocol === 'https:' || (url.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(url.hostname)),
   'Use the trusted HTTPS workspace origin or a local Wrangler endpoint.');
@@ -40,7 +47,6 @@ const challenge = await api('auth/challenge', { wallet: actor });
 const path = `agreements/${id}`;
 let current = await api(path);
 let agreement = current.agreement;
-const role = step === 'arbitrate' ? 'oracle' : 'fulfiller';
 assert.equal(agreement[role], actor, `Protected signer does not match the agreement ${role}.`);
 let jobs = current.jobs;
 const previous = jobs.filter(job => job.kind === `payment:${step}`).at(-1);
@@ -87,15 +93,14 @@ assert(intent, 'The original reservation quote is unavailable.');
 const receipt = await verifyPayment({ SEPOLIA_RPC_URL: verifierRpc }, agreement, intent, hash);
 assert(receipt, `Independent finality verification is pending for ${hash}. Rerun against the same journal.`);
 current = await api(path);
-const expectedState = step === 'arbitrate' ? 'arbitrated' : 'settled';
 const result = { signer: actor, step, hash, receipt, persistedState: current.agreement.state,
   persistedReceipt: current.agreement.paymentReceipts?.[step] ?? null };
-if (step === 'collect') {
+if (step === 'collect' || step === 'refund-on-rejection') {
   const abi = parseAbi(['function balanceOf(address) view returns (uint256)']);
   const block = BigInt(receipt.block);
   const before = await client.readContract({ address: USDC, abi, functionName: 'balanceOf', args: [account.address], blockNumber: block - 1n });
   const after = await client.readContract({ address: USDC, abi, functionName: 'balanceOf', args: [account.address], blockNumber: block });
-  assert(after - before === BigInt(AMOUNT), 'The fulfiller did not receive the exact agreed token amount.');
+  assert(after - before === BigInt(AMOUNT), 'The beneficiary did not receive the exact agreed token amount.');
   result.beneficiaryBalance = { before: before.toString(), after: after.toString(), change: (after - before).toString() };
 }
 console.log(JSON.stringify(result, null, 2));

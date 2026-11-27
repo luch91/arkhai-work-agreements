@@ -138,6 +138,7 @@ function editor(agreement) {
       const values = Object.fromEntries(new FormData(form));
       for (const name of ['deliverables', 'criteria']) values[name] = splitLines(values[name]);
       for (const name of ['deadline', 'expiry']) values[name] = new Date(values[name]).toISOString();
+      if (agreement?.version.terms.settlementMode) values.settlementMode = agreement.version.terms.settlementMode;
       const result = await post(agreement ? `${agreementPath(agreement.id)}/revise` : 'agreements', values);
       await open(result.id);
     });
@@ -257,8 +258,14 @@ function actionLinks(agreement, jobs) {
     textForm('Respond to dispute', [['response', 'Response to the objection']], values => mutate('respond', values), agreement.id)));
   if (oracle && agreement.state === 'release_ready') pay('Authorise Alkahest release', 'arbitrate');
   if (fulfiller && agreement.state === 'arbitrated') pay('Collect test USDC', 'collect');
-  if (payer && ['funded', 'fulfilment_pending', 'under_review', 'refund_ready', 'manual_review', 'release_ready', 'arbitrated'].includes(agreement.state)
-      && Date.now() >= Date.parse(agreement.version.terms.expiry)) pay('Reclaim expired escrow', 'refund');
+  const expired = Date.now() >= Date.parse(agreement.version.terms.expiry);
+  if (!expired && agreement.version.terms.settlementMode === 'rejection-refund') {
+    if (payer && agreement.state === 'refund_ready') pay('Record payer refund claim', 'refund-claim');
+    if (oracle && agreement.state === 'refund_claimed') pay('Authorise refund after rejection', 'authorise-refund');
+    if (payer && agreement.state === 'refund_authorised') pay('Return 1 test USDC to payer', 'refund-on-rejection');
+  }
+  if (payer && expired && ['funded', 'fulfilment_pending', 'under_review', 'refund_ready', 'refund_claimed',
+    'refund_authorised', 'manual_review', 'release_ready', 'arbitrated'].includes(agreement.state)) pay('Reclaim expired escrow', 'refund');
   return controls;
 }
 

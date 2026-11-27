@@ -190,6 +190,7 @@ export async function advanceAssessment(env, agreement, job, persistIntent) {
         transactionId: job.tx_hash, canonicalInput: state.active.canonicalInput });
       return { terminal: { ...mapDecision(proof.decision, agreement, state.evidenceManifest),
         address: deployments.supervisor, chainId: deployments.chainId, txHash: job.tx_hash, inputHash: proof.inputHash,
+        ...(agreement.version.terms.settlementMode === 'rejection-refund' && { binding: disputeEvidenceBinding(agreement) }),
         evidenceHash: state.hash, assessments: state.receipts, feeDeposit: balance(receipt.fees.deposit) } };
     }
     state.receipts[state.phase] = await signalResult(client, agreement, state, receipt, job.tx_hash);
