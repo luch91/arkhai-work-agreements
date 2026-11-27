@@ -30,7 +30,7 @@ const agreement = JSON.parse(timeline.at(-1).snapshot);
 assert.equal(agreement.state, refund ? 'refunded' : 'settled');
 const expectedSteps = refund ? ['approve', 'fund', 'fulfilment', 'refund-claim', 'authorise-refund', 'refund-on-rejection']
   : ['approve', 'fund', 'fulfilment', 'arbitrate', 'collect'];
-const endpoint = 'https://sepolia.gateway.tenderly.co';
+const endpoint = process.env.SEPOLIA_VERIFY_RPC_URL || 'https://sepolia.gateway.tenderly.co';
 const payment = createPublicClient({ chain: sepolia, transport: http(endpoint, { timeout: 15000, retryCount: 1 }) });
 const receipts = {};
 for (const step of expectedSteps) {
