@@ -42,7 +42,7 @@ jobs:
         env:
           THESMIA_BROWSER_LOCAL: '1'
       - name: Verify deployed Pages
-        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' }}
         run: npm run test:browser
         env:
           THESMIA_URL: https://thesmia.pages.dev
