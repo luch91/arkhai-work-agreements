@@ -205,3 +205,19 @@ npm.cmd run test:browser -- --project=chromium-desktop --grep 'keyboard focus, w
 ```
 
 Step through the test and listen in the Chromium window after Tab reaches “Sign in with wallet,” after Enter produces the missing-wallet error, and while the held agreements request displays “Loading agreements…”. Resume to hear the 503 message, then observe that the next two Tab presses reach the wallet and New controls. Record browser and Narrator versions, actual speech and focus order. This uses a local fixture and requires no wallet.
+
+### Phase one Narrator gate closed
+
+Windows Narrator 10.0.22621.818 and headed Chromium 159.0.8154.6 passed the listening gate using the local source at `c9ff731`. The browser used a foreground fixture window and intercepted every API operation. Audio capture targeted the Narrator process only and transcription ran locally. Early runs captured browser chrome or lost document focus. The passing run established foreground document focus before keyboard navigation and confirmed the following from the speech capture and separate focus observations. [Microsoft process loopback API](https://learn.microsoft.com/en-us/windows/win32/api/mmdeviceapi/nf-mmdeviceapi-activateaudiointerfaceasync)
+
+| Check | Observed Narrator speech and result |
+| --- | --- |
+| Tab to wallet control | “Sign in with wallet, button.” Focus reached the wallet button. |
+| Activate without a wallet | “Open the workspace in a browser with an Ethereum wallet.” Focus stayed on the wallet button. |
+| Sign in with a fixture and hold the list response | “Loading agreements.” The status remained present while the response was held. |
+| Resolve the list request with a fixture 503 | “Verification service unavailable.” The error was exposed in the same live region. |
+| Resume keyboard navigation | Narrator announced “New,” and the first Tab after the error focused New because focus was already on the wallet control. The next Tab moved to browser chrome. |
+
+The frontend now retains focus on the wallet button while the request is pending and updates the message inside a stable, atomic live region. Duplicate actions remain guarded by the existing busy state. Check and browser CI passed for the candidate. The local browser run retained a Firefox tablet timeout, and the isolated repeat passed at the original deadline. This gate verifies the release candidate. Deployment and release verification remain in phase three. [Focus observations](../artifacts/phase-one-narrator/native7/observations.json) · [Check CI](https://github.com/luch91/arkhai-work-agreements/actions/runs/46049788867) · [Browser CI](https://github.com/luch91/arkhai-work-agreements/actions/runs/46049788822)
+
+Phase one is complete. The original PR and CI artefacts remain documented historical limitations alongside the independently reproduced pinned fixture. The refund and Zod decisions are recorded above. Phase two can now begin with non-financial preflight. Funding case A requires explicit authority for the specific wallets, amount and fee limits. Case C additionally requires a verified rejection-enabled refund design.
