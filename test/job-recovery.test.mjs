@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
+import { disputeEvidenceBinding } from '../app/domain.mjs';
 import { advanceJobs } from '../app/jobs.mjs';
 import { paymentIntent } from '../app/payment.mjs';
 import { append, getAgreement } from '../app/store.mjs';
@@ -49,7 +50,7 @@ function database(context) {
     failNextCompletion() { failNextJobCompletion = true; } };
 }
 
-async function seeded(context, { step = 'approve', state = 'accepted', actor = payer } = {}) {
+async function seeded(context, { step = 'approve', state = 'accepted', actor = payer, prepare = () => {} } = {}) {
   const harness = database(context);
   for (const wallet of [payer, fulfiller, oracle]) {
     harness.sqlite.prepare('INSERT INTO agents VALUES (?, ?, ?)').run(`agent-${wallet.slice(-1)}`, wallet, new Date().toISOString());
@@ -61,6 +62,7 @@ async function seeded(context, { step = 'approve', state = 'accepted', actor = p
     } },
     ...(step === 'collect' && { escrow: { uid: sha256('escrow') }, fulfilment: { uid: sha256('fulfilment') } }),
   };
+  prepare(agreement);
   const intent = { ...paymentIntent(agreement, actor, step), gas: '0x10000',
     maxFeePerGas: '0x100', maxPriorityFeePerGas: '0x10' };
   agreement.queuedJob = { id: `${agreement.id}.${step}.1`, kind: `payment:${step}`, intent, txHash: transactionHash };
@@ -151,4 +153,33 @@ test('storage interruption after verified collection cannot create partial settl
   assert.equal(settled.state, 'settled');
   assert.equal(settled.settlement.hash, transactionHash);
   assert.equal(sqlite.prepare("SELECT count(*) AS count FROM agreement_events WHERE action = 'verified:payment:collect'").get().count, 1);
+});
+
+test('refund receipt projection survives a job write failure and concurrent retries', async context => {
+  const step = 'refund-on-rejection';
+  const claimUid = sha256('payer claim');
+  const { db, sqlite, agreement, failNextCompletion } = await seeded(context, {
+    step, state: 'refund_authorised', prepare(current) {
+      current.version.terms.settlementMode = 'rejection-refund';
+      current.escrow = { uid: sha256('escrow') };
+      current.fulfilment = { uid: sha256('fulfilment') };
+      current.dispute = { frozen: { hash: sha256('evidence') } };
+      current.decision = { outcome: 'NOT_FULFILLED', chainId: 61997, txHash: sha256('decision'), inputHash: sha256('input'),
+        evidenceHash: current.dispute.frozen.hash, binding: disputeEvidenceBinding(current) };
+      current.refundClaim = { uid: claimUid, decisionHash: current.decision.txHash };
+      current.paymentReceipts['authorise-refund'] = { hash: sha256('authorisation'), claimUid, decisionHash: current.decision.txHash };
+    },
+  });
+  const receipt = { hash: transactionHash, step, chainId: 11155111, decisionHash: agreement.decision.txHash,
+    escrowUid: agreement.escrow.uid, amount: '1000000', beneficiary: payer };
+  failNextCompletion();
+  await advanceJobs({ DB: db }, agreement.id, { paymentVerifier: async () => receipt });
+  assert.equal((await job(sqlite, agreement.queuedJob.id)).status, 'retry');
+  assert.equal((await getAgreement(db, agreement.id)).state, 'refunded');
+  sqlite.prepare('UPDATE jobs SET next_at = 0').run();
+  const dependencies = { paymentVerifier: async () => assert.fail('The saved refund must prevent a second verification.') };
+  await Promise.all([advanceJobs({ DB: db }, agreement.id, dependencies), advanceJobs({ DB: db }, agreement.id, dependencies)]);
+  assert.equal((await job(sqlite, agreement.queuedJob.id)).status, 'verified');
+  assert.deepEqual((await getAgreement(db, agreement.id)).settlement, receipt);
+  assert.equal(sqlite.prepare('SELECT count(*) AS count FROM agreement_events WHERE action = ?').get(`verified:payment:${step}`).count, 1);
 });
