@@ -164,7 +164,15 @@ test('private evidence is participant-only and forces manual review without a pa
     fulfilment: { hash: sha256('fixture fulfilment'), uid: sha256('fixture fulfilment uid') } };
   await append(env.DB, seeded, 'test:fixture', 'test:seed', 'local-fixture', sha256('fixture'), new Date().toISOString());
   const path = `agreements/${created.id}`;
-  const evidenceResult = await call(`${path}/evidence`, { token: fulfillerToken, data: { type: 'test-report', content: 'dGVzdA==', filename: 'report.txt' } });
+  const evidenceInput = { type: 'test-report', content: 'dGVzdA==', filename: 'report.txt' };
+  const evidenceKey = 'fixture-private-upload';
+  const bucket = env.EVIDENCE;
+  env.EVIDENCE = { ...bucket, put: async () => { throw new Error('fixture R2 outage'); } };
+  const failed = await call(`${path}/evidence`, { token: fulfillerToken, key: evidenceKey, data: evidenceInput });
+  assert.equal(failed.status, 500);
+  assert.equal((await getAgreement(env.DB, created.id)).revision, seeded.revision);
+  env.EVIDENCE = bucket;
+  const evidenceResult = await call(`${path}/evidence`, { token: fulfillerToken, key: evidenceKey, data: evidenceInput });
   assert.equal(evidenceResult.status, 200);
   const item = (await evidenceResult.json()).evidence[0];
   const filePath = `${path}/file/${item.id}`;

@@ -19,7 +19,7 @@ async function project(db, agreement, job, receipt, state, patch) {
     SYSTEM, `verified:${job.kind}`, requestKey, digest, now);
 }
 
-async function verifyReservedPayment(env, agreement, job) {
+async function verifyReservedPayment(env, agreement, job, paymentVerifier) {
   const intent = JSON.parse(job.intent);
   const replayKey = `verified:${job.id}`;
   const existing = await env.DB.prepare('SELECT action, snapshot FROM agreement_events WHERE actor = ? AND request_key = ?')
@@ -27,7 +27,7 @@ async function verifyReservedPayment(env, agreement, job) {
   if (existing) return JSON.parse(existing.snapshot).paymentReceipts[intent.step];
   const current = paymentIntent(agreement, intent.from, intent.step);
   if (current.data !== intent.data || current.to !== intent.to) throw new RequestError(422, 'The reserved payment no longer matches this state.');
-  const receipt = await verifyPayment(env, agreement, intent, job.tx_hash);
+  const receipt = await paymentVerifier(env, agreement, intent, job.tx_hash);
   if (!receipt || receipt.reverted) return receipt;
   const patch = { paymentReceipts: { ...agreement.paymentReceipts, [intent.step]: receipt } };
   if (intent.step === 'fund') patch.escrow = receipt;
@@ -37,7 +37,7 @@ async function verifyReservedPayment(env, agreement, job) {
   return receipt;
 }
 
-async function perform(env, job, lease) {
+async function perform(env, job, lease, dependencies) {
   const db = env.DB;
   const agreement = await getAgreement(db, job.agreement_id);
   const update = (status, error, time) => db.prepare(`UPDATE jobs SET status = ?, last_error = ?, lease = NULL, next_at = ?
@@ -47,15 +47,16 @@ async function perform(env, job, lease) {
   const retry = (message, minimum = 15_000) => update('retry', message, Date.now() + Math.max(minimum, Math.min(300_000, 1000 * 2 ** Math.min(job.attempts, 8))));
   try {
     if (job.kind.startsWith('payment:')) {
-      const result = await verifyReservedPayment(env, agreement, job);
+      const result = await verifyReservedPayment(env, agreement, job, dependencies.paymentVerifier);
       if (result?.reverted) {
         return db.prepare(`UPDATE jobs SET status = 'blocked', receipt = ?, last_error = ?, lease = NULL
           WHERE id = ? AND lease = ?`).bind(JSON.stringify(result), 'Finalized revert. A new attempt can be reserved.', job.id, lease).run();
       }
-      return result ? complete(result) : retry('Awaiting transaction finality.');
+      if (result) return await complete(result);
+      return retry('Awaiting transaction finality.');
     }
     if (job.kind !== 'assessment') return update('blocked', 'Unknown job kind.', 0);
-    if (agreement.decision) return complete(agreement.decision);
+    if (agreement.decision) return await complete(agreement.decision);
     const result = await advanceAssessment(env, agreement, job, async state => {
       const saved = await db.prepare('UPDATE jobs SET intent = ? WHERE id = ? AND lease = ?')
         .bind(JSON.stringify(state), job.id, lease).run();
@@ -65,7 +66,7 @@ async function perform(env, job, lease) {
       const decision = result.terminal;
       const state = { FULFILLED: 'release_ready', NOT_FULFILLED: 'refund_ready', INDETERMINATE: 'manual_review' }[decision.outcome];
       await project(db, agreement, job, decision, state, { decision });
-      return complete(decision);
+      return await complete(decision);
     }
     if (result.next) {
       return db.prepare(`UPDATE jobs SET intent = ?, tx_hash = NULL, status = 'pending', lease = NULL, next_at = 0, last_error = NULL
@@ -90,7 +91,7 @@ async function perform(env, job, lease) {
   }
 }
 
-export async function advanceJobs(env, agreementId = null) {
+export async function advanceJobs(env, agreementId = null, dependencies = { paymentVerifier: verifyPayment }) {
   const db = env.DB;
   const now = Date.now();
   const lease = crypto.randomUUID();
@@ -99,5 +100,5 @@ export async function advanceJobs(env, agreementId = null) {
       AND (kind = 'assessment' OR tx_hash IS NOT NULL) AND (? IS NULL OR agreement_id = ?)
       ORDER BY next_at, id LIMIT 1) RETURNING *`)
     .bind(lease, now + 120_000, now, agreementId, agreementId).first();
-  if (job) await perform(env, job, lease);
+  if (job) await perform(env, job, lease, dependencies);
 }

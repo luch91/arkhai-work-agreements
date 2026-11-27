@@ -1,0 +1,55 @@
+name: Browser and accessibility verification
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'app/public/**'
+      - 'functions/**'
+      - 'test/browser/**'
+      - 'playwright.config.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/browser.yml'
+  pull_request:
+    paths:
+      - 'app/public/**'
+      - 'functions/**'
+      - 'test/browser/**'
+      - 'playwright.config.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/browser.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - name: Verify checkout with isolated fixtures
+        run: npm run test:browser
+        env:
+          THESMIA_BROWSER_LOCAL: '1'
+      - name: Verify deployed Pages
+        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+        run: npm run test:browser
+        env:
+          THESMIA_URL: https://thesmia.pages.dev
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: browser-accessibility-evidence
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 30

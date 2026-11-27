@@ -88,6 +88,7 @@ async function enter() {
   byId('connect').textContent = `${agent.wallet.slice(0, 7)}…${agent.wallet.slice(-5)}`;
   byId('intro').hidden = true;
   byId('workspace').hidden = false;
+  status('Loading agreements…');
   await loadList();
   if (!current) record.replaceChildren(nodes('h2', 'Agreement workspace'), nodes('p', 'Select an agreement or start a new draft.', 'muted'));
   status('Signed in.');
@@ -481,10 +482,13 @@ async function open(id) {
 if (token) {
   try {
     agent = await request('me');
-    await enter();
   } catch {
     sessionStorage.removeItem(tokenKey);
     token = null;
-    status('Sign in again to resume your agreement.');
+    status('Sign in again to resume your agreement.', true);
+  }
+  if (agent) {
+    try { await enter(); }
+    catch (error) { status(error.message, true); }
   }
 }

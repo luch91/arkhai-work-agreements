@@ -105,8 +105,7 @@ function event(receipt, address, abi, name, expected) {
   return matches[0].args;
 }
 
-export async function verifyPayment(env, agreement, intent, hash) {
-  const client = paymentClient(env);
+export async function verifyPayment(env, agreement, intent, hash, client = paymentClient(env)) {
   const chainId = await client.getChainId();
   assert(chainId === PAYMENT_CHAIN, 503, 'The payment RPC is not Sepolia.');
   const latestFinal = await client.getBlock({ blockTag: 'finalized' });

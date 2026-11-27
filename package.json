@@ -11,6 +11,8 @@
     "check": "npm run check:writing && npm test",
     "check:writing": "node scripts/check-writing.mjs",
     "test": "node --test test/*.test.mjs",
+    "test:browser": "playwright test",
+    "test:browser:report": "playwright show-report artifacts/browser-hosted/report",
     "app:dev": "wrangler dev",
     "app:migrate": "wrangler d1 migrations apply arkhai-work-agreements --local",
     "pages:deploy": "wrangler pages deploy app/public --project-name thesmia --branch main"
@@ -21,6 +23,8 @@
     "viem": "2.55.5"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.1",
     "wrangler": "4.166.0"
   }
 }
