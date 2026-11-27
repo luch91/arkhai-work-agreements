@@ -1,5 +1,5 @@
 import { isAddress, verifyMessage } from 'viem';
-import { freezeDisputeEvidence, sha256 } from '../src/evidence.mjs';
+import { freezeDisputeEvidence, freezeDisputeOpening, sha256 } from '../src/evidence.mjs';
 
 export const PAYMENT_CHAIN = 11155111;
 export const USDC = '0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238';
@@ -90,6 +90,21 @@ function requireAction(agreement, actor, role, states) {
   assert(states.includes(agreement.state), 409, 'This action is unavailable in the current agreement state.');
 }
 
+export function disputeEvidenceBinding({ id, version, escrow, fulfilment, dispute }) {
+  return { agreementId: id, agreementVersion: version.number, termsHash: version.hash,
+    escrowUid: escrow.uid, fulfilmentUid: fulfilment.uid, fulfilmentHash: fulfilment.hash,
+    disputeId: dispute.id, openingHash: dispute.opening?.hash };
+}
+
+export function verifyDisputeOpening(agreement) {
+  const { dispute, evidence } = agreement;
+  if (!dispute.opening) return;
+  const opening = freezeDisputeOpening({ ...disputeEvidenceBinding(agreement),
+    objection: dispute.objection, openedAt: dispute.openedAt, evidence });
+  assert(opening.hash === dispute.opening.hash && opening.canonical === dispute.opening.canonical,
+    422, 'Evidence no longer matches the dispute opening.');
+}
+
 export async function changeAgreement(agreement, actor, action, input, { origin, now }) {
   const { queuedJob: previousJob, ...current } = agreement;
   const next = { ...current, revision: agreement.revision + 1 };
@@ -135,17 +150,20 @@ export async function changeAgreement(agreement, actor, action, input, { origin,
       assert(agreement.version.terms.expiry > now, 409, 'This escrow has expired.');
       await signature(actor, reviewMessage(origin, agreement), input.signature);
       return { ...next, state: 'release_ready', acceptance: { signature: input.signature, wallet: actor, at: now } };
-    case 'dispute':
+    case 'dispute': {
       requireAction(agreement, actor, 'payer', ['under_review']);
       assert(agreement.version.terms.expiry > now, 409, 'This escrow has expired.');
-      return { ...next, state: 'disputed', dispute: { id: crypto.randomUUID(), objection: line(input.objection, 'Objection', 1400), openedAt: now } };
+      const dispute = { id: crypto.randomUUID(), objection: line(input.objection, 'Objection', 1400), openedAt: now };
+      const opening = freezeDisputeOpening({ ...disputeEvidenceBinding({ ...agreement, dispute }),
+        objection: dispute.objection, openedAt: dispute.openedAt, evidence: agreement.evidence });
+      return { ...next, state: 'disputed', dispute: { ...dispute, opening } };
+    }
     case 'respond': {
       requireAction(agreement, actor, 'fulfiller', ['disputed']);
+      verifyDisputeOpening(agreement);
       const response = line(input.response, 'Response', 1200);
       const frozen = freezeDisputeEvidence({
-        agreementId: agreement.id, agreementVersion: agreement.version.number, termsHash: agreement.version.hash,
-        escrowUid: agreement.escrow.uid, fulfilmentUid: agreement.fulfilment.uid, fulfilmentHash: agreement.fulfilment.hash,
-        disputeId: agreement.dispute.id, objection: agreement.dispute.objection, response,
+        ...disputeEvidenceBinding(agreement), objection: agreement.dispute.objection, response,
         evidence: agreement.evidence.filter(item => item.commitSha && !item.supersededBy),
       });
       return { ...next, state: 'assessment_pending', dispute: { ...agreement.dispute, response, frozen,

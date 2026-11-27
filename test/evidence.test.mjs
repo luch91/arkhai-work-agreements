@@ -52,6 +52,10 @@ test('edited statements and cross-agreement replays fail verification', () => {
     assert.throws(() => verifyDisputeEvidence(snapshot.canonical, snapshot.hash, { ...dispute, [field]: value }),
       new RegExp(`wrong ${field}`));
   }
+  const openingHash = sha256('original opening');
+  const linked = freezeDisputeEvidence({ ...dispute, openingHash });
+  assert.throws(() => verifyDisputeEvidence(linked.canonical, linked.hash,
+    { ...dispute, openingHash: sha256('different opening') }), /wrong openingHash/);
 });
 
 test('duplicate IDs and ambiguous evidence provenance are rejected', () => {

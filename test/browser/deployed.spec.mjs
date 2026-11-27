@@ -94,6 +94,7 @@ async function mockApplication(page, options = {}) {
     }
     if (path === 'me') return route.fulfill({ json: { id: 'agent-fixture', wallet: options.agent } });
     if (path === 'agreements') {
+      await options.listReady;
       if (options.listFailure) return route.fulfill({ status: 503, json: { error: 'Verification service unavailable.' } });
       return route.fulfill({ json: options.empty ? [] : [agreement] });
     }
@@ -201,7 +202,7 @@ test('creation, proposal and acceptance controls expose labelled forms and exact
   await expect(page.getByRole('heading', { name: 'Accepted agreement details' })).toBeVisible();
 });
 
-test('keyboard focus, wallet error and protected-route recovery are visible', async ({ page }) => {
+test('keyboard focus, wallet error and protected-route recovery are visible', async ({ page }, testInfo) => {
   await page.goto('/');
   await page.keyboard.press('Tab');
   await expect(page.locator(':focus')).toHaveAttribute('id', 'connect');
@@ -214,10 +215,25 @@ test('keyboard focus, wallet error and protected-route recovery are visible', as
   await page.keyboard.press('Enter');
   await expect(page.getByRole('status')).toContainText('Open the workspace in a browser with an Ethereum wallet.');
 
-  await mockApplication(page, { listFailure: true });
-  await page.reload();
-  await expect(page.getByRole('status')).toContainText('Verification service unavailable.');
-  await expect(page.getByRole('status')).toHaveAttribute('data-error', 'true');
+  const listReady = Promise.withResolvers();
+  await mockApplication(page, { listReady: listReady.promise, listFailure: true });
+  await page.reload({ waitUntil: 'commit' });
+  const status = page.getByRole('status');
+  try {
+    await expect(status).toHaveText('Loading agreements…');
+    await expect(status).toHaveAttribute('aria-live', 'polite');
+    await testInfo.attach('loading status tree', { body: await status.ariaSnapshot(), contentType: 'text/plain' });
+  } finally {
+    listReady.resolve();
+  }
+  await expect(status).toHaveText('Verification service unavailable.');
+  await expect(status).toHaveAttribute('data-error', 'true');
+  await expect(status).toHaveAttribute('aria-live', 'polite');
+  await testInfo.attach('failure status tree', { body: await status.ariaSnapshot(), contentType: 'text/plain' });
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#connect')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'New', exact: true })).toBeFocused();
 });
 
 test('evidence form submits a fixture and pending/manual-review states show no verified settlement', async ({ page }) => {

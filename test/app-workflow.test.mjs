@@ -5,10 +5,11 @@ import { test } from 'node:test';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { decodeFunctionData } from 'viem';
 import worker from '../app/worker.mjs';
+import { advanceAssessment } from '../app/assessment.mjs';
 import { append, getAgreement } from '../app/store.mjs';
 import { contracts, encodeAgreementDemand, paymentIntent } from '../app/payment.mjs';
-import { RequestError } from '../app/domain.mjs';
-import { sha256 } from '../src/evidence.mjs';
+import { changeAgreement, disputeEvidenceBinding, RequestError } from '../app/domain.mjs';
+import { sha256, verifyDisputeEvidence } from '../src/evidence.mjs';
 
 const origin = 'https://agreements.example';
 const signer = () => privateKeyToAccount(generatePrivateKey());
@@ -178,10 +179,47 @@ test('private evidence is participant-only and forces manual review without a pa
   const filePath = `${path}/file/${item.id}`;
   assert.equal((await call(filePath, { token: outsiderToken })).status, 404);
   assert.equal(await (await call(filePath, { token: payerToken })).text(), 'test');
-  const opened = await call(`${path}/dispute`, { token: payerToken, data: { objection: 'Concurrent test missing.' } });
+  const openRequest = { token: payerToken, key: 'fixture-dispute', data: { objection: 'Concurrent test missing.' } };
+  const opened = await call(`${path}/dispute`, openRequest);
   assert.equal(opened.status, 200);
-  const response = await call(`${path}/respond`, { token: fulfillerToken, data: { response: 'See the private report.' } });
+  const openedState = await opened.json();
+  const { opening } = openedState.dispute;
+  const openedSnapshot = JSON.parse(opening.canonical);
+  assert.equal(opening.hash, sha256(opening.canonical));
+  assert.equal(openedSnapshot.evidenceHash, sha256(JSON.stringify(openedState.evidence)));
+  assert.equal(openedSnapshot.escrowUid, seeded.escrow.uid);
+  assert.equal(openedSnapshot.openedAt, openedState.dispute.openedAt);
+  assert.equal(Object.hasOwn(openedSnapshot, 'response'), false);
+  assert.deepEqual(await (await call(`${path}/dispute`, openRequest)).json(), openedState);
+  assert.equal((await call(`${path}/evidence`, { token: fulfillerToken, data: evidenceInput })).status, 409);
+
+  const responseInput = { response: 'See the private report.' };
+  const responseContext = { origin, now: new Date().toISOString() };
+  await assert.rejects(changeAgreement({ ...openedState, evidence: [] }, openedState.fulfiller,
+    'respond', responseInput, responseContext), /no longer matches the dispute opening/);
+  const { opening: unused, ...legacyDispute } = openedState.dispute;
+  const legacyResponse = await changeAgreement({ ...openedState, dispute: legacyDispute }, openedState.fulfiller,
+    'respond', responseInput, responseContext);
+  assert.equal(JSON.parse(legacyResponse.dispute.frozen.canonical).schemaVersion, 1);
+
+  const response = await call(`${path}/respond`, { token: fulfillerToken, data: responseInput });
   assert.equal(response.status, 202);
+  const pending = await response.json();
+  assert.deepEqual(pending.dispute.opening, opening);
+  const { canonical, hash } = pending.dispute.frozen;
+  const frozen = verifyDisputeEvidence(canonical, hash, disputeEvidenceBinding(pending));
+  assert.equal(frozen.schemaVersion, 2);
+  assert.equal(frozen.openingHash, opening.hash);
+  assert.equal(frozen.response, responseInput.response);
+  assert.equal(pending.queuedJob.intent.hash, hash);
+  await assert.rejects(advanceAssessment({}, { ...pending, evidence: [] },
+    { intent: JSON.stringify(pending.queuedJob.intent) },
+    () => assert.fail('Changed evidence must fail before reserving an assessment.')),
+  /no longer matches the dispute opening/);
+  await assert.rejects(advanceAssessment({}, { ...pending, dispute: { ...pending.dispute, response: 'Changed response' } },
+    { intent: JSON.stringify(pending.queuedJob.intent) },
+    () => assert.fail('Changed statements must fail before reserving an assessment.')),
+  /statements do not match/);
   await Promise.all(background);
   const state = await getAgreement(env.DB, created.id);
   assert.equal(state.state, 'manual_review');

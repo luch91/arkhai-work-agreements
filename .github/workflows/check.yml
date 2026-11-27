@@ -32,3 +32,14 @@ jobs:
         run: npm --prefix compat/studio-next ci --ignore-scripts
       - name: Check writing and run tests
         run: npm run check
+      - name: Reproduce the historical order fixture at its accepted commit
+        shell: bash
+        env:
+          PILOT_FIXTURE_COMMIT: 5235c378384190aa600f35dfa229345b4b1bee12
+        run: |
+          fixture_dir="$(mktemp -d)"
+          git show -s --format='Fixture commit %H (%s)' "$PILOT_FIXTURE_COMMIT"
+          git archive "$PILOT_FIXTURE_COMMIT" fixtures/order-service test/order-service.test.mjs | tar -x -C "$fixture_dir"
+          cd "$fixture_dir"
+          node --version
+          node --test test/order-service.test.mjs

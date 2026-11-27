@@ -68,6 +68,19 @@ function binding(input) {
   };
 }
 
+export function freezeDisputeOpening(input) {
+  if (!Array.isArray(input.evidence)) throw new TypeError('Evidence must be an array.');
+  const canonical = JSON.stringify({
+    schemaVersion: 1,
+    ...binding(input),
+    disputeId: requiredText(input.disputeId, 'Dispute ID'),
+    objection: requiredText(input.objection, 'Objection'),
+    openedAt: timestamp(input.openedAt),
+    evidenceHash: sha256(JSON.stringify(input.evidence)),
+  });
+  return Object.freeze({ canonical, hash: sha256(canonical) });
+}
+
 export function freezeDisputeEvidence(input) {
   if (!Array.isArray(input.evidence)) {
     throw new TypeError('Evidence must be an array.');
@@ -78,11 +91,13 @@ export function freezeDisputeEvidence(input) {
     throw new TypeError('Evidence IDs must be unique within a snapshot.');
   }
 
+  const linked = input.openingHash !== undefined;
   const canonical = JSON.stringify({
-    schemaVersion: 1,
+    schemaVersion: linked ? 2 : 1,
     ...binding(input),
     disputeId: requiredText(input.disputeId, 'Dispute ID'),
     objection: requiredText(input.objection, 'Objection'),
+    ...(linked && { openingHash: digest(input.openingHash, 'Dispute opening hash') }),
     response: requiredText(input.response, 'Counterparty response'),
     evidence,
   });
@@ -101,5 +116,6 @@ export function verifyDisputeEvidence(canonical, expectedHash, expected) {
   if (stored.disputeId !== requiredText(expected.disputeId, 'Dispute ID')) {
     throw new Error('Evidence snapshot has the wrong disputeId.');
   }
+  if (stored.openingHash !== expected.openingHash) throw new Error('Evidence snapshot has the wrong openingHash.');
   return stored;
 }

@@ -6,8 +6,8 @@ import counselProfile from '../compat/studio-next/profiles/counsel-fee-profile.j
 import dissensusProfile from '../compat/studio-next/profiles/dissensus-fee-profile.json' with { type: 'json' };
 import escalationProfile from '../compat/studio-next/profiles/escalating-fee-profile.json' with { type: 'json' };
 import { bindCounselCase } from '../src/adjudication-case.mjs';
-import { sha256 } from '../src/evidence.mjs';
-import { assert, HASH } from './domain.mjs';
+import { sha256, verifyDisputeEvidence } from '../src/evidence.mjs';
+import { assert, disputeEvidenceBinding, HASH, verifyDisputeOpening } from './domain.mjs';
 import { boundedBytes } from './evidence-intake.mjs';
 
 export const deployments = {
@@ -27,9 +27,7 @@ const questionFor = agreement => JSON.stringify({
   question: 'Does the fulfiller response resolve the objection against every listed acceptance criterion?',
 });
 
-async function verifiedEvidenceManifest(agreement) {
-  const frozen = JSON.parse(agreement.dispute.frozen.canonical);
-  const records = frozen.evidence;
+async function verifiedEvidenceManifest(records) {
   if (!Array.isArray(records) || !records.length || records.length > 3
       || records.some(item => item.verificationStatus !== 'verified'
         || !item.id || !HASH.test(item.contentHash ?? '')
@@ -62,11 +60,10 @@ async function prepare(client, agreement, state) {
   }
   if (state.phase === 'open') return { operation: write(deployments.escalating, 'open_dispute', [question]) };
   if (state.phase === 'resolve') return { operation: write(deployments.escalating, 'resolve', [state.receipts.open.recordId]) };
-  const { id, version, escrow, fulfilment, dispute } = agreement;
+  const { version, fulfilment, dispute } = agreement;
   const input = bindCounselCase({
     canonical: dispute.frozen.canonical, snapshotHash: dispute.frozen.hash,
-    expected: { agreementId: id, agreementVersion: version.number, termsHash: version.hash, escrowUid: escrow.uid,
-      fulfilmentUid: fulfilment.uid, fulfilmentHash: fulfilment.hash, disputeId: dispute.id },
+    expected: disputeEvidenceBinding(agreement),
     terms: version.canonical, fulfilment: fulfilment.canonical, evidenceReferences: state.references,
   });
   const details = JSON.parse(input.fulfillment);
@@ -165,9 +162,19 @@ export function mapDecision(result, agreement, evidenceManifest) {
 export async function advanceAssessment(env, agreement, job, persistIntent) {
   const existing = JSON.parse(job.intent);
   assert(existing.hash === agreement.dispute.frozen.hash, 422, 'Assessment snapshot hash mismatch.');
+  verifyDisputeOpening(agreement);
+  let frozen;
+  try {
+    const { canonical, hash } = agreement.dispute.frozen;
+    frozen = verifyDisputeEvidence(canonical, hash, disputeEvidenceBinding(agreement));
+  } catch {
+    assert(false, 422, 'Assessment evidence does not match the bound dispute.');
+  }
+  assert(frozen.objection === agreement.dispute.objection && frozen.response === agreement.dispute.response,
+    422, 'Assessment statements do not match the bound dispute.');
   const state = { phase: 'dissensus', receipts: {}, ...existing };
   if (!state.evidenceManifest) {
-    state.evidenceManifest = await verifiedEvidenceManifest(agreement);
+    state.evidenceManifest = await verifiedEvidenceManifest(frozen.evidence);
     if (!state.evidenceManifest) return { terminal: { outcome: 'INDETERMINATE', reason: 'Material evidence needs operator review before adjudication.', findings: [] } };
   }
   state.references = state.evidenceManifest.map(item => item.reference);
