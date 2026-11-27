@@ -1,0 +1,105 @@
+{
+  "fork": {
+    "chainId": 11155111,
+    "block": "12224993"
+  },
+  "executionChain": 31337,
+  "bytecodeHashes": {
+    "0xB2c808911E84E80156101983897Da7c80e13cB47": "0x7ed366891ba0fb51eb0a3b70a99bcacaa8023e1834919ef8ec8df14235b74062",
+    "0x3B2a812E3eb3B729D40d866Da16c2BB2b6cDd2f2": "0x4e4f2b605009a620c1d0b805b7dd6da3e1597955159ea7dee905d5a2ec88ceb5",
+    "0xC51C938f5497be8157DAf8CCc3Eb11Afb8b752C0": "0x5433a78415e05c3cfef04d7669df494719398753654bfc3512b7ed4edc6a2ad1",
+    "0xC2679fBD37d54388Ce493F1DB75320D236e1815e": "0x715b6e99a20024d97deb2a20796b6e4b6529afc146856036b382f358f31a3fa5",
+    "0x847F69d27E4F1A8a115aCa3F4358B079706dc9CE": "0x42e6137dca5d127efe1ca496bdf842ba6975a9e32035131e43691c10e3c7ddc7",
+    "0xe968dFA581B8aBb94eC5F24d0b56163DE69511fD": "0xd760deadf2c95c51f32d0f966fdf6baebcbd54542e3f8f9ca0a3c0376e1e74c4",
+    "0xF1C9E20078A13816ACdDF3153e2eAaDd93Fd6E57": "0x20eb3c4a9e70ca95a175180f694281022f2a915e2780217e5466b73f3f4cc0f5",
+    "0x6CC4068d471E96A1669097918e18017f5764f72a": "0x115350c826c54270c8cc258cae9d396333bf76082567e8e01001b8608c163aff"
+  },
+  "submissions": [
+    {
+      "functionName": "approve",
+      "hash": "0x5c4cfce9c713d36de650ea6c33f5dcb899223946572b01a5ffdf7eafcd39e07f",
+      "gasUsed": "55437"
+    },
+    {
+      "functionName": "doObligation",
+      "hash": "0x44535a7b6198b92358da7e8f115341ac4aba6c0ce321e982e0d7bf5897cbc1f2",
+      "gasUsed": "1698970"
+    },
+    {
+      "functionName": "doObligation",
+      "hash": "0xd2a877a84575ef775ca8e128027b6d5c814b622984422fed1b53e9baec5119aa",
+      "gasUsed": "1694170"
+    },
+    {
+      "functionName": "doObligation",
+      "hash": "0x77129adba1f29b96e780725b066af83ac34eb9a4fb88f5ed7d8a74b9ac02e08f",
+      "gasUsed": "300465"
+    },
+    {
+      "functionName": "doObligation",
+      "hash": "0x7194d2ac633920fa17eaf30d1e66bba596f4519b4255357c20a633f4200dcf93",
+      "gasUsed": "300465"
+    },
+    {
+      "functionName": "arbitrate",
+      "hash": "0x5655d4b0cd5b4a5cf45d1b175dc22c85bb94a0fa9beded572259d95b59128fd2",
+      "gasUsed": "48674"
+    },
+    {
+      "functionName": "arbitrate",
+      "hash": "0x388186055f4fb86707c4bc284b7b810378016375cdb0db31a8a79ce163a70d85",
+      "gasUsed": "48554"
+    },
+    {
+      "functionName": "arbitrate",
+      "hash": "0x31246529bab8c3b438d8f80e355ddc385e1394d6d8aa42ac83c31f3b9f8164a5",
+      "gasUsed": "48662"
+    },
+    {
+      "functionName": "arbitrate",
+      "hash": "0xee0e9965d40a5866e9df6652ba13d5e492b8f767f440c6de1edde42d5d82e6a1",
+      "gasUsed": "48674"
+    },
+    {
+      "functionName": "collectEscrow",
+      "hash": "0x4d6363d2f5727d91a1135e002aa7cecbfda32701aeaa3ed6c08e237fb3687beb",
+      "gasUsed": "353936"
+    },
+    {
+      "functionName": "doObligation",
+      "hash": "0xf8a8c72fbe283107c2e9e9234d479c2a215769e3991bb14f94c8277e6ed9a496",
+      "gasUsed": "300345"
+    },
+    {
+      "functionName": "arbitrate",
+      "hash": "0x925f1ab0efbdf2ae0ac8ed7078f6f381b597f870be98b22f5e30a53095c63518",
+      "gasUsed": "48554"
+    },
+    {
+      "functionName": "collectEscrow",
+      "hash": "0x53dafddaf7d29af324a92fe742378a830b55f6e8e6fa70533b3ca81ae6350641",
+      "gasUsed": "342559"
+    }
+  ],
+  "collection": [
+    {
+      "escrow": "0x0c4fc76e302fce886c70e7b72210982196519e6f2759ed8cb0ac7a815020055c",
+      "fulfillment": "0x7427de19a244821c6c4f419d93358d22a8645f9f1cec9c48d2057ceb640a761e",
+      "fulfiller": "0x78aed8708927cfdd927673fa6aab36a3440fddb9"
+    }
+  ],
+  "payerBeforeRefund": "16000000",
+  "payerAfterRefund": "17000000",
+  "revocationTime": "1795804718",
+  "expiry": "1795890778",
+  "approvedBranchPaidFulfiller": true,
+  "blocked": [
+    "missing approval",
+    "early expiry reclaim",
+    "wrong oracle",
+    "wrong decision branch",
+    "wrong recipient",
+    "wrong escrow",
+    "duplicate collection"
+  ]
+}
