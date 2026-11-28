@@ -180,6 +180,21 @@ byId('connect').onclick = () => {
 };
 byId('wallet-close').onclick = () => { if (!busy) byId('wallet-dialog').close(); };
 byId('wallet-dialog').addEventListener('cancel', event => { if (busy) event.preventDefault(); });
+byId('wallet-dialog').addEventListener('keydown', event => {
+  if (event.key !== 'Tab' || event.altKey || event.ctrlKey || event.metaKey) return;
+  const controls = [...event.currentTarget.querySelectorAll('button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]')]
+    .filter(control => control.getClientRects().length > 0);
+  const first = controls[0];
+  const last = controls.at(-1);
+  if (!first) return;
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
+});
 byId('disconnect').onclick = () => { if (!busy) clearSession(); };
 byId('network-control').onclick = () => {
   if (!delegate) { byId('connect').click(); return; }

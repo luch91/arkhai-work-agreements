@@ -248,6 +248,11 @@ test('keyboard focus, wallet error and protected-route recovery are visible', as
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog')).toBeVisible();
   await expect(page.getByRole('dialog')).toContainText('No wallet detected');
+  await expect(page.locator('#wallet-close')).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.locator('#wallet-close')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#wallet-close')).toBeFocused();
   await page.getByRole('button', { name: 'Close wallet connector' }).click();
   await expect(page.locator('#connect')).toBeFocused();
 
@@ -459,6 +464,11 @@ test('installed wallet discovery selects the requested provider and resets on ac
   });
   await page.goto('/');
   await page.locator('#connect').click();
+  await expect(page.locator('#wallet-close')).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.getByRole('button', { name: /MetaMask/ })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#wallet-close')).toBeFocused();
   await page.getByRole('button', { name: /Rabby/ }).click();
   await expect(page.getByRole('status')).toHaveText('Signed in.');
   expect(await page.evaluate(() => window.selectedWallet)).toBe('Rabby');
