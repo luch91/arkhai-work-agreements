@@ -40,7 +40,7 @@ Preparation verifies the exact HTTPS report bytes against the Git blobs, freezes
 
 The existing Studio-dev operator command supports a read-only `quote`. A live run requires the pinned authorized signer and explicit testnet fee authority for these two new evaluations. Once the jobs have finalized, `node scripts/timeout-dispute.mjs verify <job-file> <transaction-hash>` checks the on-chain input binding, outcome, recovery criterion and citations. Retain the actual findings. Review whether the prose distinguishes the two failure boundaries and explains the missing key and revision in the incomplete case. A final verdict alone is insufficient for passing this experiment.
 
-The paired fixture is separate from Cases A through D. A new GenLayer judgment for either input is still unverified.
+The paired fixture is separate from Cases A through D. Both new judgments have finalized on Studio-dev. The experiment uses synthetic escrow identifiers, with zero payable value and no escrow operation.
 
 ## Verification checkpoint
 
@@ -50,3 +50,14 @@ On Node 24.11.0, the three focused tests, all 49 root tests and all six Studio-d
 | --- | --- | --- |
 | Bound trace | `0x9c20994de919e3bfb6586a09104e9700a6a6fcde0d1649f0f171b6b1d50fd281` | `reject` |
 | Unattributed trace | `0x49903fc79394b6dbb900939f840eedef3704c2dc07fa715656753cdbe1f779c1` | `undetermined` |
+
+## Finalized results
+
+Both evaluations finalized successfully on Studio-dev 61997. The independent verifier matched the on-chain calldata and stored decision to the prepared inputs and checked that the recovery finding cited both supplied reports. The CLI's initial polling window elapsed while the jobs were still in progress. Subsequent read-only polling followed the original hashes to finality. Each receipt held a fee deposit of `400346250012941` base units with zero payable value.
+
+| Case | Verified outcome | What Counsel found |
+| --- | --- | --- |
+| Bound trace | `reject` | The passing gateway report stopped before dispatch, with zero persisted orders. The second report showed one durable order before restart, then the same key and payload returned order ID 2 instead of ID 1 and left two rows. Counsel marked recovery unmet and the distinct-key control met. [Finalized evidence](../compat/studio-next/evidence/timeout-dispute/bound-trace-finalized.json) |
+| Unattributed trace | `undetermined` | The passing report still did not cover the required after-write boundary. The payer trace showed the second order, but the missing revision and client keys prevented attribution to the submitted code or proof of a same-key replay. Counsel also qualified the distinct-key control because its revision was missing. [Finalized evidence](../compat/studio-next/evidence/timeout-dispute/unattributed-trace-finalized.json) |
+
+The result shows that provenance changed the finalized adjudication even though the disputed order rows and response statuses stayed the same. The earlier Case C remains the separate evidence for an actual rejection-enabled refund.

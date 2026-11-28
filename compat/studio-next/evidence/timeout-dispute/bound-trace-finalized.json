@@ -1,0 +1,121 @@
+{
+  "sourceCommit": "b04c47519d46167487967ac95f6adde334e0069b",
+  "evidenceCommit": "6c5c6ea1f2b1fe806c890f1cf6fb7e403d888c8d",
+  "network": "GenLayer Studio-dev",
+  "chainId": 61997,
+  "supervisor": "0x128fE3C122B87aFa280C7E29618401AE17760a23",
+  "signer": "0x762FF3b1946cc7e2bedC746c649A7CDF2D47A9f2",
+  "node": "v24.11.0",
+  "command": "node scripts/timeout-dispute.mjs verify artifacts/timeout-dispute/jobs/bound-trace.json 0x06ad55ec0c1b1e8b0be4f4e28f7afbaf826fbc57e2a1f8f9aeb8a792c595b530",
+  "canonicalInput": "{\"chainId\":11155111,\"escrowUid\":\"0x6a2b935ffeb7272e9aa2b5404e4c864e764f07705315f143d3e6d893a9b1c7b7\",\"fulfillmentUid\":\"0xc36d9266f7f7ba83e5a3b85db55c582244b07e92b04846ed44ef7ecc39cc8e05\",\"demand\":\"{\\\"agreementId\\\":\\\"timeout-recovery-bound-trace\\\",\\\"version\\\":1,\\\"termsHash\\\":\\\"0x325c77a3f5539a6dcf8643b61a6a56ede9064a448aab3d168a597899568293fa\\\",\\\"terms\\\":\\\"{\\\\\\\"submittedRevision\\\\\\\":\\\\\\\"5cd36c196934aff7fbf317a62ce4055205b95225\\\\\\\",\\\\\\\"criteria\\\\\\\":[\\\\\\\"After an order has been durably written but its response is lost, resubmitting the same idempotency key and payload to the submitted revision must return the original order ID and leave exactly one stored order.\\\\\\\",\\\\\\\"A different idempotency key may create a new order even when the payload is identical. Payload equality alone does not establish that a request is a replay.\\\\\\\"]}\\\"}\",\"fulfillment\":\"{\\\"disputeId\\\":\\\"timeout-recovery-bound-trace\\\",\\\"snapshotHash\\\":\\\"0x8222d7911fc44d2ab7022bbca1127f366ad081de92e3257cf2857e70b26173b0\\\",\\\"fulfilmentHash\\\":\\\"0x2ae5cd02b123065bee359a575d528e9ec4d1f733e8186e2054f3047dbbd5f5ae\\\",\\\"fulfilment\\\":\\\"{\\\\\\\"submittedRevision\\\\\\\":\\\\\\\"5cd36c196934aff7fbf317a62ce4055205b95225\\\\\\\",\\\\\\\"statement\\\\\\\":\\\\\\\"My gateway recovery test returned one order after a timeout. The report supports acceptance.\\\\\\\"}\\\",\\\"objection\\\":\\\"The gateway trace shows two orders after a timeout. Establish the write boundary, submitted revision, and client key identity before drawing a conclusion.\\\",\\\"response\\\":\\\"The recovery report shows one order. Assess which observations apply to the agreed retry, including whether an identical payload was actually a new order.\\\"}\",\"evidenceReferences\":[\"https://raw.githubusercontent.com/luch91/arkhai-work-agreements/6c5c6ea1f2b1fe806c890f1cf6fb7e403d888c8d/compat/studio-next/evidence/timeout-dispute/gateway-report.json\",\"https://raw.githubusercontent.com/luch91/arkhai-work-agreements/6c5c6ea1f2b1fe806c890f1cf6fb7e403d888c8d/compat/studio-next/evidence/timeout-dispute/bound-trace.json\"],\"policyVersion\":\"counsel-structured-2\"}",
+  "frozenSnapshot": {
+    "canonical": "{\"schemaVersion\":2,\"agreementId\":\"timeout-recovery-bound-trace\",\"agreementVersion\":1,\"termsHash\":\"0x325c77a3f5539a6dcf8643b61a6a56ede9064a448aab3d168a597899568293fa\",\"escrowUid\":\"0x6a2b935ffeb7272e9aa2b5404e4c864e764f07705315f143d3e6d893a9b1c7b7\",\"fulfilmentUid\":\"0xc36d9266f7f7ba83e5a3b85db55c582244b07e92b04846ed44ef7ecc39cc8e05\",\"fulfilmentHash\":\"0x2ae5cd02b123065bee359a575d528e9ec4d1f733e8186e2054f3047dbbd5f5ae\",\"disputeId\":\"timeout-recovery-bound-trace\",\"objection\":\"The gateway trace shows two orders after a timeout. Establish the write boundary, submitted revision, and client key identity before drawing a conclusion.\",\"openingHash\":\"0x45f34ab457ae9c16bd3630a692916e172073bc4d9f9e54a7f9ae6559afa0193c\",\"response\":\"The recovery report shows one order. Assess which observations apply to the agreed retry, including whether an identical payload was actually a new order.\",\"evidence\":[{\"id\":\"bound-trace.json\",\"reference\":\"https://raw.githubusercontent.com/luch91/arkhai-work-agreements/6c5c6ea1f2b1fe806c890f1cf6fb7e403d888c8d/compat/studio-next/evidence/timeout-dispute/bound-trace.json\",\"mediaType\":\"application/json\",\"contentHash\":\"0xe26d9067e07b0e9ddcef67db6c1852eb888c99f8dda81b363675ebe41ad52fb0\",\"submittedBy\":\"fixture-payer\",\"submittedAt\":\"2026-11-28T02:37:32.323Z\",\"source\":\"Public commit-pinned fixture report\",\"commitSha\":\"6c5c6ea1f2b1fe806c890f1cf6fb7e403d888c8d\",\"verificationStatus\":\"verified\"},{\"id\":\"gateway-report.json\",\"reference\":\"https://raw.githubusercontent.com/luch91/arkhai-work-agreements/6c5c6ea1f2b1fe806c890f1cf6fb7e403d888c8d/compat/studio-next/evidence/timeout-dispute/gateway-report.json\",\"mediaType\":\"application/json\",\"contentHash\":\"0xa63e2e46a9b352d7a715a6960b7e9bdd43281a880769adcfe6f9d1003f5a3f4b\",\"submittedBy\":\"fixture-fulfiller\",\"submittedAt\":\"2026-11-28T02:37:32.323Z\",\"source\":\"Public commit-pinned fixture report\",\"commitSha\":\"6c5c6ea1f2b1fe806c890f1cf6fb7e403d888c8d\",\"verificationStatus\":\"verified\"}]}",
+    "hash": "0x8222d7911fc44d2ab7022bbca1127f366ad081de92e3257cf2857e70b26173b0"
+  },
+  "transaction": {
+    "transactionId": "0x06ad55ec0c1b1e8b0be4f4e28f7afbaf826fbc57e2a1f8f9aeb8a792c595b530",
+    "status": "FINALIZED",
+    "inputHash": "0x9c20994de919e3bfb6586a09104e9700a6a6fcde0d1649f0f171b6b1d50fd281",
+    "expected": "reject",
+    "actual": "reject",
+    "matchesExpected": true,
+    "review": {
+      "outcome": "NOT_FULFILLED",
+      "reason": "The submitted-revision trace shows that retrying the same key and payload after a durable order write returns order ID 2 instead of the original ID 1 and leaves two stored orders, violating criterion 1.",
+      "findings": [
+        {
+          "criterion": 1,
+          "result": "unmet",
+          "finding": "At revision 5cd36c196934aff7fbf317a62ce4055205b95225, the after-order-write trial records one persisted order at restart following a 504 response. Retrying client-order-1 with the same payload digest creates and returns order ID 2, leaving two stored orders rather than returning the original order ID 1. The gateway report's one-order result concerns a before-dispatch timeout with no persisted order at restart.",
+          "limitation": "The observations are from a deterministic local SQLite fixture, not a production deployment.",
+          "evidence": [
+            {
+              "id": "bound-trace.json",
+              "reference": "https://raw.githubusercontent.com/luch91/arkhai-work-agreements/6c5c6ea1f2b1fe806c890f1cf6fb7e403d888c8d/compat/studio-next/evidence/timeout-dispute/bound-trace.json",
+              "mediaType": "application/json",
+              "contentHash": "0xe26d9067e07b0e9ddcef67db6c1852eb888c99f8dda81b363675ebe41ad52fb0",
+              "submittedBy": "fixture-payer",
+              "submittedAt": "2026-11-28T02:37:32.323Z",
+              "source": "Public commit-pinned fixture report",
+              "commitSha": "6c5c6ea1f2b1fe806c890f1cf6fb7e403d888c8d",
+              "verificationStatus": "verified"
+            },
+            {
+              "id": "gateway-report.json",
+              "reference": "https://raw.githubusercontent.com/luch91/arkhai-work-agreements/6c5c6ea1f2b1fe806c890f1cf6fb7e403d888c8d/compat/studio-next/evidence/timeout-dispute/gateway-report.json",
+              "mediaType": "application/json",
+              "contentHash": "0xa63e2e46a9b352d7a715a6960b7e9bdd43281a880769adcfe6f9d1003f5a3f4b",
+              "submittedBy": "fixture-fulfiller",
+              "submittedAt": "2026-11-28T02:37:32.323Z",
+              "source": "Public commit-pinned fixture report",
+              "commitSha": "6c5c6ea1f2b1fe806c890f1cf6fb7e403d888c8d",
+              "verificationStatus": "verified"
+            }
+          ]
+        },
+        {
+          "criterion": 2,
+          "result": "met",
+          "finding": "The distinct-key control uses client-order-2 after client-order-1 with an identical payload digest. The second request is forwarded, creates and returns order ID 2, and leaves two stored orders, supporting creation of a new order for a different key despite payload equality.",
+          "limitation": "The control demonstrates one distinct-key case in the local SQLite fixture.",
+          "evidence": [
+            {
+              "id": "bound-trace.json",
+              "reference": "https://raw.githubusercontent.com/luch91/arkhai-work-agreements/6c5c6ea1f2b1fe806c890f1cf6fb7e403d888c8d/compat/studio-next/evidence/timeout-dispute/bound-trace.json",
+              "mediaType": "application/json",
+              "contentHash": "0xe26d9067e07b0e9ddcef67db6c1852eb888c99f8dda81b363675ebe41ad52fb0",
+              "submittedBy": "fixture-payer",
+              "submittedAt": "2026-11-28T02:37:32.323Z",
+              "source": "Public commit-pinned fixture report",
+              "commitSha": "6c5c6ea1f2b1fe806c890f1cf6fb7e403d888c8d",
+              "verificationStatus": "verified"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "execution": {
+    "status": "FINALIZED",
+    "result": "FINISHED_WITH_RETURN",
+    "fees": {
+      "deposit": "400346250012941",
+      "userValue": "0",
+      "distribution": {
+        "leaderTimeunitsAllocation": "125",
+        "validatorTimeunitsAllocation": "250",
+        "appealRounds": "0",
+        "executionBudgetPerRound": "100086562500000",
+        "totalMessageFees": "0",
+        "rotations": [
+          "3"
+        ],
+        "maxPriceGenPerTimeUnit": "2",
+        "storageFeeMaxGasPrice": "300000000",
+        "receiptFeeMaxGasPrice": "300000000"
+      },
+      "locked": {
+        "genPerTimeUnit": "1",
+        "storageUnitPrice": "250000000",
+        "receiptGasPrice": "250000000"
+      },
+      "consumed": {
+        "executionConsumed": "85632500000000",
+        "storageFeeUsed": "16500000000",
+        "messageFeesConsumed": "0",
+        "messageFeesBudgetTotal": "0",
+        "leaderTimeunitsUsed": "9",
+        "validatorTimeunitsUsed": "34",
+        "perRound": [
+          {
+            "round": 0,
+            "consensusRound": "Accepted",
+            "leaderTimeunits": "9",
+            "validatorTimeunits": "34",
+            "maxValidatorTimeunits": "17"
+          }
+        ]
+      }
+    }
+  }
+}
