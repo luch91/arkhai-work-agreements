@@ -233,7 +233,7 @@ test('creation, proposal and acceptance controls expose labelled forms and exact
   await expect(page.getByRole('heading', { name: 'Accepted agreement details' })).toBeVisible();
 });
 
-test('keyboard focus, wallet error and protected-route recovery are visible', async ({ page }, testInfo) => {
+test('keyboard focus and wallet connector recovery are visible', async ({ page }) => {
   await page.goto('/');
   await page.keyboard.press('Tab');
   await expect(page.locator(':focus')).toHaveAttribute('id', 'network-control');
@@ -255,10 +255,12 @@ test('keyboard focus, wallet error and protected-route recovery are visible', as
   await expect(page.locator('#wallet-close')).toBeFocused();
   await page.getByRole('button', { name: 'Close wallet connector' }).click();
   await expect(page.locator('#connect')).toBeFocused();
+});
 
+test('agreement loading and failure announce status and preserve keyboard recovery', async ({ page }, testInfo) => {
   const listReady = Promise.withResolvers();
   await mockApplication(page, { listReady: listReady.promise, listFailure: true });
-  await page.reload({ waitUntil: 'commit' });
+  await page.goto('/', { waitUntil: 'commit' });
   const status = page.getByRole('status');
   try {
     await expect(status).toHaveText('Loading agreements…');
