@@ -92,7 +92,11 @@ await api(`${path}/poll`, {}, `agent-poll-${step}-${id}`);
 const intent = job.intent ?? journal?.intent;
 assert(intent, 'The original reservation quote is unavailable.');
 const receipt = await verifyPayment({ SEPOLIA_RPC_URL: verifierRpc }, agreement, intent, hash);
-assert(receipt, `Independent finality verification is pending for ${hash}. Rerun against the same journal.`);
+if (!receipt) {
+  console.log(JSON.stringify({ signer: actor, step, hash, status: 'pending_finality',
+    recovery: 'Resume against the same journal.' }));
+  process.exit(2);
+}
 current = await api(path);
 const result = { signer: actor, step, hash, receipt, persistedState: current.agreement.state,
   persistedReceipt: current.agreement.paymentReceipts?.[step] ?? null };
