@@ -1,0 +1,820 @@
+{
+  "checkedAt": "2026-11-28T10:57:03.392Z",
+  "method": "Headed Chromium keyboard and platform accessibility tree; fixture wallet, blocked API; no current Narrator listening claim.",
+  "observations": [
+    {
+      "width": 1440,
+      "height": 900,
+      "browser": "159.0.8154.6",
+      "focusStyle": {
+        "colour": "rgb(244, 193, 110)",
+        "width": "2.4px"
+      },
+      "modalName": "Connect a wallet",
+      "focusTrap": true,
+      "networkCancellationAnnouncedByLiveRegion": true,
+      "authenticationRequests": 0,
+      "escapeRestoresTrigger": true,
+      "accessibilityTree": [
+        {
+          "role": "RootWebArea",
+          "name": "Thesmia",
+          "properties": [
+            {
+              "name": "focusable",
+              "value": {
+                "type": "booleanOrUndefined",
+                "value": true
+              }
+            },
+            {
+              "name": "focused",
+              "value": {
+                "type": "booleanOrUndefined",
+                "value": true
+              }
+            },
+            {
+              "name": "url",
+              "value": {
+                "type": "string",
+                "value": "https://thesmia.pages.dev/"
+              }
+            }
+          ]
+        },
+        {
+          "role": "dialog",
+          "name": "Connect a wallet",
+          "properties": [
+            {
+              "name": "focusable",
+              "value": {
+                "type": "booleanOrUndefined",
+                "value": true
+              }
+            },
+            {
+              "name": "modal",
+              "value": {
+                "type": "boolean",
+                "value": true
+              }
+            },
+            {
+              "name": "labelledby",
+              "value": {
+                "type": "nodeList",
+                "relatedNodes": [
+                  {
+                    "backendDOMNodeId": 17,
+                    "idref": "wallet-title",
+                    "text": "Connect a wallet"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "role": "StaticText",
+          "name": "THESMIA",
+          "properties": []
+        },
+        {
+          "role": "heading",
+          "name": "Connect a wallet",
+          "properties": [
+            {
+              "name": "level",
+              "value": {
+                "type": "integer",
+                "value": 2
+              }
+            }
+          ]
+        },
+        {
+          "role": "button",
+          "name": "Close wallet connector",
+          "properties": [
+            {
+              "name": "invalid",
+              "value": {
+                "type": "token",
+                "value": "false"
+              }
+            },
+            {
+              "name": "focusable",
+              "value": {
+                "type": "booleanOrUndefined",
+                "value": true
+              }
+            },
+            {
+              "name": "focused",
+              "value": {
+                "type": "booleanOrUndefined",
+                "value": true
+              }
+            }
+          ]
+        },
+        {
+          "role": "paragraph",
+          "name": "",
+          "properties": []
+        },
+        {
+          "role": "generic",
+          "name": "",
+          "properties": []
+        },
+        {
+          "role": "paragraph",
+          "name": "",
+          "properties": [
+            {
+              "name": "live",
+              "value": {
+                "type": "token",
+                "value": "polite"
+              }
+            },
+            {
+              "name": "atomic",
+              "value": {
+                "type": "boolean",
+                "value": false
+              }
+            },
+            {
+              "name": "relevant",
+              "value": {
+                "type": "tokenList",
+                "value": "additions text"
+              }
+            }
+          ]
+        },
+        {
+          "role": "paragraph",
+          "name": "",
+          "properties": []
+        },
+        {
+          "role": "InlineTextBox",
+          "name": "THESMIA",
+          "properties": []
+        },
+        {
+          "role": "StaticText",
+          "name": "Connect a wallet",
+          "properties": []
+        },
+        {
+          "role": "StaticText",
+          "name": "✕",
+          "properties": []
+        },
+        {
+          "role": "StaticText",
+          "name": "Choose your installed wallet. You will be asked to use Ethereum Sepolia and sign a message to connect.",
+          "properties": []
+        },
+        {
+          "role": "button",
+          "name": "M MetaMask Detected",
+          "properties": [
+            {
+              "name": "invalid",
+              "value": {
+                "type": "token",
+                "value": "false"
+              }
+            },
+            {
+              "name": "focusable",
+              "value": {
+                "type": "booleanOrUndefined",
+                "value": true
+              }
+            }
+          ]
+        },
+        {
+          "role": "StaticText",
+          "name": "Connecting does not move funds. Each payment requires a separate confirmation.",
+          "properties": []
+        },
+        {
+          "role": "InlineTextBox",
+          "name": "Connect a wallet",
+          "properties": []
+        },
+        {
+          "role": "InlineTextBox",
+          "name": "✕",
+          "properties": []
+        },
+        {
+          "role": "InlineTextBox",
+          "name": "Choose your installed wallet. You will be asked to use Ethereum ",
+          "properties": []
+        },
+        {
+          "role": "InlineTextBox",
+          "name": "Sepolia and sign a message to connect.",
+          "properties": []
+        },
+        {
+          "role": "StaticText",
+          "name": "M",
+          "properties": []
+        },
+        {
+          "role": "strong",
+          "name": "",
+          "properties": []
+        },
+        {
+          "role": "StaticText",
+          "name": "Detected",
+          "properties": []
+        },
+        {
+          "role": "InlineTextBox",
+          "name": "Connecting does not move funds. Each payment requires a ",
+          "properties": []
+        },
+        {
+          "role": "InlineTextBox",
+          "name": "separate confirmation.",
+          "properties": []
+        },
+        {
+          "role": "InlineTextBox",
+          "name": "M",
+          "properties": []
+        },
+        {
+          "role": "StaticText",
+          "name": "MetaMask",
+          "properties": []
+        },
+        {
+          "role": "InlineTextBox",
+          "name": "Detected",
+          "properties": []
+        },
+        {
+          "role": "InlineTextBox",
+          "name": "MetaMask",
+          "properties": []
+        }
+      ]
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "browser": "159.0.8154.6",
+      "focusStyle": {
+        "colour": "rgb(244, 193, 110)",
+        "width": "2.4px"
+      },
+      "modalName": "Connect a wallet",
+      "focusTrap": true,
+      "networkCancellationAnnouncedByLiveRegion": true,
+      "authenticationRequests": 0,
+      "escapeRestoresTrigger": true,
+      "accessibilityTree": [
+        {
+          "role": "RootWebArea",
+          "name": "Thesmia",
+          "properties": [
+            {
+              "name": "focusable",
+              "value": {
+                "type": "booleanOrUndefined",
+                "value": true
+              }
+            },
+            {
+              "name": "focused",
+              "value": {
+                "type": "booleanOrUndefined",
+                "value": true
+              }
+            },
+            {
+              "name": "url",
+              "value": {
+                "type": "string",
+                "value": "https://thesmia.pages.dev/"
+              }
+            }
+          ]
+        },
+        {
+          "role": "dialog",
+          "name": "Connect a wallet",
+          "properties": [
+            {
+              "name": "focusable",
+              "value": {
+                "type": "booleanOrUndefined",
+                "value": true
+              }
+            },
+            {
+              "name": "modal",
+              "value": {
+                "type": "boolean",
+                "value": true
+              }
+            },
+            {
+              "name": "labelledby",
+              "value": {
+                "type": "nodeList",
+                "relatedNodes": [
+                  {
+                    "backendDOMNodeId": 22,
+                    "idref": "wallet-title",
+                    "text": "Connect a wallet"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "role": "StaticText",
+          "name": "THESMIA",
+          "properties": []
+        },
+        {
+          "role": "heading",
+          "name": "Connect a wallet",
+          "properties": [
+            {
+              "name": "level",
+              "value": {
+                "type": "integer",
+                "value": 2
+              }
+            }
+          ]
+        },
+        {
+          "role": "button",
+          "name": "Close wallet connector",
+          "properties": [
+            {
+              "name": "invalid",
+              "value": {
+                "type": "token",
+                "value": "false"
+              }
+            },
+            {
+              "name": "focusable",
+              "value": {
+                "type": "booleanOrUndefined",
+                "value": true
+              }
+            },
+            {
+              "name": "focused",
+              "value": {
+                "type": "booleanOrUndefined",
+                "value": true
+              }
+            }
+          ]
+        },
+        {
+          "role": "paragraph",
+          "name": "",
+          "properties": []
+        },
+        {
+          "role": "generic",
+          "name": "",
+          "properties": []
+        },
+        {
+          "role": "paragraph",
+          "name": "",
+          "properties": [
+            {
+              "name": "live",
+              "value": {
+                "type": "token",
+                "value": "polite"
+              }
+            },
+            {
+              "name": "atomic",
+              "value": {
+                "type": "boolean",
+                "value": false
+              }
+            },
+            {
+              "name": "relevant",
+              "value": {
+                "type": "tokenList",
+                "value": "additions text"
+              }
+            }
+          ]
+        },
+        {
+          "role": "paragraph",
+          "name": "",
+          "properties": []
+        },
+        {
+          "role": "InlineTextBox",
+          "name": "THESMIA",
+          "properties": []
+        },
+        {
+          "role": "StaticText",
+          "name": "Connect a wallet",
+          "properties": []
+        },
+        {
+          "role": "StaticText",
+          "name": "✕",
+          "properties": []
+        },
+        {
+          "role": "StaticText",
+          "name": "Choose your installed wallet. You will be asked to use Ethereum Sepolia and sign a message to connect.",
+          "properties": []
+        },
+        {
+          "role": "button",
+          "name": "M MetaMask Detected",
+          "properties": [
+            {
+              "name": "invalid",
+              "value": {
+                "type": "token",
+                "value": "false"
+              }
+            },
+            {
+              "name": "focusable",
+              "value": {
+                "type": "booleanOrUndefined",
+                "value": true
+              }
+            }
+          ]
+        },
+        {
+          "role": "StaticText",
+          "name": "Connecting does not move funds. Each payment requires a separate confirmation.",
+          "properties": []
+        },
+        {
+          "role": "InlineTextBox",
+          "name": "Connect a wallet",
+          "properties": []
+        },
+        {
+          "role": "InlineTextBox",
+          "name": "✕",
+          "properties": []
+        },
+        {
+          "role": "InlineTextBox",
+          "name": "Choose your installed wallet. You will be asked to use Ethereum ",
+          "properties": []
+        },
+        {
+          "role": "InlineTextBox",
+          "name": "Sepolia and sign a message to connect.",
+          "properties": []
+        },
+        {
+          "role": "StaticText",
+          "name": "M",
+          "properties": []
+        },
+        {
+          "role": "strong",
+          "name": "",
+          "properties": []
+        },
+        {
+          "role": "StaticText",
+          "name": "Detected",
+          "properties": []
+        },
+        {
+          "role": "InlineTextBox",
+          "name": "Connecting does not move funds. Each payment requires a ",
+          "properties": []
+        },
+        {
+          "role": "InlineTextBox",
+          "name": "separate confirmation.",
+          "properties": []
+        },
+        {
+          "role": "InlineTextBox",
+          "name": "M",
+          "properties": []
+        },
+        {
+          "role": "StaticText",
+          "name": "MetaMask",
+          "properties": []
+        },
+        {
+          "role": "InlineTextBox",
+          "name": "Detected",
+          "properties": []
+        },
+        {
+          "role": "InlineTextBox",
+          "name": "MetaMask",
+          "properties": []
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "browser": "159.0.8154.6",
+      "focusStyle": {
+        "colour": "rgb(244, 193, 110)",
+        "width": "2.4px"
+      },
+      "modalName": "Connect a wallet",
+      "focusTrap": true,
+      "networkCancellationAnnouncedByLiveRegion": true,
+      "authenticationRequests": 0,
+      "escapeRestoresTrigger": true,
+      "accessibilityTree": [
+        {
+          "role": "RootWebArea",
+          "name": "Thesmia",
+          "properties": [
+            {
+              "name": "focusable",
+              "value": {
+                "type": "booleanOrUndefined",
+                "value": true
+              }
+            },
+            {
+              "name": "focused",
+              "value": {
+                "type": "booleanOrUndefined",
+                "value": true
+              }
+            },
+            {
+              "name": "url",
+              "value": {
+                "type": "string",
+                "value": "https://thesmia.pages.dev/"
+              }
+            }
+          ]
+        },
+        {
+          "role": "dialog",
+          "name": "Connect a wallet",
+          "properties": [
+            {
+              "name": "focusable",
+              "value": {
+                "type": "booleanOrUndefined",
+                "value": true
+              }
+            },
+            {
+              "name": "modal",
+              "value": {
+                "type": "boolean",
+                "value": true
+              }
+            },
+            {
+              "name": "labelledby",
+              "value": {
+                "type": "nodeList",
+                "relatedNodes": [
+                  {
+                    "backendDOMNodeId": 20,
+                    "idref": "wallet-title",
+                    "text": "Connect a wallet"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "role": "StaticText",
+          "name": "THESMIA",
+          "properties": []
+        },
+        {
+          "role": "heading",
+          "name": "Connect a wallet",
+          "properties": [
+            {
+              "name": "level",
+              "value": {
+                "type": "integer",
+                "value": 2
+              }
+            }
+          ]
+        },
+        {
+          "role": "button",
+          "name": "Close wallet connector",
+          "properties": [
+            {
+              "name": "invalid",
+              "value": {
+                "type": "token",
+                "value": "false"
+              }
+            },
+            {
+              "name": "focusable",
+              "value": {
+                "type": "booleanOrUndefined",
+                "value": true
+              }
+            },
+            {
+              "name": "focused",
+              "value": {
+                "type": "booleanOrUndefined",
+                "value": true
+              }
+            }
+          ]
+        },
+        {
+          "role": "paragraph",
+          "name": "",
+          "properties": []
+        },
+        {
+          "role": "generic",
+          "name": "",
+          "properties": []
+        },
+        {
+          "role": "paragraph",
+          "name": "",
+          "properties": [
+            {
+              "name": "live",
+              "value": {
+                "type": "token",
+                "value": "polite"
+              }
+            },
+            {
+              "name": "atomic",
+              "value": {
+                "type": "boolean",
+                "value": false
+              }
+            },
+            {
+              "name": "relevant",
+              "value": {
+                "type": "tokenList",
+                "value": "additions text"
+              }
+            }
+          ]
+        },
+        {
+          "role": "paragraph",
+          "name": "",
+          "properties": []
+        },
+        {
+          "role": "InlineTextBox",
+          "name": "THESMIA",
+          "properties": []
+        },
+        {
+          "role": "StaticText",
+          "name": "Connect a wallet",
+          "properties": []
+        },
+        {
+          "role": "StaticText",
+          "name": "✕",
+          "properties": []
+        },
+        {
+          "role": "StaticText",
+          "name": "Choose your installed wallet. You will be asked to use Ethereum Sepolia and sign a message to connect.",
+          "properties": []
+        },
+        {
+          "role": "button",
+          "name": "M MetaMask",
+          "properties": [
+            {
+              "name": "invalid",
+              "value": {
+                "type": "token",
+                "value": "false"
+              }
+            },
+            {
+              "name": "focusable",
+              "value": {
+                "type": "booleanOrUndefined",
+                "value": true
+              }
+            }
+          ]
+        },
+        {
+          "role": "StaticText",
+          "name": "Connecting does not move funds. Each payment requires a separate confirmation.",
+          "properties": []
+        },
+        {
+          "role": "InlineTextBox",
+          "name": "Connect a wallet",
+          "properties": []
+        },
+        {
+          "role": "InlineTextBox",
+          "name": "✕",
+          "properties": []
+        },
+        {
+          "role": "InlineTextBox",
+          "name": "Choose your installed wallet. You will be asked to ",
+          "properties": []
+        },
+        {
+          "role": "InlineTextBox",
+          "name": "use Ethereum Sepolia and sign a message to ",
+          "properties": []
+        },
+        {
+          "role": "InlineTextBox",
+          "name": "connect.",
+          "properties": []
+        },
+        {
+          "role": "StaticText",
+          "name": "M",
+          "properties": []
+        },
+        {
+          "role": "strong",
+          "name": "",
+          "properties": []
+        },
+        {
+          "role": "InlineTextBox",
+          "name": "Connecting does not move funds. Each payment ",
+          "properties": []
+        },
+        {
+          "role": "InlineTextBox",
+          "name": "requires a separate confirmation.",
+          "properties": []
+        },
+        {
+          "role": "InlineTextBox",
+          "name": "M",
+          "properties": []
+        },
+        {
+          "role": "StaticText",
+          "name": "MetaMask",
+          "properties": []
+        },
+        {
+          "role": "InlineTextBox",
+          "name": "MetaMask",
+          "properties": []
+        }
+      ]
+    }
+  ]
+}
