@@ -8,6 +8,7 @@ const assets = new Map([
   ['/style.css', ['style.css', 'text/css']],
   ['/workspace.mjs', ['workspace.mjs', 'text/javascript']],
   ['/wallet.mjs', ['wallet.mjs', 'text/javascript']],
+  ['/evidence/idempotency-check.json', ['evidence/idempotency-check.json', 'application/json']],
 ]);
 
 export function previewServer(proxy = onRequest) {

@@ -12,7 +12,9 @@ Validation completed: 54 root tests, six isolated Studio-dev compatibility tests
 
 ## Product work in progress
 
-The dashboard now derives all eight required agreement categories from persisted records, provides category filtering and recent persisted event history, and shows evidence media type, submitter, timestamp, provenance and pinned commit. The dispute panel now exposes frozen/opening commitments, assessment job progress, Penumbra record IDs and results, network/contract/transaction references, Counsel input hash and prior decisions. Browser and accessibility validation of these additions is in progress.
+The dashboard now derives all eight required agreement categories from persisted records, provides category filtering and recent persisted event history, and shows evidence media type, submitter, timestamp, provenance and pinned commit. The dispute panel now exposes frozen/opening commitments, assessment job progress, Penumbra record IDs and results, network/contract/transaction references, Counsel input hash and prior decisions. The final Chromium run passed all 42 cases across desktop, tablet and mobile, including axe checks. Results: `artifacts/closure-dashboard-final/results.json`. Cross-engine and hosted release checks are still required.
+
+The source and collector are pinned at `8c23adfb941da82c6d73c3311944338b60bbbfee`. The collector generated `app/public/evidence/idempotency-check.json`: five passing regression tests, 16 same-key requests in the successful concurrent case, and two persisted orders from the deliberately deficient two-worker case. The source files and harness digests, environment, timestamps, raw positive TAP log, negative observations and reproducible commands are retained. [Draft PR 1](https://github.com/luch91/arkhai-work-agreements/pull/1) supplies a genuine review record for the new implementation; it does not retroactively supply the missing historical PR. Exact-commit CI and published read-only evidence are pending.
 
 ## Remaining release gates
 
