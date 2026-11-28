@@ -17,7 +17,7 @@ const migrations = ['0001_workflow.sql', '0002_authentication_audit.sql']
   .map(name => readFileSync(new URL(`../app/migrations/${name}`, import.meta.url), 'utf8'));
 
 test('the funding intent matches the pinned Alkahest escrow ABI and amount', () => {
-  const artifact = new URL('../node_modules/alkahest-ts/src/contracts/obligations/escrow/non-tierable/ERC20EscrowObligation.json', import.meta.url);
+  const artifact = new URL('../src/abi/alkahest-escrow.json', import.meta.url);
   const { abi } = JSON.parse(readFileSync(artifact, 'utf8'));
   const payer = signer().address.toLowerCase();
   const expiry = '2099-07-01T00:00:00.000Z';

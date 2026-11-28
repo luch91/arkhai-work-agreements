@@ -1,5 +1,7 @@
 # Thesmia outstanding requirements verification
 
+Current finalisation work supersedes the historical dependency disposition below: all three lockfiles now audit clean after removal of the SDK dependency and unused CLI tooling. See [handover finalisation](finalization-progress.md) for the exact changes, completed validation and remaining release gates. Historical release and risk records below are retained as evidence of their original state.
+
 Reviewed on 27 November 2026 against `Agent_Work_Agreements_Fair_Payment_Settlement_Handover_v2.docx`. The original in Downloads has SHA-256 `84d5fdaec11fbbbca93e8b9a718b8855f198c04cc26f61538dae7df8705e30a4`, matching the matrix baseline. The checkout started at `c6c1281` with unpublished browser tests, recovery tests and an SDK removal proposal. Remediation and verification code is in local commit `19889a9`. See the [traceability matrix](requirements-traceability.md) for the all-requirements record.
 
 ## Pre-release evidence

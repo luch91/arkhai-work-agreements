@@ -1,0 +1,289 @@
+{
+  "schemaVersion": 1,
+  "retrievedAt": "2026-11-28T09:57:11.455Z",
+  "sourceCommit": "8c23adfb941da82c6d73c3311944338b60bbbfee",
+  "reviewCommit": "46d4294e621fe2d0f3bb19095847bfb3c21bcd2a",
+  "pullRequest": {
+    "url": "https://github.com/luch91/arkhai-work-agreements/pull/1",
+    "number": 1,
+    "state": "open",
+    "draft": true,
+    "baseCommit": "658ec1b18f2b64c9993617b4d8177843157e256c",
+    "observedHeadCommit": "46d4294e621fe2d0f3bb19095847bfb3c21bcd2a",
+    "note": "Public review record for the new implementation. This snapshot does not fabricate or replace an absent historical PR."
+  },
+  "changedFiles": [
+    {
+      "path": ".github/workflows/check.yml",
+      "status": "modified",
+      "changes": 2
+    },
+    {
+      "path": ".github/workflows/studio-next.yml",
+      "status": "modified",
+      "changes": 2
+    },
+    {
+      "path": "DESIGN.md",
+      "status": "modified",
+      "changes": 8
+    },
+    {
+      "path": "README.md",
+      "status": "modified",
+      "changes": 4
+    },
+    {
+      "path": "app/assessment.mjs",
+      "status": "modified",
+      "changes": 7
+    },
+    {
+      "path": "app/public/evidence/idempotency-check.json",
+      "status": "added",
+      "changes": 113
+    },
+    {
+      "path": "app/public/index.html",
+      "status": "modified",
+      "changes": 34
+    },
+    {
+      "path": "app/public/style.css",
+      "status": "modified",
+      "changes": 297
+    },
+    {
+      "path": "app/public/wallet.mjs",
+      "status": "added",
+      "changes": 49
+    },
+    {
+      "path": "app/public/workspace.mjs",
+      "status": "modified",
+      "changes": 415
+    },
+    {
+      "path": "compat/studio-next/frontend/package-lock.json",
+      "status": "modified",
+      "changes": 285
+    },
+    {
+      "path": "compat/studio-next/frontend/package.json",
+      "status": "modified",
+      "changes": 9
+    },
+    {
+      "path": "compat/studio-next/package-lock.json",
+      "status": "modified",
+      "changes": 3916
+    },
+    {
+      "path": "compat/studio-next/package.json",
+      "status": "modified",
+      "changes": 7
+    },
+    {
+      "path": "docs/finalization-progress.md",
+      "status": "added",
+      "changes": 28
+    },
+    {
+      "path": "docs/operations.md",
+      "status": "modified",
+      "changes": 4
+    },
+    {
+      "path": "docs/requirements-closure.md",
+      "status": "modified",
+      "changes": 2
+    },
+    {
+      "path": "docs/requirements-traceability.md",
+      "status": "modified",
+      "changes": 2
+    },
+    {
+      "path": "docs/studio-next-compatibility.md",
+      "status": "modified",
+      "changes": 2
+    },
+    {
+      "path": "package-lock.json",
+      "status": "modified",
+      "changes": 262
+    },
+    {
+      "path": "package.json",
+      "status": "modified",
+      "changes": 4
+    },
+    {
+      "path": "scripts/audit-dependencies.mjs",
+      "status": "added",
+      "changes": 22
+    },
+    {
+      "path": "scripts/check-live-design.mjs",
+      "status": "added",
+      "changes": 59
+    },
+    {
+      "path": "scripts/check-live-design.ps1",
+      "status": "added",
+      "changes": 15
+    },
+    {
+      "path": "scripts/collect-handover-evidence.mjs",
+      "status": "added",
+      "changes": 49
+    },
+    {
+      "path": "scripts/phase-two-direct-acceptance.mjs",
+      "status": "modified",
+      "changes": 11
+    },
+    {
+      "path": "scripts/phase-two-direct-acceptance.ps1",
+      "status": "modified",
+      "changes": 4
+    },
+    {
+      "path": "scripts/preview.mjs",
+      "status": "added",
+      "changes": 66
+    },
+    {
+      "path": "scripts/sepolia-settlement.mjs",
+      "status": "modified",
+      "changes": 30
+    },
+    {
+      "path": "src/abi/README.md",
+      "status": "added",
+      "changes": 7
+    },
+    {
+      "path": "src/abi/alkahest-eas.json",
+      "status": "added",
+      "changes": 879
+    },
+    {
+      "path": "src/abi/alkahest-escrow.json",
+      "status": "added",
+      "changes": 930
+    },
+    {
+      "path": "src/abi/alkahest-fulfilment.json",
+      "status": "added",
+      "changes": 560
+    },
+    {
+      "path": "src/abi/alkahest-oracle.json",
+      "status": "added",
+      "changes": 240
+    },
+    {
+      "path": "src/alkahest-operator.mjs",
+      "status": "added",
+      "changes": 53
+    },
+    {
+      "path": "test/alkahest-operator.test.mjs",
+      "status": "added",
+      "changes": 81
+    },
+    {
+      "path": "test/app-workflow.test.mjs",
+      "status": "modified",
+      "changes": 2
+    },
+    {
+      "path": "test/assessment-funding.test.mjs",
+      "status": "added",
+      "changes": 15
+    },
+    {
+      "path": "test/browser/deployed.spec.mjs",
+      "status": "modified",
+      "changes": 185
+    },
+    {
+      "path": "test/browser/static-server.mjs",
+      "status": "modified",
+      "changes": 1
+    },
+    {
+      "path": "test/preview-server.test.mjs",
+      "status": "added",
+      "changes": 40
+    },
+    {
+      "path": "test/sepolia-wallet.test.mjs",
+      "status": "modified",
+      "changes": 12
+    }
+  ],
+  "ci": {
+    "id": 46132472241,
+    "url": "https://github.com/luch91/arkhai-work-agreements/actions/runs/46132472241",
+    "commit": "46d4294e621fe2d0f3bb19095847bfb3c21bcd2a",
+    "workflow": ".github/workflows/check.yml",
+    "status": "completed",
+    "conclusion": "success",
+    "startedAt": "2026-11-28T09:52:09Z",
+    "updatedAt": "2026-11-28T09:52:40Z",
+    "logsUrl": "https://api.github.com/repos/luch91/arkhai-work-agreements/actions/runs/46132472241/logs",
+    "retainedLog": {
+      "path": "app/public/evidence/ci-check.txt",
+      "sha256": "0x1dd8aaf2aa10b42a5e4e6309c786d9dbe871796e14ee666d99466b849213116e",
+      "normalization": "GitHub CLI rendered log with LF line endings and trailing whitespace removed."
+    }
+  },
+  "sourceEquivalence": [
+    {
+      "path": "fixtures/order-service/orders.mjs",
+      "sha256": "0xf2337d1d4a16d86a1c55e575c37e82a0a85913ee80d198750945aa151e1aef33"
+    },
+    {
+      "path": "fixtures/order-service/deficient-orders.mjs",
+      "sha256": "0x006963f27dd0b47ff4584d42466e3921ab61b02db024d3384d827d8bad15eac7"
+    },
+    {
+      "path": "fixtures/order-service/api.mjs",
+      "sha256": "0x2c0ebdcc00717dcb7d268576589f1b41c3306dab71e5efaf5f4a20c043eecf9b"
+    },
+    {
+      "path": "fixtures/order-service/retry-worker.mjs",
+      "sha256": "0x3ad59b42f34f71a1b7eb85035bc4f2d71ee25e65d22af97f3117f1a2cbc2eb9d"
+    },
+    {
+      "path": "fixtures/order-service/deficient-worker.mjs",
+      "sha256": "0x5f8e16d60e153d9a06ac2c7b4176758c0c37893139d95eec146042430a53683b"
+    },
+    {
+      "path": "test/order-service.test.mjs",
+      "sha256": "0xf52f100e4e4ca260a1bb68caa7a6e234fcc21033b8d7d71fbaba65a33689e998"
+    },
+    {
+      "path": "scripts/record-deficient-evidence.mjs",
+      "sha256": "0xca3fd22723cd01dc4d4e3bb04901f6adc67c12deba023823aada295c08e43f1a"
+    }
+  ],
+  "reproducibleEnvironment": {
+    "runtime": "Node.js 24",
+    "commands": [
+      "npm ci",
+      "node --test test/order-service.test.mjs",
+      "node scripts/record-deficient-evidence.mjs"
+    ],
+    "reportPath": "app/public/evidence/idempotency-check.json",
+    "readOnlyStagingPath": "/evidence/idempotency-check.json",
+    "note": "The staging endpoint serves versioned synthetic observations. It does not claim to execute an order API on each GET."
+  },
+  "limitations": [
+    "CI and PR metadata were retrieved from GitHub. The snapshot is bound by its eventual immutable commit and content digest.",
+    "The fixture sources are byte-identical at sourceCommit and reviewCommit. Other product files differ between those commits.",
+    "CI logs remain available at the provider URL; reproduction output is retained in the adjacent report."
+  ]
+}

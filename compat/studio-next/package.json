@@ -2,7 +2,9 @@
   "name": "internet-court-studio-next",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "probe": "node probe.mjs",
     "verify:evidence": "node verify-evidence.mjs",
@@ -11,8 +13,5 @@
   },
   "dependencies": {
     "genlayer-js": "2.0.0-rc.3"
-  },
-  "devDependencies": {
-    "genlayer": "0.40.0-rc.6"
   }
 }

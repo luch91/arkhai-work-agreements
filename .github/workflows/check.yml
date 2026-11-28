@@ -32,6 +32,8 @@ jobs:
         run: npm --prefix compat/studio-next ci --ignore-scripts
       - name: Check writing and run tests
         run: npm run check
+      - name: Audit all locked dependency trees including tooling
+        run: npm run check:security
       - name: Reproduce the historical order fixture at its accepted commit
         shell: bash
         env:

@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "archivedAt": "2026-11-28T13:00:29.125Z",
+  "agreementId": "3bf23ef6-f60a-4e18-b664-53e664f18e69",
+  "frozenHash": "0xb84f77fa8d69a15efbf30c78e355d2eea4d74d54e10e51d53fd13328c42bc796",
+  "openingHash": "0x95579f6bf3505d43225450390af28c8e54a05e5ea9562b1c0fe4dc5ac8fe2113",
+  "note": "Availability copies only. Original submissions and canonical references remain unchanged. A matching digest does not establish truth or sufficiency.",
+  "items": [
+    {
+      "id": "26a0036e-1821-4a80-8f4b-a9d6ece52c6c",
+      "originalReference": "https://raw.githubusercontent.com/luch91/arkhai-work-agreements/df556bb62360beb9068b9e6aad14b2ab211e1ee7/app/public/evidence/idempotency-check.json",
+      "contentHash": "0x0374c384a0fef037152cbc9bc14f37693f6b6c2b642be0a3473ec4b1dd15d769",
+      "archivePath": "evidence/archive/0374c384a0fef037152cbc9bc14f37693f6b6c2b642be0a3473ec4b1dd15d769.txt",
+      "bytes": 6130,
+      "commit": "df556bb62360beb9068b9e6aad14b2ab211e1ee7",
+      "path": "app/public/evidence/idempotency-check.json",
+      "provenance": "Exact bytes recovered from the existing pinned Git object; digest matched the immutable dispute."
+    },
+    {
+      "id": "e0e36378-2009-4f1e-89a4-0a87273a68b2",
+      "originalReference": "https://raw.githubusercontent.com/luch91/arkhai-work-agreements/df556bb62360beb9068b9e6aad14b2ab211e1ee7/app/public/evidence/review-and-ci.json",
+      "contentHash": "0x8d03ab22f643e841fe34172c3a40a437429e256fbf46bfb4096a7158eb9e1095",
+      "archivePath": "evidence/archive/8d03ab22f643e841fe34172c3a40a437429e256fbf46bfb4096a7158eb9e1095.txt",
+      "bytes": 7744,
+      "commit": "df556bb62360beb9068b9e6aad14b2ab211e1ee7",
+      "path": "app/public/evidence/review-and-ci.json",
+      "provenance": "Exact bytes recovered from the existing pinned Git object; digest matched the immutable dispute."
+    },
+    {
+      "id": "e7d23a49-f621-43a9-b1e8-b57308c04077",
+      "originalReference": "https://raw.githubusercontent.com/luch91/arkhai-work-agreements/8c23adfb941da82c6d73c3311944338b60bbbfee/fixtures/order-service/deficient-orders.mjs",
+      "contentHash": "0x006963f27dd0b47ff4584d42466e3921ab61b02db024d3384d827d8bad15eac7",
+      "archivePath": "evidence/archive/006963f27dd0b47ff4584d42466e3921ab61b02db024d3384d827d8bad15eac7.txt",
+      "bytes": 1275,
+      "commit": "8c23adfb941da82c6d73c3311944338b60bbbfee",
+      "path": "fixtures/order-service/deficient-orders.mjs",
+      "provenance": "Exact bytes recovered from the existing pinned Git object; digest matched the immutable dispute."
+    }
+  ]
+}

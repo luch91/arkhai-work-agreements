@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { contractAddresses, makeClient } from 'alkahest-ts';
+import { operatorAddresses, createAlkahestOperator } from '../src/alkahest-operator.mjs';
 import { createPublicClient, createWalletClient, encodeAbiParameters, encodePacked, http, isAddress, isAddressEqual, keccak256, parseAbi, parseEventLogs, publicActions, verifyMessage } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { sepolia } from 'viem/chains';
@@ -11,7 +11,7 @@ import { capSettlementWrite } from '../src/sepolia-wallet.mjs';
 
 const TOKEN = '0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238';
 const AMOUNT = 1_000_000n;
-const addresses = contractAddresses['Ethereum Sepolia'];
+const addresses = operatorAddresses;
 const supervisor = '0x802dfB88ccfFc4959c91047109C2a4723f29F066';
 const submitter = '0x875C380d2CFE7b6BaFDF34F57394E4FEF332e205';
 const { erc20EscrowObligation: escrowAddress, trustedOracleArbiter: arbiter, stringObligation, eas } = addresses;
@@ -122,19 +122,17 @@ async function main() {
   const wallet = createWalletClient({ account, chain: sepolia, transport: transport() }).extend(publicActions);
   let saveSubmission;
   let submitted;
-  const client = makeClient(capSettlementWrite(wallet, reader, maxFee, async hash => {
+  const client = createAlkahestOperator(capSettlementWrite(wallet, reader, maxFee, async hash => {
     console.log(json({ action: step, transactionId: hash }));
     submitted = await saveSubmission(hash);
-  }), addresses);
-  const sdkOracle = client.arbiters.general.trustedOracle;
-  const escrow = client.erc20.escrow.nonTierable;
+  }), reader);
   const innerDemand = encodeAbiParameters([{ type: 'string' }], [json({ id, version, termsHash, payer, fulfiller, expires })]);
-  const demand = sdkOracle.encodeDemand({ oracle, data: innerDemand });
+  const demand = client.encodeDemand({ oracle, data: innerDemand });
   if (['fulfil', 'request', 'arbitrate', 'collect'].includes(step)) {
     const { receipt } = await finalized(transactions.fund);
     verifyEvent(receipt, eas, attestedAbi, 'Attested', { uid: escrowUid, recipient: payer, attester: escrowAddress });
     verifyEvent(receipt, TOKEN, erc20, 'Transfer', { from: payer, to: escrowAddress, value: AMOUNT });
-    const funded = await escrow.getObligation(escrowUid);
+    const funded = await client.getEscrow(escrowUid);
     if (funded.uid !== escrowUid || !isAddressEqual(funded.recipient, payer) || !isAddressEqual(funded.attester, escrowAddress)
         || !isAddressEqual(funded.data.arbiter, arbiter) || !isAddressEqual(funded.data.token, TOKEN)
         || funded.data.amount !== AMOUNT || funded.data.demand !== demand || funded.expirationTime !== expires
@@ -143,7 +141,7 @@ async function main() {
   if (['request', 'arbitrate', 'collect'].includes(step)) {
     const { receipt } = await finalized(transactions.fulfil);
     verifyEvent(receipt, eas, attestedAbi, 'Attested', { uid: fulfilmentUid, recipient: fulfiller, attester: stringObligation });
-    const attestation = await client.stringObligation.getObligation(fulfilmentUid);
+    const attestation = await client.getFulfilment(fulfilmentUid);
     if (attestation.refUID !== escrowUid || !isAddressEqual(attestation.recipient, fulfiller)
         || !isAddressEqual(attestation.attester, stringObligation) || attestation.data.item !== fulfilment) {
       throw new Error('Fulfilment attestation does not bind the funded agreement and fulfiller.');
@@ -170,29 +168,29 @@ async function main() {
     });
   }
   const operations = {
-    'approve-token': () => client.erc20.util.approve({ address: TOKEN, value: AMOUNT }, 'escrow'),
+    'approve-token': () => client.approve({ address: TOKEN, value: AMOUNT }),
     fund: async () => {
       await finalized(transactions['approve-token']);
-      const { hash, attested } = await escrow.create({ address: TOKEN, value: AMOUNT }, { arbiter, demand }, expires);
+      const { hash, attested } = await client.fund({ address: TOKEN, value: AMOUNT }, { arbiter, demand }, expires);
       console.log(json({ escrowUid: attested.uid, transactionHash: hash }));
       return hash;
     },
     fulfil: async () => {
       if (typeof fulfilment !== 'string' || !fulfilment.trim()) throw new Error('Fulfilment text is required.');
-      const { hash, attested } = await client.stringObligation.doObligation(fulfilment, undefined, escrowUid);
+      const { hash, attested } = await client.fulfil(fulfilment, escrowUid);
       console.log(json({ fulfilmentUid: attested.uid, transactionHash: hash }));
       return hash;
     },
-    request: () => sdkOracle.requestArbitration(fulfilmentUid, oracle, demand),
-    arbitrate: () => sdkOracle.arbitrate(fulfilmentUid, innerDemand, true),
-    collect: () => escrow.collect(escrowUid, fulfilmentUid),
+    request: () => client.requestArbitration(fulfilmentUid, oracle, demand),
+    arbitrate: () => client.arbitrate(fulfilmentUid, innerDemand, true),
+    collect: () => client.collect(escrowUid, fulfilmentUid),
   };
   const store = new URL('../data/sepolia/', import.meta.url);
   const slot = await reserveJob(store, { jobId: `${id}-${step}`, jobHash: sha256(json(config)), submitter: account.address });
   if (slot.submitted) return slot.submitted;
   saveSubmission = slot.save;
   const transactionId = await operations[step]();
-  if (transactionId !== submitted?.transactionId) throw new Error('The SDK result did not match the recorded submission.');
+  if (transactionId !== submitted?.transactionId) throw new Error('The transaction result did not match the recorded submission.');
   return submitted;
 }
 

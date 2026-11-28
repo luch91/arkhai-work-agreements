@@ -12,10 +12,14 @@ import { sha256 } from '../src/evidence.mjs';
 
 const [vault, caseLabel = 'a', stage = 'execute', evidenceCommit] = process.argv.slice(2);
 assert(vault, 'Pass the protected Windows testnet vault directory.');
-assert(['a', 'c'].includes(caseLabel) && ['prepare', 'execute'].includes(stage));
+assert(['a', 'c', 'expiry'].includes(caseLabel) && ['prepare', 'execute'].includes(stage));
 const disputed = caseLabel === 'c';
-const origin = disputed ? 'http://127.0.0.1:8796' : 'https://arkhai-work-agreements.uhlor-metreome.workers.dev';
-const endpoint = disputed ? origin : 'https://thesmia.pages.dev';
+const reclaim = caseLabel === 'expiry';
+const runId = process.env.THESMIA_LIVE_RUN;
+assert(!runId || /^[a-z0-9-]{1,64}$/.test(runId), 'Use a stable lowercase run ID for journal recovery.');
+const runLabel = runId ?? `phase-two-case-${caseLabel}`;
+const origin = disputed && !runId ? 'http://127.0.0.1:8796' : 'https://arkhai-work-agreements.uhlor-metreome.workers.dev';
+const endpoint = disputed && !runId ? origin : 'https://thesmia.pages.dev';
 const roles = JSON.parse(await readFile(join(vault, 'wallets.json'), 'utf8'));
 const signers = {};
 const keys = {};
@@ -25,12 +29,12 @@ for (const role of ['payer', 'fulfiller', 'oracle']) {
   signers[role] = privateKeyToAccount(keys[role]);
   assert.equal(signers[role].address.toLowerCase(), roles[role].toLowerCase());
 }
-const planPath = join(vault, `phase-two-case-${caseLabel}-plan.json`);
-const tag = `thesmia-v3-case-${caseLabel}`;
+const planPath = join(vault, `${runLabel}-plan.json`);
+const tag = runId ? `thesmia-${runId}` : `thesmia-v3-case-${caseLabel}`;
 const pin = disputed ? evidenceCommit : '5235c378384190aa600f35dfa229345b4b1bee12';
 assert(/^[a-f0-9]{40}$/.test(pin ?? ''), 'Pass the full published commit for the Case C evidence report.');
 const evidence = { type: disputed ? 'test-report' : 'source', repository: 'luch91/arkhai-work-agreements', commitSha: pin,
-  path: disputed ? 'compat/studio-next/evidence/phase-two-deficient-order-report.json' : 'test/order-service.test.mjs' };
+  path: disputed ? runId ? 'app/public/evidence/idempotency-check.json' : 'compat/studio-next/evidence/phase-two-deficient-order-report.json' : 'test/order-service.test.mjs' };
 const reference = `https://raw.githubusercontent.com/${evidence.repository}/${pin}/${evidence.path}`;
 const source = await fetch(reference, { signal: AbortSignal.timeout(20_000) });
 assert.equal(source.status, 200, 'The contracted deliverable must be accessible before funding.');
@@ -42,17 +46,17 @@ let terms;
 try { terms = JSON.parse(await readFile(planPath, 'utf8')); }
 catch (error) {
   if (error.code !== 'ENOENT') throw error;
-  const tomorrow = Math.ceil(Date.now() / 1000) * 1000 + 86400000;
+  const tomorrow = Math.ceil(Date.now() / 1000) * 1000 + (reclaim ? 5 * 60_000 : 86400000);
   terms = { fulfiller: roles.fulfiller,
-    task: disputed ? 'Thesmia v3 Case C: deduplicate simultaneous retry requests in the order-service fixture.'
-      : 'Thesmia v3 Case A: deliver the commit-pinned order-service regression test.',
-    deliverables: [reference], criteria: [disputed
+    task: reclaim ? `Thesmia expiry reclaim: ${runId}` : disputed ? runId ? `Thesmia hosted rejection: ${runId}` : 'Thesmia v3 Case C: deduplicate simultaneous retry requests in the order-service fixture.'
+      : runId ? `Thesmia settlement console live check: ${runId}` : 'Thesmia v3 Case A: deliver the commit-pinned order-service regression test.',
+    deliverables: [reference], criteria: [reclaim ? 'After the actual escrow expiry, only the payer may reclaim exactly 1 test USDC without a fulfilment or collection.' : disputed
       ? 'Two overlapping submissions with the same idempotency key and payload must persist exactly one row and return the same order ID.'
       : 'Provide the exact immutable test source and retain its verified content hash.'],
     evidenceRequirements: 'Supply the agreed immutable GitHub evidence and retain its verified content hash.',
     disputeProcedure: 'Send disputed work to Counsel for adjudication.',
     ...(disputed && { settlementMode: 'rejection-refund' }),
-    deadline: new Date(tomorrow).toISOString(), expiry: new Date(tomorrow + 6 * 86400000).toISOString() };
+    deadline: new Date(tomorrow).toISOString(), expiry: new Date(tomorrow + (reclaim ? 40 * 60_000 : 6 * 86400000)).toISOString() };
   await writeFile(planPath, JSON.stringify(terms, null, 2) + '\n', { flag: 'wx', flush: true });
 }
 assert.equal(terms.deliverables[0], reference, 'The supplied evidence commit must match the saved signed plan.');
@@ -103,9 +107,9 @@ async function acceptAction(role, action, message) {
 }
 async function payment(step, role) {
   const operator = fileURLToPath(new URL('./agent-payment.mjs', import.meta.url));
-  const journal = join(vault, `phase-two-case-${caseLabel}-${step}.json`);
+  const journal = join(vault, `${runLabel}-${step}.json`);
   for (let attempt = 0; attempt < 45; attempt++) {
-    const result = spawnSync(process.execPath, [operator, endpoint, id, step, journal], { encoding: 'utf8', timeout: 100_000,
+    const result = spawnSync(process.execPath, ['--use-system-ca', operator, endpoint, id, step, journal], { encoding: 'utf8', timeout: 100_000,
       env: { ...process.env, SEPOLIA_OPERATOR_KEY: keys[role], SEPOLIA_MAX_GAS_WEI: '100000000000000',
         SEPOLIA_RPC_URL: 'https://ethereum-sepolia-rpc.publicnode.com', SEPOLIA_VERIFY_RPC_URL: 'https://sepolia.gateway.tenderly.co' } });
     if (result.stdout) process.stdout.write(result.stdout);
@@ -126,6 +130,18 @@ async function payment(step, role) {
 async function awaitCaseAFunding() {
   const reader = createPublicClient({ transport: http('https://sepolia.gateway.tenderly.co', { timeout: 15000, retryCount: 1 }) });
   assert.equal(await reader.getChainId(), 11155111);
+  if (runId) {
+    for (let attempt = 0; attempt < 120; attempt++) {
+      const currentCase = await current();
+      if (currentCase.jobs.some(job => job.kind === 'payment:approve')) return;
+      const allowance = await reader.readContract({ address: USDC, abi: parseAbi(['function allowance(address,address) view returns (uint256)']),
+        functionName: 'allowance', args: [roles.payer, contracts.escrow] });
+      if (allowance === 0n) return;
+      console.log(JSON.stringify({ id, waitingForSharedAllowance: allowance.toString(), action: 'No payment reserved or signed' }));
+      await delay(30_000);
+    }
+    throw new Error('Another case still owns the shared exact-amount allowance. Resume with the same run ID after its funding consumes it.');
+  }
   const aJournal = join(vault, 'phase-two-case-a-fund.json');
   for (let attempt = 0; attempt < 120; attempt++) {
     const journal = await readFile(aJournal, 'utf8').then(JSON.parse).catch(error => {
@@ -165,6 +181,24 @@ if ((await current()).agreement.state === 'accepted') {
   await payment('approve', 'payer');
 }
 if ((await current()).agreement.state === 'token_approved') await payment('fund', 'payer');
+if (reclaim) {
+  let snapshot = await current();
+  if (snapshot.agreement.state === 'funded') {
+    assert(!snapshot.agreement.fulfilment && !snapshot.agreement.settlement);
+    while (Date.now() < Date.parse(snapshot.agreement.version.terms.expiry)) {
+      console.log(JSON.stringify({ id, state: snapshot.agreement.state, waitingForExpiry: snapshot.agreement.version.terms.expiry }));
+      await delay(Math.min(30_000, Date.parse(snapshot.agreement.version.terms.expiry) - Date.now()));
+      snapshot = await current();
+    }
+    await payment('refund', 'payer');
+  }
+  const final = await current();
+  assert.equal(final.agreement.state, 'refunded');
+  assert.equal(final.events.filter(event => event.action === 'verified:payment:refund').length, 1);
+  assert.equal(final.agreement.fulfilment, undefined);
+  console.log(JSON.stringify({ id, state: final.agreement.state, settlement: final.agreement.settlement, expiry: final.agreement.version.terms.expiry }));
+  process.exit(0);
+}
 if ((await current()).agreement.state === 'funded') {
   await api(`${path}/fulfil`, 'fulfiller', { statement: disputed
     ? 'The submitted implementation deduplicates sequential repeats. I am submitting the pinned test report for review.'
@@ -175,12 +209,26 @@ if ((await current()).agreement.state === 'fulfilment_pending') await payment('f
 ({ agreement } = await current());
 if (agreement.state === 'under_review') {
   if (!agreement.evidence.some(item => item.reference === reference)) await api(`${path}/evidence`, 'fulfiller', evidence, 'evidence');
+  if (disputed && runId) {
+    const report = JSON.parse(new TextDecoder().decode(sourceBytes));
+    assert(/^[a-f0-9]{40}$/.test(report.sourceCommit ?? ''), 'The retained report must bind a full implementation commit.');
+    for (const [label, item] of [
+      ['review', { type: 'source', repository: evidence.repository, commitSha: pin, path: 'app/public/evidence/review-and-ci.json' }],
+      ['implementation', { type: 'source', repository: evidence.repository, commitSha: report.sourceCommit, path: 'fixtures/order-service/deficient-orders.mjs' }],
+    ]) {
+      const itemReference = `https://raw.githubusercontent.com/${item.repository}/${item.commitSha}/${item.path}`;
+      const snapshot = await current();
+      if (!snapshot.agreement.evidence.some(record => record.reference === itemReference)) {
+        await api(`${path}/evidence`, 'fulfiller', item, `evidence-${label}`);
+      }
+    }
+  }
   ({ agreement } = await current());
   assert(agreement.evidence.some(item => item.reference === reference && item.verificationStatus === 'verified'
     && item.submittedBy === agreement.fulfiller && item.fulfilmentHash === agreement.fulfilment.hash && item.contentHash === sourceHash),
   'Payer acceptance requires the independently matched deliverable and verified evidence.');
   if (disputed) {
-    await api(`${path}/dispute`, 'payer', { objection: 'The pinned report shows two 201 responses, different order IDs and two persisted rows for overlapping same-key requests. That breaches the only acceptance criterion.' }, 'dispute');
+    await api(`${path}/dispute`, 'payer', { objection: 'The pinned report shows two 201 responses, different order IDs and two persisted rows for overlapping same-key requests in the submitted deficient implementation. The positive tests concern a different, corrected implementation. They do not prove the deficient submission satisfies the only acceptance criterion.' }, 'dispute');
   } else await acceptAction('payer', 'accept-work', reviewMessage(origin, agreement));
 }
 if (disputed) {

@@ -12,6 +12,10 @@ For local development with Node.js 24, run `npm ci`, `npm --prefix compat/studio
 
 ## Local checks
 
+Run `npm run check:security` to audit the root, isolated Studio-dev SDK and compatibility frontend dependency trees, including tooling. The settlement operator uses Viem with pinned Alkahest ABI artefacts; it no longer installs the Alkahest SDK or its vulnerable Zod 3 dependency.
+
+To preview the frontend against the hosted testnet API, run `npm run app:preview` and open `http://localhost:4173`. This server forwards `/api/*` to the existing Worker, including wallet sign-in. Actions affect hosted testnet agreements. The browser fixture server is for automated tests and does not provide an API connection.
+
 Use Node.js 24 and Git. Run `npm ci`, then `npm run check` from this repository. The checks cover the writing policy, local order API regressions, dispute evidence and receipt verification. They run without credentials.
 
 To reproduce the disputed fix and verify the live GenLayer verdict from a full clone, run:
@@ -39,6 +43,8 @@ The [requirements traceability matrix](docs/requirements-traceability.md) maps e
 
 ## Current pilot status
 
+The published dashboard is at [Thesmia](https://thesmia.pages.dev). The [readiness report](docs/final-readiness.md) indexes the current proof: 144 hosted browser passes, clean full dependency audits, independently verified expiry reclaim and new hosted rejected refund. Final publication and main-branch reconciliation remain before release sign-off. The older pilot receipts below remain historical evidence.
+
 The hosted pilot agreement has finalized funding of 1 test USDC in the Sepolia Alkahest escrow. The replacement Studio-dev supervisor is pinned in the application configuration. See the [release matrix](docs/release-matrix.md) for the agreement, funding receipt, deployment records and remaining verification work.
 
 The funded pilot is now `settled` at agreement revision 25. Its immutable evidence snapshot, fresh Penumbra assessments, structured Counsel recovery decision, Alkahest arbitration and exact 1 test USDC collection are recorded in the [lifecycle evidence](compat/studio-next/evidence/pilot-lifecycle-verification.json). The original revision-19 `manual_review` decision remains in append-only history; it was not edited or treated as settlement authority.
@@ -61,4 +67,4 @@ Settlement used arbitration transaction `0xebb8bc43b9af61409aae9e6b8f01c08b896de
 
 Run `node scripts/verify-pilot-settlement.mjs` for a read-only reconciliation of production D1, finalized Counsel, the Sepolia arbitration and collection receipts, and the fulfiller's block-to-block USDC balance increase. Set `SEPOLIA_VERIFY_RPC_URL` to a trusted public or authenticated archival Sepolia endpoint when the default endpoint is unavailable. The command does not sign or broadcast a transaction.
 
-The earlier revision-19 `manual_review` transition is also the live protected-outcome proof required by the handover. Its finalized but structurally unverifiable Counsel result caused no arbitration or collection; a historical Sepolia read at the persistence timestamp showed the full 1 test USDC still held by the unrevoked escrow. Expiry reclaim is implemented and fixture-tested but needs a separately authorised funded escrow for a live receipt. See the [implementation log](docs/implementation-log.md).
+The earlier revision-19 `manual_review` transition is also the live protected-outcome proof required by the handover. Its finalized but structurally unverifiable Counsel result caused no arbitration or collection; a historical Sepolia read at the persistence timestamp showed the full 1 test USDC still held by the unrevoked escrow. A distinct live expiry case now has a [verified refund proof](compat/studio-next/evidence/handover-expiry-verified.json), including both signatures, the original receipts, actual expiry, escrow revocation and exactly 1 test USDC returned to its payer.

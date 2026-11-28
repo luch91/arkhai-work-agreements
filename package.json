@@ -6,10 +6,13 @@
     "node": ">=24"
   },
   "scripts": {
+    "app:preview": "node scripts/preview.mjs",
     "audit:collection": "node scripts/verify-historical-collection.mjs",
     "demo:dispute": "node scripts/demo-dispute.mjs",
     "check": "npm run check:writing && npm test",
     "check:writing": "node scripts/check-writing.mjs",
+    "check:security": "npm audit && npm --prefix compat/studio-next audit && npm --prefix compat/studio-next/frontend audit",
+    "audit:evidence": "node scripts/audit-dependencies.mjs",
     "test": "node --test test/*.test.mjs",
     "test:browser": "playwright test",
     "test:browser:report": "playwright show-report artifacts/browser-hosted/report",
@@ -18,7 +21,6 @@
     "pages:deploy": "wrangler pages deploy app/public --project-name thesmia --branch main"
   },
   "dependencies": {
-    "alkahest-ts": "0.7.2",
     "genlayer-js": "1.1.8",
     "viem": "2.55.5"
   },

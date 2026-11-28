@@ -1,5 +1,15 @@
 # Release matrix
 
+## Current finalisation
+
+Latest deployment: Pages `e194c01c` adds the exact frozen-evidence archive to the tested dashboard. All 11 assets match committed source at production and immutable URLs. The new hosted refund is independently verified at revision 22, including exactly 1 USDC returned. See [demo readiness](final-readiness.md). Final publication and main-branch reconciliation remain before sign-off; the checkpoint paragraph below records the earlier state.
+
+The latest release and verification work is recorded in [handover finalisation](finalization-progress.md) and the [v2 readiness review](handover-v2-readiness-review.md). Pages deployment `c52c03b6` serves the dashboard and corrected wallet modal. Worker version `e75d8b3e-b6c9-42b5-b6dd-b8d10ab90f32` enables the signed rejection-refund policy with explicit funded assessment authority. Hosted browser run `46137434850` passed all 144 cases without skips or flaky results. The three full dependency audits report zero vulnerabilities. The distinct live expiry reclaim passed independent verification. The new hosted rejection case has a finalized `NOT_FULFILLED` decision and is completing its authorised refund; final sign-off remains pending.
+
+## Historical release record
+
+The deployment identifiers, counts and security findings below describe the earlier release, not the current lockfiles or active Worker.
+
 The structured recovery source is `ce54f360c965dd31929b8e792aa09d702411d009`. An independent Wrangler read on 2026-11-25 resolved the earlier reported deployment `24694ddf-2156-4ded-aa45-e0656f8ff050` / version `e6d8f22d-d131-4780-8e3a-95a4e8dced77` / source `afb7d4a5c108bb8bb1ce114efca4abd49829341d` as superseded. The active Worker deployment is `8b530b2e-6d58-4aee-93d2-ed90ae41849a`, version `ce342d2a-07ad-4333-b846-7cefbb2c4aed`, created `2026-11-25T12:28:16.306316Z`, from source `e646512e15a5d9c73aba2e81e74d1127c6870e68`. Both D1 migrations are applied to database `04ce5889-a221-4e00-8059-9ab1499cbfe9`. The private Standard R2 bucket `arkhai-work-agreements-evidence` is bound and accessible. Active bindings retain funded agreement `6f61265a-56d1-4988-942b-ce976c56cba0`, the 0.0001 Sepolia ETH gas ceiling and 0.001 Studio-dev GEN fee ceiling. Secret metadata independently lists `SEPOLIA_RPC_URL` and `STUDIO_NEXT_OPERATOR_KEY` without exposing either value.
 
 The public frontend identity is **Thesmia**. Cloudflare Pages project `thesmia` serves [the workspace](https://thesmia.pages.dev). Production deployment `84557574-b5be-45f1-a8d5-dad712854eae` was created from source `6f5c677822a502258920d6c18237371b19beb264`; its immutable URL is `https://84557574.thesmia.pages.dev`. Pages proxies only `/api/*` to the unchanged [Worker API health endpoint](https://arkhai-work-agreements.uhlor-metreome.workers.dev/api/health). Direct reads returned HTTP 200 and the same chain IDs from both origins. The Worker, D1, R2, secrets, contracts and all financial records were not renamed or redeployed.

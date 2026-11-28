@@ -38,7 +38,7 @@ jobs:
           cache-dependency-path: |
             compat/studio-next/package-lock.json
             compat/studio-next/frontend/package-lock.json
-      - name: Install isolated SDK and CLI
+      - name: Install isolated SDK
         run: npm ci --ignore-scripts
       - name: Test fee and recovery paths
         run: npm test

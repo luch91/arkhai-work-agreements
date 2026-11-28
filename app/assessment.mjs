@@ -21,6 +21,11 @@ export const deployments = {
 const profiles = { dissensus: dissensusProfile, open: escalationProfile, resolve: escalationProfile, counsel: counselProfile };
 const balance = value => typeof value === 'bigint' ? value.toString() : value;
 const reader = () => createClient({ chain: studioDevnet });
+export function assessmentFundingAllowed(env, agreementId) {
+  const authorised = String(env.STUDIO_NEXT_FUNDED_AGREEMENT ?? '').split(',').map(value => value.trim()).filter(Boolean);
+  return authorised.length > 0 && authorised.length <= 20 && authorised.every(value => /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value))
+    && authorised.includes(agreementId);
+}
 const questionFor = agreement => JSON.stringify({
   agreement: agreement.id, snapshot: agreement.dispute.frozen.hash, criteria: agreement.version.terms.criteria,
   objection: agreement.dispute.objection, response: agreement.dispute.response,
@@ -200,7 +205,7 @@ export async function advanceAssessment(env, agreement, job, persistIntent) {
   }
 
   if (state.active) return { recovery: true };
-  if (env.STUDIO_NEXT_FUNDED_AGREEMENT && env.STUDIO_NEXT_FUNDED_AGREEMENT !== agreement.id) return { configuration: true };
+  if (!assessmentFundingAllowed(env, agreement.id)) return { configuration: true };
   const cap = BigInt(env.STUDIO_NEXT_MAX_FEE ?? '0');
   if (!HASH.test(env.STUDIO_NEXT_OPERATOR_KEY ?? '') || cap <= 0n) return { configuration: true };
   const account = createAccount(env.STUDIO_NEXT_OPERATOR_KEY);

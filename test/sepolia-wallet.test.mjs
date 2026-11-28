@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { contractAddresses, makeClient } from 'alkahest-ts';
+import { createAlkahestOperator } from '../src/alkahest-operator.mjs';
 import { createWalletClient, custom } from 'viem';
 import { sepolia } from 'viem/chains';
 import { capSettlementWrite } from '../src/sepolia-wallet.mjs';
@@ -24,18 +24,18 @@ test('Alkahest preserves the gas cap and records a submission before returning i
     async estimateFeesPerGas() { return { maxFeePerGas: 5n, maxPriorityFeePerGas: 1n }; },
   };
   const token = { address: '0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238', value: 1_000_000n };
-  const make = maxFee => makeClient(
+  const make = maxFee => createAlkahestOperator(
     capSettlementWrite(wallet, reader, maxFee, async id => { saved.push(id); }),
-    contractAddresses['Ethereum Sepolia'],
+    reader,
   );
 
-  await assert.rejects(make(59n).erc20.util.approve(token, 'escrow'), /exceeds the confirmed/);
+  await assert.rejects(make(59n).approve(token), /exceeds the confirmed/);
   assert.equal(sent.length, 0);
 
   const approved = make(60n);
-  assert.equal(await approved.erc20.util.approve(token, 'escrow'), hash);
+  assert.equal(await approved.approve(token), hash);
   assert.equal(sent[0].gas, 12n);
   assert.equal(sent[0].maxFeePerGas, 5n);
   assert.deepEqual(saved, [hash]);
-  await assert.rejects(approved.erc20.util.approve(token, 'escrow'), /one reserved write/);
+  await assert.rejects(approved.approve(token), /one reserved write/);
 });

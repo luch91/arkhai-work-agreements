@@ -5,6 +5,7 @@ const assets = new Map([
   ['/', ['index.html', 'text/html']],
   ['/style.css', ['style.css', 'text/css']],
   ['/workspace.mjs', ['workspace.mjs', 'text/javascript']],
+  ['/wallet.mjs', ['wallet.mjs', 'text/javascript']],
 ]);
 
 createServer(async (request, response) => {

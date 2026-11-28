@@ -7,7 +7,7 @@ Verified on 21 November 2026. Studio-dev is a separate compatibility target at `
 | Component | Stable baseline | Isolated Studio-dev |
 | --- | --- | --- |
 | JavaScript SDK | `genlayer-js@1.1.8` in this repository and the global CLI. Counsel uses its own TypeScript RPC adapter and declares no GenLayer JS dependency. | `genlayer-js@2.0.0-rc.3` for SDK and CLI scripts. The wallet frontend uses `2.0.0-rc.1` because that is the exact SDK dependency of Transaction Kit. |
-| CLI | Global `genlayer@0.39.2` | Package-local `genlayer@0.40.0-rc.6` |
+| CLI | Global `genlayer@0.39.2` in the original audit | `genlayer@0.40.0-rc.6` was used for the historical audit. The unused package-local CLI was removed on 28 November 2026; current scripts use the pinned JavaScript SDK directly. |
 | Test tool | Counsel pins `genlayer-test==0.29.2`. Penumbra leaves it unpinned. The controlled baseline used `0.29.2`, `genlayer-py==0.16.3`, `pytest==9.2.0` and Python `3.12.10`. | `genlayer-test==0.30.0rc3`, `genlayer-py==0.19.0rc3`, Python `3.12.10` |
 | GenVM | Counsel direct tests executed on `v0.2.16`. The three upstream contracts declare the `py-genlayer:1jb45aa8ynh2a9c9xn3b7qqh8sm5q93hwfp7jqmwsfhh8jpz09h6` legacy runner. | Migrated source declares `py-genlayer:kzybg95x1gn21dw72m7hyg0maaap04n4nx55j9yt6fkdqxtz6bz0`, the official `v0.4.0-rc1` Python runner. |
 | Studio and consensus | Stable `sim_getFeeConfig` returned method not found, consistent with the pre-v0.123 path. | The preview returned a v0.6 fee configuration and recognised the v0.4 runner. Studio `v0.123.0-rc.13` is a published Git tag. The exact build currently serving the endpoint was unavailable through the version RPCs probed. |

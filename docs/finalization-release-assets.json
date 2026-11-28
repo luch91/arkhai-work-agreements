@@ -1,0 +1,206 @@
+{
+  "checkedAt": "2026-11-28T13:01:27.789Z",
+  "sourceCommit": "ff1741a8f306f14ed6b76102cf614017afe0091c",
+  "immutableOrigin": "https://e194c01c.thesmia.pages.dev",
+  "assets": [
+    {
+      "path": "index.html",
+      "sourceSha256": "9456b67e5bc643eb9a00f09a9a72566688a2e2c9e78bafffbd47d11fc2aa4efc",
+      "checks": [
+        {
+          "url": "https://thesmia.pages.dev/",
+          "status": 200,
+          "sha256": "9456b67e5bc643eb9a00f09a9a72566688a2e2c9e78bafffbd47d11fc2aa4efc",
+          "bytes": 5375
+        },
+        {
+          "url": "https://e194c01c.thesmia.pages.dev/",
+          "status": 200,
+          "sha256": "9456b67e5bc643eb9a00f09a9a72566688a2e2c9e78bafffbd47d11fc2aa4efc",
+          "bytes": 5375
+        }
+      ]
+    },
+    {
+      "path": "style.css",
+      "sourceSha256": "28d728aa9b64145663f9d6ffaf4ae28f80e1a40be5f2800587c26b85180793e3",
+      "checks": [
+        {
+          "url": "https://thesmia.pages.dev/style.css",
+          "status": 200,
+          "sha256": "28d728aa9b64145663f9d6ffaf4ae28f80e1a40be5f2800587c26b85180793e3",
+          "bytes": 21423
+        },
+        {
+          "url": "https://e194c01c.thesmia.pages.dev/style.css",
+          "status": 200,
+          "sha256": "28d728aa9b64145663f9d6ffaf4ae28f80e1a40be5f2800587c26b85180793e3",
+          "bytes": 21423
+        }
+      ]
+    },
+    {
+      "path": "workspace.mjs",
+      "sourceSha256": "8354c08a2f30b6030e6d5060e3718284d746b925d47805937494b75e3744bb0b",
+      "checks": [
+        {
+          "url": "https://thesmia.pages.dev/workspace.mjs",
+          "status": 200,
+          "sha256": "8354c08a2f30b6030e6d5060e3718284d746b925d47805937494b75e3744bb0b",
+          "bytes": 44725
+        },
+        {
+          "url": "https://e194c01c.thesmia.pages.dev/workspace.mjs",
+          "status": 200,
+          "sha256": "8354c08a2f30b6030e6d5060e3718284d746b925d47805937494b75e3744bb0b",
+          "bytes": 44725
+        }
+      ]
+    },
+    {
+      "path": "wallet.mjs",
+      "sourceSha256": "3adc85c9edb47bd2e893b8b4967e38c481c6d1dd62cf9b65fbf64cd546e91a85",
+      "checks": [
+        {
+          "url": "https://thesmia.pages.dev/wallet.mjs",
+          "status": 200,
+          "sha256": "3adc85c9edb47bd2e893b8b4967e38c481c6d1dd62cf9b65fbf64cd546e91a85",
+          "bytes": 2565
+        },
+        {
+          "url": "https://e194c01c.thesmia.pages.dev/wallet.mjs",
+          "status": 200,
+          "sha256": "3adc85c9edb47bd2e893b8b4967e38c481c6d1dd62cf9b65fbf64cd546e91a85",
+          "bytes": 2565
+        }
+      ]
+    },
+    {
+      "path": "evidence/idempotency-check.json",
+      "sourceSha256": "0374c384a0fef037152cbc9bc14f37693f6b6c2b642be0a3473ec4b1dd15d769",
+      "checks": [
+        {
+          "url": "https://thesmia.pages.dev/evidence/idempotency-check.json",
+          "status": 200,
+          "sha256": "0374c384a0fef037152cbc9bc14f37693f6b6c2b642be0a3473ec4b1dd15d769",
+          "bytes": 6130
+        },
+        {
+          "url": "https://e194c01c.thesmia.pages.dev/evidence/idempotency-check.json",
+          "status": 200,
+          "sha256": "0374c384a0fef037152cbc9bc14f37693f6b6c2b642be0a3473ec4b1dd15d769",
+          "bytes": 6130
+        }
+      ]
+    },
+    {
+      "path": "evidence/review-and-ci.json",
+      "sourceSha256": "8d03ab22f643e841fe34172c3a40a437429e256fbf46bfb4096a7158eb9e1095",
+      "checks": [
+        {
+          "url": "https://thesmia.pages.dev/evidence/review-and-ci.json",
+          "status": 200,
+          "sha256": "8d03ab22f643e841fe34172c3a40a437429e256fbf46bfb4096a7158eb9e1095",
+          "bytes": 7744
+        },
+        {
+          "url": "https://e194c01c.thesmia.pages.dev/evidence/review-and-ci.json",
+          "status": 200,
+          "sha256": "8d03ab22f643e841fe34172c3a40a437429e256fbf46bfb4096a7158eb9e1095",
+          "bytes": 7744
+        }
+      ]
+    },
+    {
+      "path": "evidence/ci-check.txt",
+      "sourceSha256": "1dd8aaf2aa10b42a5e4e6309c786d9dbe871796e14ee666d99466b849213116e",
+      "checks": [
+        {
+          "url": "https://thesmia.pages.dev/evidence/ci-check.txt",
+          "status": 200,
+          "sha256": "1dd8aaf2aa10b42a5e4e6309c786d9dbe871796e14ee666d99466b849213116e",
+          "bytes": 37315
+        },
+        {
+          "url": "https://e194c01c.thesmia.pages.dev/evidence/ci-check.txt",
+          "status": 200,
+          "sha256": "1dd8aaf2aa10b42a5e4e6309c786d9dbe871796e14ee666d99466b849213116e",
+          "bytes": 37315
+        }
+      ]
+    },
+    {
+      "path": "evidence/archive/manifest.json",
+      "sourceSha256": "63b6a0b0a44a778a166305dde45089638f3b6b7753ee739c097dbcc8af501424",
+      "checks": [
+        {
+          "url": "https://thesmia.pages.dev/evidence/archive/manifest.json",
+          "status": 200,
+          "sha256": "63b6a0b0a44a778a166305dde45089638f3b6b7753ee739c097dbcc8af501424",
+          "bytes": 2584
+        },
+        {
+          "url": "https://e194c01c.thesmia.pages.dev/evidence/archive/manifest.json",
+          "status": 200,
+          "sha256": "63b6a0b0a44a778a166305dde45089638f3b6b7753ee739c097dbcc8af501424",
+          "bytes": 2584
+        }
+      ]
+    },
+    {
+      "path": "evidence/archive/0374c384a0fef037152cbc9bc14f37693f6b6c2b642be0a3473ec4b1dd15d769.txt",
+      "sourceSha256": "0374c384a0fef037152cbc9bc14f37693f6b6c2b642be0a3473ec4b1dd15d769",
+      "checks": [
+        {
+          "url": "https://thesmia.pages.dev/evidence/archive/0374c384a0fef037152cbc9bc14f37693f6b6c2b642be0a3473ec4b1dd15d769.txt",
+          "status": 200,
+          "sha256": "0374c384a0fef037152cbc9bc14f37693f6b6c2b642be0a3473ec4b1dd15d769",
+          "bytes": 6130
+        },
+        {
+          "url": "https://e194c01c.thesmia.pages.dev/evidence/archive/0374c384a0fef037152cbc9bc14f37693f6b6c2b642be0a3473ec4b1dd15d769.txt",
+          "status": 200,
+          "sha256": "0374c384a0fef037152cbc9bc14f37693f6b6c2b642be0a3473ec4b1dd15d769",
+          "bytes": 6130
+        }
+      ]
+    },
+    {
+      "path": "evidence/archive/8d03ab22f643e841fe34172c3a40a437429e256fbf46bfb4096a7158eb9e1095.txt",
+      "sourceSha256": "8d03ab22f643e841fe34172c3a40a437429e256fbf46bfb4096a7158eb9e1095",
+      "checks": [
+        {
+          "url": "https://thesmia.pages.dev/evidence/archive/8d03ab22f643e841fe34172c3a40a437429e256fbf46bfb4096a7158eb9e1095.txt",
+          "status": 200,
+          "sha256": "8d03ab22f643e841fe34172c3a40a437429e256fbf46bfb4096a7158eb9e1095",
+          "bytes": 7744
+        },
+        {
+          "url": "https://e194c01c.thesmia.pages.dev/evidence/archive/8d03ab22f643e841fe34172c3a40a437429e256fbf46bfb4096a7158eb9e1095.txt",
+          "status": 200,
+          "sha256": "8d03ab22f643e841fe34172c3a40a437429e256fbf46bfb4096a7158eb9e1095",
+          "bytes": 7744
+        }
+      ]
+    },
+    {
+      "path": "evidence/archive/006963f27dd0b47ff4584d42466e3921ab61b02db024d3384d827d8bad15eac7.txt",
+      "sourceSha256": "006963f27dd0b47ff4584d42466e3921ab61b02db024d3384d827d8bad15eac7",
+      "checks": [
+        {
+          "url": "https://thesmia.pages.dev/evidence/archive/006963f27dd0b47ff4584d42466e3921ab61b02db024d3384d827d8bad15eac7.txt",
+          "status": 200,
+          "sha256": "006963f27dd0b47ff4584d42466e3921ab61b02db024d3384d827d8bad15eac7",
+          "bytes": 1275
+        },
+        {
+          "url": "https://e194c01c.thesmia.pages.dev/evidence/archive/006963f27dd0b47ff4584d42466e3921ab61b02db024d3384d827d8bad15eac7.txt",
+          "status": 200,
+          "sha256": "006963f27dd0b47ff4584d42466e3921ab61b02db024d3384d827d8bad15eac7",
+          "bytes": 1275
+        }
+      ]
+    }
+  ],
+  "status": "verified"
+}

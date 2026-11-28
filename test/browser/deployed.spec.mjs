@@ -39,9 +39,14 @@ function fixture(state = 'settled') {
     dispute: ['settled', 'assessment_pending', 'manual_review'].includes(state) ? {
       objection: 'Concurrent behaviour required independent verification.',
       response: 'The frozen test report covers overlapping requests.',
+      opening: { hash: hash('4') }, frozen: { hash: hash('5') },
     } : undefined,
     decision: state === 'settled' ? {
       outcome: 'FULFILLED', reason: 'Every criterion has verified evidence.', txHash: hash('7'),
+      chainId: 61997, inputHash: hash('9'),
+      assessments: { dissensus: { chainId: 61997, recordId: 3, address: oracle, hash: hash('6'), evidenceHash: hash('5'),
+        result: { verdict: 'approve', contested: false, dissensus_milli: 200, sample_size: 5 } },
+      resolve: { chainId: 61997, recordId: 4, address: oracle, hash: hash('3'), evidenceHash: hash('5'), result: { verdict: 'approve', stake: 0, tier: 1 } } },
       findings: [{ criterion: 1, finding: 'Concurrent requests produced one order.', limitation: 'SQLite fixture on Node.js 24.' }],
     } : state === 'manual_review'
       ? { outcome: 'INDETERMINATE', reason: 'Frozen evidence was inaccessible.', findings: [] }
@@ -63,6 +68,7 @@ async function mockApplication(page, options = {}) {
   await page.addInitScript(() => {
     window.ethereum = { request: async ({ method }) => {
       if (method === 'eth_requestAccounts') return [sessionStorage.getItem('browser-test-wallet')];
+      if (method === 'eth_chainId') return '0xaa36a7';
       if (method === 'personal_sign') return '0xfixture-signature';
       throw new Error('Fixture wallet does not broadcast transactions.');
     } };
@@ -127,11 +133,14 @@ test('Pages denies unauthenticated reads of protected resources', async ({ reque
   responses.forEach((response, index) => expect(response.status(), paths[index]).toBe(401));
 });
 
-test('anonymous shell has accessible sign-in and hides the workspace', async ({ page }, testInfo) => {
+test('anonymous dashboard exposes features and an accessible wallet connector', async ({ page }, testInfo) => {
   await page.goto('/');
   await expect(page).toHaveTitle('Thesmia');
-  await expect(page.getByRole('button', { name: 'Sign in with wallet' })).toBeVisible();
-  await expect(page.locator('#workspace')).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Connect wallet' }).first()).toBeVisible();
+  await expect(page.locator('#workspace')).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Workspace', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Open evidence', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Evidence workspace' })).toBeVisible();
   await assertWcag22(page);
   await testInfo.attach('sign-in', { body: await page.screenshot(), contentType: 'image/png' });
 });
@@ -142,19 +151,40 @@ test('settled lifecycle is responsive, navigable and accessible', async ({ page 
   await page.getByRole('button', { name: /Prevent duplicate orders/ }).click();
   for (const label of ['Overview', 'Agreement details', 'Agent activity', 'Evidence submission',
     'Dispute centre', 'Settlement', 'Audit history']) await expect(page.getByRole('link', { name: label })).toBeVisible();
-  await expect(page.getByText('FULFILLED', { exact: true })).toBeVisible();
+  await expect(page.locator('.review-grid').getByText('FULFILLED', { exact: true })).toBeVisible();
   await expect(page.getByText(/Status: settled/)).toBeVisible();
+  await expect(page.locator('.verification-list')).toContainText('Verified receipt recorded');
+  await expect(page.locator('.review-grid')).toContainText('Settlement receipt recorded');
   await expect(page.locator('#panel-activity')).toContainText('persisted actions');
   await expect(page.locator('#panel-evidence')).toContainText('evidence-1');
   await expect(page.locator('#panel-dispute')).toContainText('Concurrent behaviour required');
+  await expect(page.locator('#panel-dispute')).toContainText('Penumbra DissensusOracle');
+  await expect(page.locator('#panel-dispute')).toContainText('Penumbra EscalatingVerdict result');
+  await expect(page.locator('#panel-dispute')).toContainText('Canonical input');
   await page.getByRole('link', { name: 'Audit history' }).press('Enter');
   await expect(page).toHaveURL(/#panel-history$/);
   await expect(page.locator('#panel-history')).toContainText('browser-fixture-8');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   await assertWcag22(page);
   await testInfo.attach(`settled-${testInfo.project.name}`, {
-    body: await page.screenshot({ fullPage: true }), contentType: 'image/png',
+    body: await page.screenshot({ fullPage: true, path: testInfo.outputPath('settled.png') }), contentType: 'image/png',
   });
+});
+
+test('dashboard categories and recent activity use persisted agreement records', async ({ page }) => {
+  await mockApplication(page);
+  await page.goto('/');
+  await expect(page.locator('#workspace-summary')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Completed settlements: 1', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Dashboard', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'All agreements', exact: true })).toBeVisible();
+  await expect(page.locator('.overview-activity')).toContainText('verified:payment:collect');
+  await page.getByRole('button', { name: 'Pending decisions: 0', exact: true }).click();
+  await expect(page.getByText('No agreements in this category.', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Completed settlements: 1', exact: true }).click();
+  await page.locator('.agreement-overview-list').getByRole('button').click();
+  await expect(page.getByRole('heading', { name: 'Settlement review', exact: true })).toBeVisible();
+  await assertWcag22(page);
 });
 
 test('creation, proposal and acceptance controls expose labelled forms and exact states', async ({ page }) => {
@@ -203,8 +233,10 @@ test('creation, proposal and acceptance controls expose labelled forms and exact
   await expect(page.getByRole('heading', { name: 'Accepted agreement details' })).toBeVisible();
 });
 
-test('keyboard focus, wallet error and protected-route recovery are visible', async ({ page }, testInfo) => {
+test('keyboard focus and wallet connector recovery are visible', async ({ page }) => {
   await page.goto('/');
+  await page.keyboard.press('Tab');
+  await expect(page.locator(':focus')).toHaveAttribute('id', 'network-control');
   await page.keyboard.press('Tab');
   await expect(page.locator(':focus')).toHaveAttribute('id', 'connect');
   const focus = await page.locator('#connect').evaluate(element => {
@@ -214,12 +246,21 @@ test('keyboard focus, wallet error and protected-route recovery are visible', as
   expect(focus).toEqual({ width: '3px', style: 'solid' });
   if (local) await expect(page.locator('#connect')).toHaveCSS('outline-color', 'rgb(244, 193, 110)');
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('status')).toContainText('Open the workspace in a browser with an Ethereum wallet.');
-  if (local) await expect(page.locator('#connect')).toBeFocused();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByRole('dialog')).toContainText('No wallet detected');
+  await expect(page.locator('#wallet-close')).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.locator('#wallet-close')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#wallet-close')).toBeFocused();
+  await page.getByRole('button', { name: 'Close wallet connector' }).click();
+  await expect(page.locator('#connect')).toBeFocused();
+});
 
+test('agreement loading and failure announce status and preserve keyboard recovery', async ({ page }, testInfo) => {
   const listReady = Promise.withResolvers();
   await mockApplication(page, { listReady: listReady.promise, listFailure: true });
-  await page.reload({ waitUntil: 'commit' });
+  await page.goto('/', { waitUntil: 'commit' });
   const status = page.getByRole('status');
   try {
     await expect(status).toHaveText('Loading agreements…');
@@ -233,9 +274,11 @@ test('keyboard focus, wallet error and protected-route recovery are visible', as
   await expect(status).toHaveAttribute('aria-live', 'polite');
   await testInfo.attach('failure status tree', { body: await status.ariaSnapshot(), contentType: 'text/plain' });
   await page.keyboard.press('Tab');
+  await expect(page.locator('#network-control')).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(page.locator('#connect')).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'New', exact: true })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Dashboard', exact: true })).toBeFocused();
 });
 
 test('evidence form submits a fixture and pending/manual-review states show no verified settlement', async ({ page }) => {
@@ -244,7 +287,7 @@ test('evidence form submits a fixture and pending/manual-review states show no v
   await page.goto('/');
   const agreement = page.getByRole('button', { name: /Prevent duplicate orders/ });
   await agreement.click();
-  await expect(page.getByRole('button', { name: 'Open dispute' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Open dispute', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Add evidence' }).click();
   await page.getByLabel('Evidence type').selectOption('test-report');
   await page.getByLabel('Private file, up to 256 KiB').setInputFiles({
@@ -269,7 +312,9 @@ test('evidence form submits a fixture and pending/manual-review states show no v
 
   application.set({ state: 'manual_review', jobs: [] });
   await agreement.click();
-  await expect(page.getByText('INDETERMINATE', { exact: true })).toBeVisible();
+  await expect(page.locator('.review-grid').getByText('INDETERMINATE', { exact: true })).toBeVisible();
+  await expect(page.locator('.verification-list')).toContainText('Review required');
+  await expect(page.locator('.verification-list')).toContainText('No verified receipt recorded');
   await expect(page.getByRole('button', { name: /collect|authorise.*release/i })).toHaveCount(0);
 });
 
@@ -295,11 +340,141 @@ test('rejection refund controls follow the signed mode, role and verified state'
   await expect(refund).toBeVisible();
   app.set({ state: 'manual_review' });
   await open();
-  await expect(page.getByText('INDETERMINATE', { exact: true })).toBeVisible();
+  await expect(page.locator('.review-grid').getByText('INDETERMINATE', { exact: true })).toBeVisible();
   await expect(claim.or(authorise).or(refund)).toHaveCount(0);
   app.set({ state: 'refund_claimed', agent: oracle });
   await page.reload();
   await open();
   await expect(authorise).toBeVisible();
   await expect(refund).toHaveCount(0);
+});
+
+test('narrow settlement console and enlarged text preserve readable controls', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await mockApplication(page);
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/');
+  await page.getByRole('button', { name: /Prevent duplicate orders/ }).click();
+  await page.evaluate(() => document.documentElement.style.fontSize = '20px');
+  await expect(page.getByRole('heading', { name: 'Payment and authorisation' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Verification record' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  await assertWcag22(page);
+  expect(errors).toEqual([]);
+});
+
+test('release and collection actions are restricted to the correct role and stage', async ({ page }) => {
+  const application = await mockApplication(page, { state: 'release_ready', agent: payer });
+  const agreement = page.getByRole('button', { name: /Prevent duplicate orders/ });
+  const release = page.getByRole('button', { name: 'Authorise Alkahest release', exact: true });
+  const collect = page.getByRole('button', { name: 'Collect test USDC', exact: true });
+  await page.goto('/');
+  await agreement.click();
+  await expect(release).toHaveCount(0);
+  application.set({ agent: oracle });
+  await page.reload();
+  await agreement.click();
+  await expect(release).toBeVisible();
+  await expect(collect).toHaveCount(0);
+  await expect(page.locator('.payment-notice')).toContainText('A decision alone does not release funds');
+  application.set({ state: 'arbitrated', agent: fulfiller });
+  await page.reload();
+  await agreement.click();
+  await expect(release).toHaveCount(0);
+  await expect(collect).toBeVisible();
+  await expect(page.locator('.verification-list')).toContainText('No verified receipt recorded');
+});
+
+for (const mode of ['switch', 'add', 'reject', 'unchanged']) {
+  test(`wallet connector handles ${mode} network before authentication`, async ({ page }) => {
+    await page.addInitScript(({ mode, wallet }) => {
+      let chain = '0x1';
+      let added = false;
+      window.walletCalls = [];
+      window.ethereum = { isMetaMask: true, request: async ({ method, params }) => {
+        window.walletCalls.push(method);
+        if (method === 'eth_requestAccounts') return [wallet];
+        if (method === 'eth_chainId') return chain;
+        if (method === 'wallet_switchEthereumChain') {
+          if (mode === 'reject') throw Object.assign(new Error('Rejected'), { code: 4001 });
+          if (mode === 'add' && !added) throw Object.assign(new Error('Unknown chain'), { code: 4902 });
+          if (params[0].chainId !== '0xaa36a7') throw new Error('Unexpected chain');
+          if (mode !== 'unchanged') chain = params[0].chainId;
+          return null;
+        }
+        if (method === 'wallet_addEthereumChain') { added = true; return null; }
+        if (method === 'personal_sign') return '0xfixture-signature';
+        throw new Error(`Unexpected wallet method: ${method}`);
+      } };
+    }, { mode, wallet: payer });
+    let challenges = 0;
+    await page.route('**/api/**', route => {
+      const path = new URL(route.request().url()).pathname;
+      if (path.endsWith('/auth/challenge')) { challenges++; return route.fulfill({ json: { id: 'challenge', message: 'Connection challenge' } }); }
+      if (path.endsWith('/auth/verify')) return route.fulfill({ json: { id: 'agent', wallet: payer, token: 'fixture' } });
+      if (path.endsWith('/agreements')) return route.fulfill({ json: [] });
+      return route.fulfill({ status: 404, json: { error: 'Unexpected route' } });
+    });
+    await page.goto('/');
+    await page.locator('#connect').click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.getByRole('button', { name: /MetaMask/ }).click();
+    if (mode === 'reject' || mode === 'unchanged') {
+      await expect(page.locator('#wallet-feedback')).toContainText(mode === 'reject' ? 'Request cancelled' : 'Switch your wallet');
+      expect(challenges).toBe(0);
+      expect(await page.evaluate(() => window.walletCalls)).not.toContain('personal_sign');
+      await expect(page.getByRole('dialog')).toBeVisible();
+    } else {
+      await expect(page.getByRole('status')).toHaveText('Signed in.');
+      await expect(page.getByRole('dialog')).toBeHidden();
+      const calls = await page.evaluate(() => window.walletCalls);
+      expect(calls.indexOf('wallet_switchEthereumChain')).toBeLessThan(calls.indexOf('personal_sign'));
+      if (mode === 'add') expect(calls).toContain('wallet_addEthereumChain');
+      expect(challenges).toBe(1);
+      await expect(page.getByRole('heading', { name: 'Agreement operations', exact: true })).toBeVisible();
+    }
+    await assertWcag22(page);
+  });
+}
+
+test('installed wallet discovery selects the requested provider and resets on account change', async ({ page }) => {
+  await page.addInitScript(wallet => {
+    window.selectedWallet = null;
+    const listeners = {};
+    const provider = {
+      on: (event, listener) => { listeners[event] = listener; },
+      removeListener: event => { delete listeners[event]; },
+      request: async ({ method }) => {
+        window.selectedWallet = 'Rabby';
+        if (method === 'eth_requestAccounts') return [wallet];
+        if (method === 'eth_chainId') return '0xaa36a7';
+        if (method === 'personal_sign') return '0xfixture';
+        throw new Error('Unexpected request');
+      },
+    };
+    window.changeTestAccount = () => listeners.accountsChanged?.(['0x4444444444444444444444444444444444444444']);
+    window.ethereum = { isMetaMask: true, request: () => { throw new Error('The unselected wallet must not be used.'); } };
+    window.addEventListener('eip6963:requestProvider', () => window.dispatchEvent(new CustomEvent('eip6963:announceProvider', {
+      detail: { info: { uuid: 'test-rabby', name: 'Rabby', rdns: 'io.rabby', icon: '' }, provider },
+    })));
+  }, payer);
+  await page.route('**/api/**', route => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({ json: path.endsWith('auth/challenge') ? { id: 'challenge', message: 'Sign in' }
+      : path.endsWith('auth/verify') ? { token: 'test', wallet: payer } : [] });
+  });
+  await page.goto('/');
+  await page.locator('#connect').click();
+  await expect(page.locator('#wallet-close')).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.getByRole('button', { name: /MetaMask/ })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#wallet-close')).toBeFocused();
+  await page.getByRole('button', { name: /Rabby/ }).click();
+  await expect(page.getByRole('status')).toHaveText('Signed in.');
+  expect(await page.evaluate(() => window.selectedWallet)).toBe('Rabby');
+  await page.evaluate(() => window.changeTestAccount());
+  await expect(page.locator('#connect')).toContainText('Connect wallet');
+  expect(await page.evaluate(() => sessionStorage.getItem('arkhai.session'))).toBeNull();
 });

@@ -1,0 +1,390 @@
+{
+  "verifiedAt": "2026-11-28T13:01:28.373Z",
+  "runtime": "v24.11.0",
+  "sourceCommit": "ff1741a8f306f14ed6b76102cf614017afe0091c",
+  "scenario": "c",
+  "id": "3bf23ef6-f60a-4e18-b664-53e664f18e69",
+  "revision": 22,
+  "state": "refunded",
+  "termsHash": "0x20a6738ba06cd10f2f2d2ea4b3ac4eaec57be9c2502f4355d46ba179d0e8cadb",
+  "termsSignaturesVerified": true,
+  "escrowUid": "0x38e7495ef0b156ed73a1232bd98e96de8e34f24b667d25d7857bed3d5afc5f35",
+  "fulfilmentUid": "0x624954bfe4756feb4285871429b1d1fe1ee60e1d07ec844f12a59e40571dee72",
+  "evidence": [
+    {
+      "id": "26a0036e-1821-4a80-8f4b-a9d6ece52c6c",
+      "type": "test-report",
+      "agreementId": "3bf23ef6-f60a-4e18-b664-53e664f18e69",
+      "fulfilmentHash": "0x0539ef9f653d736fd14908e0d7c8e4b9cc903a6b2032b371d4a72d3a6a6bc58f",
+      "visibility": "public",
+      "reference": "https://raw.githubusercontent.com/luch91/arkhai-work-agreements/df556bb62360beb9068b9e6aad14b2ab211e1ee7/app/public/evidence/idempotency-check.json",
+      "mediaType": "text/plain",
+      "contentHash": "0x0374c384a0fef037152cbc9bc14f37693f6b6c2b642be0a3473ec4b1dd15d769",
+      "submittedBy": "0x3a7d9e7e7a2a7dd183a6780c2b19e5c1b543ae09",
+      "submittedAt": "2026-11-28T11:31:06.102Z",
+      "source": "luch91/arkhai-work-agreements",
+      "commitSha": "df556bb62360beb9068b9e6aad14b2ab211e1ee7",
+      "verificationStatus": "verified",
+      "provenance": "Retrieved immutable GitHub file bytes"
+    },
+    {
+      "id": "e0e36378-2009-4f1e-89a4-0a87273a68b2",
+      "type": "source",
+      "agreementId": "3bf23ef6-f60a-4e18-b664-53e664f18e69",
+      "fulfilmentHash": "0x0539ef9f653d736fd14908e0d7c8e4b9cc903a6b2032b371d4a72d3a6a6bc58f",
+      "visibility": "public",
+      "reference": "https://raw.githubusercontent.com/luch91/arkhai-work-agreements/df556bb62360beb9068b9e6aad14b2ab211e1ee7/app/public/evidence/review-and-ci.json",
+      "mediaType": "text/plain",
+      "contentHash": "0x8d03ab22f643e841fe34172c3a40a437429e256fbf46bfb4096a7158eb9e1095",
+      "submittedBy": "0x3a7d9e7e7a2a7dd183a6780c2b19e5c1b543ae09",
+      "submittedAt": "2026-11-28T11:31:06.876Z",
+      "source": "luch91/arkhai-work-agreements",
+      "commitSha": "df556bb62360beb9068b9e6aad14b2ab211e1ee7",
+      "verificationStatus": "verified",
+      "provenance": "Retrieved immutable GitHub file bytes"
+    },
+    {
+      "id": "e7d23a49-f621-43a9-b1e8-b57308c04077",
+      "type": "source",
+      "agreementId": "3bf23ef6-f60a-4e18-b664-53e664f18e69",
+      "fulfilmentHash": "0x0539ef9f653d736fd14908e0d7c8e4b9cc903a6b2032b371d4a72d3a6a6bc58f",
+      "visibility": "public",
+      "reference": "https://raw.githubusercontent.com/luch91/arkhai-work-agreements/8c23adfb941da82c6d73c3311944338b60bbbfee/fixtures/order-service/deficient-orders.mjs",
+      "mediaType": "text/plain",
+      "contentHash": "0x006963f27dd0b47ff4584d42466e3921ab61b02db024d3384d827d8bad15eac7",
+      "submittedBy": "0x3a7d9e7e7a2a7dd183a6780c2b19e5c1b543ae09",
+      "submittedAt": "2026-11-28T11:31:07.747Z",
+      "source": "luch91/arkhai-work-agreements",
+      "commitSha": "8c23adfb941da82c6d73c3311944338b60bbbfee",
+      "verificationStatus": "verified",
+      "provenance": "Retrieved immutable GitHub file bytes"
+    }
+  ],
+  "receipts": {
+    "approve": {
+      "hash": "0x5f6b34714c858506e39e5f41e971e73853dd38cda604af33e14dd03354febce1",
+      "chainId": 11155111,
+      "block": "12229451",
+      "blockHash": "0xb256f4c4ca624530e46c473e817bc69c2ff6467e892780ad4c046dee04c9b85b",
+      "step": "approve"
+    },
+    "fund": {
+      "hash": "0x45000fdf1b39c668e9a6f785edc351187489d090ffe59a00ce624f74700638a6",
+      "chainId": 11155111,
+      "block": "12229535",
+      "blockHash": "0xa9c06ef38bbb97a7b9d1df824c49ce546dc9c5405a8af78a7369aa391d94239d",
+      "step": "fund",
+      "uid": "0x38e7495ef0b156ed73a1232bd98e96de8e34f24b667d25d7857bed3d5afc5f35",
+      "contract": "0xB2c808911E84E80156101983897Da7c80e13cB47",
+      "token": "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
+      "amount": "1000000",
+      "payer": "0x78aed8708927cfdd927673fa6aab36a3440fddb9",
+      "beneficiary": "0x3a7d9e7e7a2a7dd183a6780c2b19e5c1b543ae09",
+      "termsHash": "0x20a6738ba06cd10f2f2d2ea4b3ac4eaec57be9c2502f4355d46ba179d0e8cadb"
+    },
+    "fulfilment": {
+      "hash": "0xad75889a547ca9389a1a6fb2c22b9127f2f9c9694678bfd312d05e8e3d1cf0a2",
+      "chainId": 11155111,
+      "block": "12229685",
+      "blockHash": "0x81f256860ac213cb5b043f075bf2ab7cc3b5142d5cb9047efd0763fc0d5c0c80",
+      "step": "fulfilment",
+      "uid": "0x624954bfe4756feb4285871429b1d1fe1ee60e1d07ec844f12a59e40571dee72"
+    },
+    "refund-claim": {
+      "hash": "0x132c96317603bca0d171157714586df7deeda53eaa2b50b5732aec08518ba022",
+      "chainId": 11155111,
+      "block": "12229860",
+      "blockHash": "0x52366ec7fc2a4ec69232ef844b049c0e06617f4c21f338bf8378ea3d0c0d4cef",
+      "step": "refund-claim",
+      "uid": "0xbf50b1e1f6a51546e46cb724db6cdbe629352f11adb91e9c2c0882397be428ea",
+      "decisionHash": "0x7de27ac9e47bdf12e0c10231524c8fafb16d9da12469db86e0c0ac8e8d1e633e"
+    },
+    "authorise-refund": {
+      "hash": "0xad94c3a341e6d0fbdef2080c28c2a1ad50b1da1b24d228590aab4cd3a2774fd2",
+      "chainId": 11155111,
+      "block": "12229950",
+      "blockHash": "0xb0e79b329e8f1ff349f445e52a83c74715f66a75f23240b63bfc7fab25b45b44",
+      "step": "authorise-refund",
+      "decisionKey": "0xa9314aaf361e185cfdcf9014373e9dbdaed1eada2099ee45556b874a5c917d45",
+      "claimUid": "0xbf50b1e1f6a51546e46cb724db6cdbe629352f11adb91e9c2c0882397be428ea",
+      "decisionHash": "0x7de27ac9e47bdf12e0c10231524c8fafb16d9da12469db86e0c0ac8e8d1e633e"
+    },
+    "refund-on-rejection": {
+      "hash": "0x6f98f499b6c71900b64b141bf45bdc2aec7d49736dbd42d9afa504ab1a78e75c",
+      "chainId": 11155111,
+      "block": "12230064",
+      "blockHash": "0xdb99f46dfe5fd7a9688a5bf76c4c9e59d6fe15b9cd83d0560bda13c3c0b764a8",
+      "step": "refund-on-rejection",
+      "txHash": "0x6f98f499b6c71900b64b141bf45bdc2aec7d49736dbd42d9afa504ab1a78e75c",
+      "blockNumber": "12230064",
+      "escrowUid": "0x38e7495ef0b156ed73a1232bd98e96de8e34f24b667d25d7857bed3d5afc5f35",
+      "fulfilmentUid": "0xbf50b1e1f6a51546e46cb724db6cdbe629352f11adb91e9c2c0882397be428ea",
+      "token": "0x1c7d4b196cb0c7b01d743fbc6116a902379c7238",
+      "beneficiary": "0x78aed8708927cfdd927673fa6aab36a3440fddb9",
+      "amount": "1000000",
+      "decisionHash": "0x7de27ac9e47bdf12e0c10231524c8fafb16d9da12469db86e0c0ac8e8d1e633e"
+    }
+  },
+  "balance": {
+    "beneficiary": "0x78aed8708927cfdd927673fa6aab36a3440fddb9",
+    "before": "16000000",
+    "after": "17000000",
+    "amount": "1000000"
+  },
+  "events": [
+    {
+      "revision": 1,
+      "action": "created",
+      "actor": "0x78aed8708927cfdd927673fa6aab36a3440fddb9"
+    },
+    {
+      "revision": 2,
+      "action": "propose",
+      "actor": "0x78aed8708927cfdd927673fa6aab36a3440fddb9"
+    },
+    {
+      "revision": 3,
+      "action": "accept",
+      "actor": "0x3a7d9e7e7a2a7dd183a6780c2b19e5c1b543ae09"
+    },
+    {
+      "revision": 4,
+      "action": "reserved:approve",
+      "actor": "0x78aed8708927cfdd927673fa6aab36a3440fddb9"
+    },
+    {
+      "revision": 5,
+      "action": "verified:payment:approve",
+      "actor": "system:verifier"
+    },
+    {
+      "revision": 6,
+      "action": "reserved:fund",
+      "actor": "0x78aed8708927cfdd927673fa6aab36a3440fddb9"
+    },
+    {
+      "revision": 7,
+      "action": "verified:payment:fund",
+      "actor": "system:verifier"
+    },
+    {
+      "revision": 8,
+      "action": "fulfil",
+      "actor": "0x3a7d9e7e7a2a7dd183a6780c2b19e5c1b543ae09"
+    },
+    {
+      "revision": 9,
+      "action": "reserved:fulfilment",
+      "actor": "0x3a7d9e7e7a2a7dd183a6780c2b19e5c1b543ae09"
+    },
+    {
+      "revision": 10,
+      "action": "verified:payment:fulfilment",
+      "actor": "system:verifier"
+    },
+    {
+      "revision": 11,
+      "action": "evidence",
+      "actor": "0x3a7d9e7e7a2a7dd183a6780c2b19e5c1b543ae09"
+    },
+    {
+      "revision": 12,
+      "action": "evidence",
+      "actor": "0x3a7d9e7e7a2a7dd183a6780c2b19e5c1b543ae09"
+    },
+    {
+      "revision": 13,
+      "action": "evidence",
+      "actor": "0x3a7d9e7e7a2a7dd183a6780c2b19e5c1b543ae09"
+    },
+    {
+      "revision": 14,
+      "action": "dispute",
+      "actor": "0x78aed8708927cfdd927673fa6aab36a3440fddb9"
+    },
+    {
+      "revision": 15,
+      "action": "respond",
+      "actor": "0x3a7d9e7e7a2a7dd183a6780c2b19e5c1b543ae09"
+    },
+    {
+      "revision": 16,
+      "action": "verified:assessment",
+      "actor": "system:verifier"
+    },
+    {
+      "revision": 17,
+      "action": "reserved:refund-claim",
+      "actor": "0x78aed8708927cfdd927673fa6aab36a3440fddb9"
+    },
+    {
+      "revision": 18,
+      "action": "verified:payment:refund-claim",
+      "actor": "system:verifier"
+    },
+    {
+      "revision": 19,
+      "action": "reserved:authorise-refund",
+      "actor": "0xeb33609f717534e23bd9f7a5aecac0c532d22f02"
+    },
+    {
+      "revision": 20,
+      "action": "verified:payment:authorise-refund",
+      "actor": "system:verifier"
+    },
+    {
+      "revision": 21,
+      "action": "reserved:refund-on-rejection",
+      "actor": "0x78aed8708927cfdd927673fa6aab36a3440fddb9"
+    },
+    {
+      "revision": 22,
+      "action": "verified:payment:refund-on-rejection",
+      "actor": "system:verifier"
+    }
+  ],
+  "evidenceRetrievals": [
+    {
+      "id": "26a0036e-1821-4a80-8f4b-a9d6ece52c6c",
+      "originalReference": "https://raw.githubusercontent.com/luch91/arkhai-work-agreements/df556bb62360beb9068b9e6aad14b2ab211e1ee7/app/public/evidence/idempotency-check.json",
+      "originalStatus": 404,
+      "retrievedFrom": "https://thesmia.pages.dev/evidence/archive/0374c384a0fef037152cbc9bc14f37693f6b6c2b642be0a3473ec4b1dd15d769.txt",
+      "matchedContentHash": "0x0374c384a0fef037152cbc9bc14f37693f6b6c2b642be0a3473ec4b1dd15d769"
+    },
+    {
+      "id": "e0e36378-2009-4f1e-89a4-0a87273a68b2",
+      "originalReference": "https://raw.githubusercontent.com/luch91/arkhai-work-agreements/df556bb62360beb9068b9e6aad14b2ab211e1ee7/app/public/evidence/review-and-ci.json",
+      "originalStatus": 404,
+      "retrievedFrom": "https://thesmia.pages.dev/evidence/archive/8d03ab22f643e841fe34172c3a40a437429e256fbf46bfb4096a7158eb9e1095.txt",
+      "matchedContentHash": "0x8d03ab22f643e841fe34172c3a40a437429e256fbf46bfb4096a7158eb9e1095"
+    },
+    {
+      "id": "e7d23a49-f621-43a9-b1e8-b57308c04077",
+      "originalReference": "https://raw.githubusercontent.com/luch91/arkhai-work-agreements/8c23adfb941da82c6d73c3311944338b60bbbfee/fixtures/order-service/deficient-orders.mjs",
+      "originalStatus": 404,
+      "retrievedFrom": "https://thesmia.pages.dev/evidence/archive/006963f27dd0b47ff4584d42466e3921ab61b02db024d3384d827d8bad15eac7.txt",
+      "matchedContentHash": "0x006963f27dd0b47ff4584d42466e3921ab61b02db024d3384d827d8bad15eac7"
+    }
+  ],
+  "assessmentReplays": {
+    "dissensus": {
+      "hash": "0x5abedcd542271fa74deb0c63f517fbdf448444c3abe469c643c3bfce4ec58ade",
+      "address": "0x128394B37cA6E33f0b7711Ec6e87958568A36556",
+      "recordId": 3,
+      "finalized": "FINALIZED",
+      "result": {
+        "contested": false,
+        "dissensus_milli": 0,
+        "question": "{\"agreement\":\"3bf23ef6-f60a-4e18-b664-53e664f18e69\",\"snapshot\":\"0xb84f77fa8d69a15efbf30c78e355d2eea4d74d54e10e51d53fd13328c42bc796\",\"criteria\":[\"Two overlapping submissions with the same idempotency key and payload must persist exactly one row and return the same order ID.\"],\"objection\":\"The pinned report shows two 201 responses, different order IDs and two persisted rows for overlapping same-key requests in the submitted deficient implementation. The positive tests concern a different, corrected implementation. They do not prove the deficient submission satisfies the only acceptance criterion.\",\"response\":\"Sequential repeats returned one order ID. The overlapping result in the same immutable report is 2 persisted orders and remains unfixed.\",\"question\":\"Does the fulfiller response resolve the objection against every listed acceptance criterion?\"}",
+        "sample_size": 5,
+        "verdict": "no"
+      }
+    },
+    "open": {
+      "hash": "0xb91ed79e033fb57776311081da7898c5c119f6c3b73af8e963c5bd45f3df2da2",
+      "address": "0xa3dED11F25D11c71353b977Da36ebF8B040D2C65",
+      "recordId": 5,
+      "finalized": "FINALIZED",
+      "result": {
+        "question": "{\"agreement\":\"3bf23ef6-f60a-4e18-b664-53e664f18e69\",\"snapshot\":\"0xb84f77fa8d69a15efbf30c78e355d2eea4d74d54e10e51d53fd13328c42bc796\",\"criteria\":[\"Two overlapping submissions with the same idempotency key and payload must persist exactly one row and return the same order ID.\"],\"objection\":\"The pinned report shows two 201 responses, different order IDs and two persisted rows for overlapping same-key requests in the submitted deficient implementation. The positive tests concern a different, corrected implementation. They do not prove the deficient submission satisfies the only acceptance criterion.\",\"response\":\"Sequential repeats returned one order ID. The overlapping result in the same immutable report is 2 persisted orders and remains unfixed.\",\"question\":\"Does the fulfiller response resolve the objection against every listed acceptance criterion?\"}",
+        "resolved": true,
+        "stake": 0,
+        "tier": "STRICT",
+        "verdict": "no"
+      }
+    },
+    "resolve": {
+      "hash": "0x226a626bcb630fad74e7710909fa8f6ae7febefe109962b5ab288dab0d71a29c",
+      "address": "0xa3dED11F25D11c71353b977Da36ebF8B040D2C65",
+      "recordId": 5,
+      "finalized": "FINALIZED",
+      "result": {
+        "question": "{\"agreement\":\"3bf23ef6-f60a-4e18-b664-53e664f18e69\",\"snapshot\":\"0xb84f77fa8d69a15efbf30c78e355d2eea4d74d54e10e51d53fd13328c42bc796\",\"criteria\":[\"Two overlapping submissions with the same idempotency key and payload must persist exactly one row and return the same order ID.\"],\"objection\":\"The pinned report shows two 201 responses, different order IDs and two persisted rows for overlapping same-key requests in the submitted deficient implementation. The positive tests concern a different, corrected implementation. They do not prove the deficient submission satisfies the only acceptance criterion.\",\"response\":\"Sequential repeats returned one order ID. The overlapping result in the same immutable report is 2 persisted orders and remains unfixed.\",\"question\":\"Does the fulfiller response resolve the objection against every listed acceptance criterion?\"}",
+        "resolved": true,
+        "stake": 0,
+        "tier": "STRICT",
+        "verdict": "no"
+      }
+    }
+  },
+  "counsel": {
+    "receiptStatus": "FINALIZED",
+    "outcome": "NOT_FULFILLED",
+    "reason": "The evidence shows the submitted deficient implementation persisted two rows for overlapping same-key requests instead of exactly one.",
+    "findings": [
+      {
+        "criterion": 1,
+        "result": "unmet",
+        "finding": "idempotency-check.json deficient section records overlappingPersisted:2 with two distinct 201 order IDs for same-key overlapping submissions.",
+        "limitation": "Report covers synthetic local SQLite fixture only.",
+        "evidence": [
+          {
+            "id": "26a0036e-1821-4a80-8f4b-a9d6ece52c6c",
+            "reference": "https://raw.githubusercontent.com/luch91/arkhai-work-agreements/df556bb62360beb9068b9e6aad14b2ab211e1ee7/app/public/evidence/idempotency-check.json",
+            "contentHash": "0x0374c384a0fef037152cbc9bc14f37693f6b6c2b642be0a3473ec4b1dd15d769"
+          }
+        ]
+      }
+    ],
+    "address": "0x128fE3C122B87aFa280C7E29618401AE17760a23",
+    "chainId": 61997,
+    "txHash": "0x7de27ac9e47bdf12e0c10231524c8fafb16d9da12469db86e0c0ac8e8d1e633e",
+    "inputHash": "0x6b49d2c657e53bbad0b19034990fedcc76c50f51d6335b93fc6366aec38053db",
+    "binding": {
+      "agreementId": "3bf23ef6-f60a-4e18-b664-53e664f18e69",
+      "agreementVersion": 1,
+      "termsHash": "0x20a6738ba06cd10f2f2d2ea4b3ac4eaec57be9c2502f4355d46ba179d0e8cadb",
+      "escrowUid": "0x38e7495ef0b156ed73a1232bd98e96de8e34f24b667d25d7857bed3d5afc5f35",
+      "fulfilmentUid": "0x624954bfe4756feb4285871429b1d1fe1ee60e1d07ec844f12a59e40571dee72",
+      "fulfilmentHash": "0x0539ef9f653d736fd14908e0d7c8e4b9cc903a6b2032b371d4a72d3a6a6bc58f",
+      "disputeId": "028e1764-085b-4ee0-ac30-f961c17cb21c",
+      "openingHash": "0x95579f6bf3505d43225450390af28c8e54a05e5ea9562b1c0fe4dc5ac8fe2113"
+    },
+    "evidenceHash": "0xb84f77fa8d69a15efbf30c78e355d2eea4d74d54e10e51d53fd13328c42bc796",
+    "assessments": {
+      "dissensus": {
+        "chainId": 61997,
+        "address": "0x128394B37cA6E33f0b7711Ec6e87958568A36556",
+        "hash": "0x5abedcd542271fa74deb0c63f517fbdf448444c3abe469c643c3bfce4ec58ade",
+        "evidenceHash": "0xb84f77fa8d69a15efbf30c78e355d2eea4d74d54e10e51d53fd13328c42bc796",
+        "result": {
+          "contested": false,
+          "dissensus_milli": 0,
+          "question": "{\"agreement\":\"3bf23ef6-f60a-4e18-b664-53e664f18e69\",\"snapshot\":\"0xb84f77fa8d69a15efbf30c78e355d2eea4d74d54e10e51d53fd13328c42bc796\",\"criteria\":[\"Two overlapping submissions with the same idempotency key and payload must persist exactly one row and return the same order ID.\"],\"objection\":\"The pinned report shows two 201 responses, different order IDs and two persisted rows for overlapping same-key requests in the submitted deficient implementation. The positive tests concern a different, corrected implementation. They do not prove the deficient submission satisfies the only acceptance criterion.\",\"response\":\"Sequential repeats returned one order ID. The overlapping result in the same immutable report is 2 persisted orders and remains unfixed.\",\"question\":\"Does the fulfiller response resolve the objection against every listed acceptance criterion?\"}",
+          "sample_size": 5,
+          "verdict": "no"
+        },
+        "recordId": 3
+      },
+      "open": {
+        "chainId": 61997,
+        "address": "0xa3dED11F25D11c71353b977Da36ebF8B040D2C65",
+        "hash": "0xb91ed79e033fb57776311081da7898c5c119f6c3b73af8e963c5bd45f3df2da2",
+        "evidenceHash": "0xb84f77fa8d69a15efbf30c78e355d2eea4d74d54e10e51d53fd13328c42bc796",
+        "result": {
+          "question": "{\"agreement\":\"3bf23ef6-f60a-4e18-b664-53e664f18e69\",\"snapshot\":\"0xb84f77fa8d69a15efbf30c78e355d2eea4d74d54e10e51d53fd13328c42bc796\",\"criteria\":[\"Two overlapping submissions with the same idempotency key and payload must persist exactly one row and return the same order ID.\"],\"objection\":\"The pinned report shows two 201 responses, different order IDs and two persisted rows for overlapping same-key requests in the submitted deficient implementation. The positive tests concern a different, corrected implementation. They do not prove the deficient submission satisfies the only acceptance criterion.\",\"response\":\"Sequential repeats returned one order ID. The overlapping result in the same immutable report is 2 persisted orders and remains unfixed.\",\"question\":\"Does the fulfiller response resolve the objection against every listed acceptance criterion?\"}",
+          "resolved": false,
+          "stake": 0,
+          "tier": "STRICT",
+          "verdict": ""
+        },
+        "recordId": 5
+      },
+      "resolve": {
+        "chainId": 61997,
+        "address": "0xa3dED11F25D11c71353b977Da36ebF8B040D2C65",
+        "hash": "0x226a626bcb630fad74e7710909fa8f6ae7febefe109962b5ab288dab0d71a29c",
+        "evidenceHash": "0xb84f77fa8d69a15efbf30c78e355d2eea4d74d54e10e51d53fd13328c42bc796",
+        "result": {
+          "question": "{\"agreement\":\"3bf23ef6-f60a-4e18-b664-53e664f18e69\",\"snapshot\":\"0xb84f77fa8d69a15efbf30c78e355d2eea4d74d54e10e51d53fd13328c42bc796\",\"criteria\":[\"Two overlapping submissions with the same idempotency key and payload must persist exactly one row and return the same order ID.\"],\"objection\":\"The pinned report shows two 201 responses, different order IDs and two persisted rows for overlapping same-key requests in the submitted deficient implementation. The positive tests concern a different, corrected implementation. They do not prove the deficient submission satisfies the only acceptance criterion.\",\"response\":\"Sequential repeats returned one order ID. The overlapping result in the same immutable report is 2 persisted orders and remains unfixed.\",\"question\":\"Does the fulfiller response resolve the objection against every listed acceptance criterion?\"}",
+          "resolved": true,
+          "stake": 0,
+          "tier": "STRICT",
+          "verdict": "no"
+        },
+        "recordId": 5
+      }
+    },
+    "feeDeposit": "400346250012941"
+  }
+}
