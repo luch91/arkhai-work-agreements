@@ -2,6 +2,8 @@
 
 ## Deployment
 
+Dependency remediation on 28 November 2026 supersedes the historical Zod risk acceptance below. The operator CLI now uses `src/alkahest-operator.mjs` with Viem and retained Alkahest 0.7.2 ABI artefacts, rather than loading `alkahest-ts`. The optional Zod peer is locked to patched 4.6.7 within Abitype's supported range. The unused local GenLayer CLI was removed from the isolated SDK package, and the compatibility frontend pins Vite 8.4.0. Run `npm run check:security` to audit all three complete lockfiles, including development tooling. No audit exclusion or major-version override is used.
+
 Cloudflare Pages serves the public Thesmia workspace at `https://thesmia.pages.dev`. The Pages Function proxies only `/api/*` to the unchanged Worker at `https://arkhai-work-agreements.uhlor-metreome.workers.dev`; the Worker remains the authenticated API and scheduled verifier. D1 database `arkhai-work-agreements` is bound as `DB`. The private Standard R2 bucket `arkhai-work-agreements-evidence` is bound as `EVIDENCE`. The Worker stores file bytes under the agreement ID and SHA-256. Only an authenticated participant can download them, and the Worker checks the digest on retrieval.
 
 The deployment stays within the Cloudflare Free architecture. As checked on 25 November 2026, Workers Free permits 100,000 requests/day, 10 ms CPU/request, 128 MB memory and 50 subrequests/request; D1 Free permits a 500 MB database, 5 GB/account and 50 queries/invocation; R2 Standard includes 10 GB-month, one million Class A and ten million Class B operations/month. The application adds tighter limits: 400 KB JSON, 256 KiB private uploads, bounded external evidence reads, at most three automatic-adjudication references, short RPC timeouts and one leased job per scheduler pass. Monitor account usage and fail closed when a platform quota interrupts verification. [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) · [D1 limits](https://developers.cloudflare.com/d1/platform/limits/) · [R2 pricing](https://developers.cloudflare.com/r2/pricing/)
@@ -19,7 +21,7 @@ The signed-message prefix remains `Arkhai Work Agreements` and historical accept
 | `SEPOLIA_MAX_GAS_WEI` | Authorised maximum per Sepolia action in base units. The Worker issues a capped quote before enabling payment. |
 | `STUDIO_NEXT_OPERATOR_KEY` | Worker secret for the dedicated Studio-dev signer already authorised by the deployed supervisor. |
 | `STUDIO_NEXT_MAX_FEE` | Authorised Studio-dev fee deposit per submission in base units. All pilot assessment calls use zero payable value. |
-| `STUDIO_NEXT_FUNDED_AGREEMENT` | Agreement whose assessment the dedicated test wallet is authorised to fund. |
+| `STUDIO_NEXT_FUNDED_AGREEMENT` | Explicit agreement ID, or comma-separated list of at most 20 IDs, whose assessments the dedicated test wallet is authorised to fund. Empty, wildcard or malformed configuration authorises no new submission. Existing submitted hashes can still be verified. |
 
 Only the Studio-dev operator key belongs in the Worker. Sepolia payer, fulfiller and oracle wallets authorise transactions locally. Deployments and contract interfaces are recorded in the [network decision](product-network.md). The NLA adapter uses the four-field demand ABI from the pinned upstream `nla.ts`, with the canonical work agreement as the demand and Counsel as the adjudicator. [Pinned NLA source](https://github.com/arkhai-io/natural-language-agreements/blob/13cd580ef2417e20c0507dd22fabb719fdf4c75a/nla.ts)
 

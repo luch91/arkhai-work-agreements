@@ -1,9 +1,10 @@
-param([ValidateSet('a','c')][string]$Case = 'a', [string]$EvidenceCommit, [switch]$PrepareOnly)
+param([ValidateSet('a','c')][string]$Case = 'a', [string]$EvidenceCommit, [switch]$PrepareOnly, [string]$RunId)
 
 $ErrorActionPreference = 'Stop'
 $vault = Join-Path $env:LOCALAPPDATA 'ArkhaiWorkAgreements-Testnet'
 $roles = @('payer', 'fulfiller', 'oracle')
 try {
+  if ($RunId) { $env:THESMIA_LIVE_RUN = $RunId }
   foreach ($role in $roles) {
     $encrypted = Get-Content -LiteralPath (Join-Path $vault "$role.dpapi") -Raw
     $secure = ConvertTo-SecureString $encrypted.Trim()
@@ -19,6 +20,7 @@ try {
   & node (Join-Path $PSScriptRoot 'phase-two-direct-acceptance.mjs') $vault $Case $stage $EvidenceCommit
   $result = $LASTEXITCODE
 } finally {
+  Remove-Item Env:THESMIA_LIVE_RUN -ErrorAction SilentlyContinue
   foreach ($role in $roles) { [Environment]::SetEnvironmentVariable("THESMIA_CASE_A_$role", $null) }
 }
 exit $result

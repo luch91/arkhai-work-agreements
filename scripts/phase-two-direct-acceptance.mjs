@@ -14,6 +14,9 @@ const [vault, caseLabel = 'a', stage = 'execute', evidenceCommit] = process.argv
 assert(vault, 'Pass the protected Windows testnet vault directory.');
 assert(['a', 'c'].includes(caseLabel) && ['prepare', 'execute'].includes(stage));
 const disputed = caseLabel === 'c';
+const runId = process.env.THESMIA_LIVE_RUN;
+assert(!runId || (!disputed && /^[a-z0-9-]{1,64}$/.test(runId)), 'A fresh run ID is supported only for direct acceptance.');
+const runLabel = runId ?? `phase-two-case-${caseLabel}`;
 const origin = disputed ? 'http://127.0.0.1:8796' : 'https://arkhai-work-agreements.uhlor-metreome.workers.dev';
 const endpoint = disputed ? origin : 'https://thesmia.pages.dev';
 const roles = JSON.parse(await readFile(join(vault, 'wallets.json'), 'utf8'));
@@ -25,8 +28,8 @@ for (const role of ['payer', 'fulfiller', 'oracle']) {
   signers[role] = privateKeyToAccount(keys[role]);
   assert.equal(signers[role].address.toLowerCase(), roles[role].toLowerCase());
 }
-const planPath = join(vault, `phase-two-case-${caseLabel}-plan.json`);
-const tag = `thesmia-v3-case-${caseLabel}`;
+const planPath = join(vault, `${runLabel}-plan.json`);
+const tag = runId ? `thesmia-${runId}` : `thesmia-v3-case-${caseLabel}`;
 const pin = disputed ? evidenceCommit : '5235c378384190aa600f35dfa229345b4b1bee12';
 assert(/^[a-f0-9]{40}$/.test(pin ?? ''), 'Pass the full published commit for the Case C evidence report.');
 const evidence = { type: disputed ? 'test-report' : 'source', repository: 'luch91/arkhai-work-agreements', commitSha: pin,
@@ -45,7 +48,7 @@ catch (error) {
   const tomorrow = Math.ceil(Date.now() / 1000) * 1000 + 86400000;
   terms = { fulfiller: roles.fulfiller,
     task: disputed ? 'Thesmia v3 Case C: deduplicate simultaneous retry requests in the order-service fixture.'
-      : 'Thesmia v3 Case A: deliver the commit-pinned order-service regression test.',
+      : runId ? `Thesmia settlement console live check: ${runId}` : 'Thesmia v3 Case A: deliver the commit-pinned order-service regression test.',
     deliverables: [reference], criteria: [disputed
       ? 'Two overlapping submissions with the same idempotency key and payload must persist exactly one row and return the same order ID.'
       : 'Provide the exact immutable test source and retain its verified content hash.'],
@@ -103,7 +106,7 @@ async function acceptAction(role, action, message) {
 }
 async function payment(step, role) {
   const operator = fileURLToPath(new URL('./agent-payment.mjs', import.meta.url));
-  const journal = join(vault, `phase-two-case-${caseLabel}-${step}.json`);
+  const journal = join(vault, `${runLabel}-${step}.json`);
   for (let attempt = 0; attempt < 45; attempt++) {
     const result = spawnSync(process.execPath, [operator, endpoint, id, step, journal], { encoding: 'utf8', timeout: 100_000,
       env: { ...process.env, SEPOLIA_OPERATOR_KEY: keys[role], SEPOLIA_MAX_GAS_WEI: '100000000000000',

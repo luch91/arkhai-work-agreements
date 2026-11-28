@@ -1,5 +1,7 @@
 # Requirements traceability
 
+The [current finalisation log](finalization-progress.md) records remediation beyond this historical matrix. In particular, current lockfiles no longer require temporary acceptance of the Zod tooling finding. Matrix-wide completion remains pending the final hosted release and requirement-by-requirement reconciliation.
+
 Baseline: `Agent_Work_Agreements_Fair_Payment_Settlement_Handover_v2.docx`, SHA-256 `84d5fdaec11fbbbca93e8b9a718b8855f198c04cc26f61538dae7df8705e30a4`. This audit was performed on 25 November 2026. `COMPLETE` means both an implementation and proportionate proof exist; documentation alone is never treated as proof. Evidence levels are identified as **unit**, **integration**, **fixture**, **deployed**, or **live chain**.
 
 ## Matrix

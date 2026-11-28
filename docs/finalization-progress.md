@@ -1,0 +1,26 @@
+# Handover finalisation
+
+The active assignment is to close the outstanding requirements in the v2 handover before preparing the demo video. Baseline document SHA-256: `84d5fdaec11fbbbca93e8b9a718b8855f198c04cc26f61538dae7df8705e30a4`. This log supplements historical closure evidence; it does not turn an isolated receipt or fixture into proof of a complete hosted product.
+
+## Dependency remediation completed locally
+
+On 28 November 2026, all three complete npm dependency trees reported zero vulnerabilities, including development dependencies. Root `alkahest-ts@0.7.2` was removed rather than downgraded or forced across its declared Zod range. The retained optional Abitype peer now resolves to Zod 4.6.7, which is within its supported range. The unused isolated GenLayer CLI was removed because no project command invokes it; this removes its vulnerable Vitest and Tinypool dependencies. The compatibility frontend now pins Vite 8.4.0.
+
+The standalone settlement CLI remains available with its prior command syntax, signed acceptance checks, live chain checks, finality checks, predecessor receipt validation, operator role validation, per-action gas ceiling, single-write guard and durable submission journal. It uses a narrow direct-Viem operator adapter and ABI-only snapshots from the previously locked Alkahest 0.7.2 artefacts. The snapshots retain package source paths and original artefact digests. No new escrow protocol or contract deployment was introduced.
+
+Validation completed: 54 root tests, six isolated Studio-dev compatibility tests, compatibility frontend production build, and `npm run check:security`. Added tests cover exact calldata for all six operator writes, equality with the hosted funding adapter, schema/UID/issuer validation and rejection of ambiguous or substituted attestation events. The original gas-cap and record-before-return test remains. Audit JSON is retained in `artifacts/finalization/`. CI now runs the three-tree security audit. Historical risk acceptance is superseded for the current lockfiles.
+
+## Product work in progress
+
+The dashboard now derives all eight required agreement categories from persisted records, provides category filtering and recent persisted event history, and shows evidence media type, submitter, timestamp, provenance and pinned commit. The dispute panel now exposes frozen/opening commitments, assessment job progress, Penumbra record IDs and results, network/contract/transaction references, Counsel input hash and prior decisions. Browser and accessibility validation of these additions is in progress.
+
+## Remaining release gates
+
+1. Finish browser verification and visual inspection for the final dashboard, including Firefox/WebKit and manual assistive technology verification where required.
+2. Recover or replace the missing historical PR, exact-commit CI and reproducible staging evidence with a complete new evidence package. Preserve historical immutable records.
+3. Enable and prove a bounded hosted disputed-rejection/refund path and a newly permitted hosted assessment. Keep explicit signer, per-action fee caps and case authority.
+4. Verify a distinct live expired-escrow reclaim with the original payer, exact token return and escrow revocation.
+5. Publish the current frontend/backend through the existing Cloudflare projects, verify served bytes, binding/secret preservation and protected records, then rerun hosted checks.
+6. Reconcile every v2 requirement and retain a clear readiness report. Only then report readiness for the owner-facing demo video; do not create the video during this finalisation assignment.
+
+The goal remains active. This checkpoint is not final sign-off.

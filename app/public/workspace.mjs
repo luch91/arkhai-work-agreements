@@ -1,3 +1,5 @@
+import { ensureSepolia, discoverWallets, walletError, SEPOLIA_CHAIN_ID } from './wallet.mjs';
+
 const byId = id => document.getElementById(id);
 const record = byId('record');
 const tokenKey = 'arkhai.session';
@@ -7,6 +9,9 @@ let current;
 let delegate;
 let busy = false;
 let view = 0;
+let agreements = [];
+let workspaceView = 'dashboard';
+let unbindWallet;
 
 const stage = value => value.replaceAll('_', ' ');
 const nodes = (tag, content, className) => {
@@ -31,7 +36,9 @@ async function api(path, options = {}) {
   });
   if (!response.ok) {
     const failure = await response.json().catch(() => ({}));
-    throw new Error(failure.error || 'The request did not complete.');
+    throw new Error(failure.error || (response.status === 404
+      ? 'The sign-in and agreement API is unavailable on this server. Start the app with npm run app:preview.'
+      : `The agreement service returned HTTP ${response.status}. Please retry.`));
   }
   return response;
 }
@@ -48,7 +55,7 @@ async function task(button, pending, operation) {
   else button.disabled = true;
   status(pending);
   try { await operation(); }
-  catch (error) { status(error.message, true); }
+  catch (error) { status(walletError(error), true); }
   finally {
     busy = false;
     if (keepFocus) button.removeAttribute('aria-disabled');
@@ -64,9 +71,13 @@ function button(label, handler, secondary = false) {
 }
 
 async function walletAccounts() {
-  delegate = window.ethereum;
+  delegate ??= getWallets()[0]?.provider;
   if (!delegate) throw new Error('Open the workspace in a browser with an Ethereum wallet.');
-  return delegate.request({ method: 'eth_requestAccounts' });
+  const accounts = await delegate.request({ method: 'eth_requestAccounts' });
+  if (!accounts?.length) throw new Error('Unlock your wallet and select an account to continue.');
+  await ensureSepolia(delegate);
+  byId('network-control').textContent = 'Ethereum Sepolia';
+  return accounts;
 }
 
 async function activeWallet() {
@@ -80,28 +91,116 @@ const sign = (message, owner) => {
   return delegate.request({ method: 'personal_sign', params: [`0x${bytes}`, owner] });
 };
 
-byId('connect').onclick = () => task(byId('connect'), 'Waiting for your wallet…', async () => {
-  const [owner] = await walletAccounts();
-  const { id, message } = await post('auth/challenge', { wallet: owner });
-  const signed = await post('auth/verify', { id, signature: await sign(message, owner) });
-  token = signed.token;
-  sessionStorage.setItem(tokenKey, token);
-  agent = { id: signed.id, wallet: signed.wallet };
-  await enter();
-});
+const getWallets = discoverWallets(() => { if (byId('wallet-dialog').open && !agent && !busy) renderWalletOptions(); });
+
+function clearSession(message = 'Wallet disconnected.') {
+  view++;
+  token = null;
+  agent = null;
+  current = null;
+  agreements = [];
+  byId('workspace-summary').hidden = true;
+  unbindWallet?.();
+  unbindWallet = null;
+  delegate = null;
+  sessionStorage.removeItem(tokenKey);
+  byId('connect').textContent = '◈ Connect wallet';
+  byId('intro').hidden = false;
+  byId('agreements').replaceChildren(empty('Connect to view your agreements.'));
+  byId('wallet-dialog').close();
+  renderDashboard();
+  status(message);
+}
+
+function bindWallet(provider) {
+  unbindWallet?.();
+  const accountsChanged = accounts => {
+    if (agent && accounts[0]?.toLowerCase() !== agent.wallet) clearSession('Wallet account changed. Connect again with the selected account.');
+  };
+  const chainChanged = chainId => {
+    byId('network-control').textContent = chainId.toLowerCase() === SEPOLIA_CHAIN_ID ? 'Ethereum Sepolia' : 'Switch to Sepolia';
+    if (chainId.toLowerCase() !== SEPOLIA_CHAIN_ID) status('Your wallet is on another network. Switch to Ethereum Sepolia before continuing.', true);
+  };
+  provider.on?.('accountsChanged', accountsChanged);
+  provider.on?.('chainChanged', chainChanged);
+  unbindWallet = () => {
+    provider.removeListener?.('accountsChanged', accountsChanged);
+    provider.removeListener?.('chainChanged', chainChanged);
+  };
+}
+
+async function connectWallet(wallet, control) {
+  await task(control, 'Connecting wallet…', async () => {
+    delegate = wallet.provider;
+    byId('wallet-feedback').textContent = 'Confirm the connection and Sepolia network in your wallet.';
+    try {
+      const [owner] = await walletAccounts();
+      byId('wallet-feedback').textContent = 'Sign the connection message in your wallet.';
+      const { id, message } = await post('auth/challenge', { wallet: owner });
+      const signature = await sign(message, owner);
+      await ensureSepolia(delegate);
+      const signed = await post('auth/verify', { id, signature });
+      token = signed.token;
+      sessionStorage.setItem(tokenKey, token);
+      agent = { id: signed.id, wallet: signed.wallet };
+      bindWallet(delegate);
+      byId('wallet-dialog').close();
+      await enter();
+    } catch (error) {
+      byId('wallet-feedback').textContent = walletError(error);
+      throw error;
+    }
+  });
+}
+
+function renderWalletOptions() {
+  const options = byId('wallet-options');
+  const wallets = getWallets();
+  options.replaceChildren(...wallets.map(wallet => {
+    const control = nodes('button', undefined, 'wallet-option');
+    control.type = 'button';
+    control.append(nodes('span', wallet.name.slice(0, 1), 'wallet-monogram'), nodes('strong', wallet.name), nodes('span', 'Detected', 'wallet-detected'));
+    control.onclick = () => { if (!busy) void connectWallet(wallet, control); };
+    return control;
+  }));
+  if (!wallets.length) options.append(empty('No wallet detected. Open this page in a wallet-enabled browser or install an Ethereum wallet extension, then refresh.'));
+}
+
+byId('connect').onclick = () => {
+  if (busy) return;
+  byId('wallet-feedback').textContent = '';
+  byId('wallet-account').hidden = !agent;
+  byId('wallet-options').hidden = Boolean(agent);
+  byId('wallet-description').hidden = Boolean(agent);
+  byId('wallet-title').textContent = agent ? 'Connected wallet' : 'Connect a wallet';
+  if (agent) byId('wallet-address').textContent = agent.wallet;
+  else renderWalletOptions();
+  byId('wallet-dialog').showModal();
+  window.dispatchEvent(new Event('eip6963:requestProvider'));
+};
+byId('wallet-close').onclick = () => { if (!busy) byId('wallet-dialog').close(); };
+byId('wallet-dialog').addEventListener('cancel', event => { if (busy) event.preventDefault(); });
+byId('disconnect').onclick = () => { if (!busy) clearSession(); };
+byId('network-control').onclick = () => {
+  if (!delegate) { byId('connect').click(); return; }
+  void task(byId('network-control'), 'Switching to Ethereum Sepolia…', () => ensureSepolia(delegate));
+};
 
 async function enter() {
   byId('connect').textContent = `${agent.wallet.slice(0, 7)}…${agent.wallet.slice(-5)}`;
   byId('intro').hidden = true;
   byId('workspace').hidden = false;
   status('Loading agreements…');
-  await loadList();
-  if (!current) record.replaceChildren(nodes('h2', 'Agreement workspace'), nodes('p', 'Select an agreement or start a new draft.', 'muted'));
+  const list = await loadList();
+  if (!current && list.length) await open(list[0].id);
+  else if (!current) renderDashboard();
   status('Signed in.');
 }
 
 async function loadList() {
   const list = await request('agreements');
+  agreements = list;
+  renderWorkspaceSummary();
   byId('agreements').replaceChildren(...list.map(item => {
     const label = item.version.terms.task.length > 72 ? `${item.version.terms.task.slice(0, 69)}…` : item.version.terms.task;
     const control = button(label, () => open(item.id), true);
@@ -109,7 +208,125 @@ async function loadList() {
     control.setAttribute('aria-current', String(item.id === current));
     return control;
   }));
+  if (!list.length) byId('agreements').append(empty('No agreements yet.'));
+  return list;
 }
+
+const agreementGroups = [
+  ['Active agreements', item => !['settled', 'refunded', 'declined'].includes(item.state)],
+  ['Awaiting acceptance', item => item.state === 'proposed'],
+  ['Funded work', item => item.state === 'funded'],
+  ['Submitted fulfilments', item => ['fulfilment_pending', 'under_review'].includes(item.state)],
+  ['Open disputes', item => Boolean(item.dispute) && !['settled', 'refunded'].includes(item.state)],
+  ['Pending decisions', item => ['assessment_pending', 'manual_review'].includes(item.state)],
+  ['Awaiting settlement', item => ['release_ready', 'arbitrated', 'refund_ready', 'refund_claimed', 'refund_authorised'].includes(item.state)],
+  ['Completed settlements', item => ['settled', 'refunded'].includes(item.state)],
+];
+
+function renderWorkspaceSummary() {
+  const summary = byId('workspace-summary');
+  summary.hidden = !agent;
+  summary.replaceChildren(...agreementGroups.map(([label, matches]) => {
+    const control = nodes('button', undefined, 'summary-control');
+    control.type = 'button';
+    const count = agreements.filter(matches).length;
+    control.append(nodes('span', `${label}: `), nodes('strong', String(count)));
+    control.setAttribute('aria-label', `${label}: ${count}`);
+    control.onclick = () => { if (!busy) renderAgreementOverview(label, matches); };
+    return control;
+  }));
+}
+
+function renderAgreementOverview(title = 'All agreements', matches = () => true) {
+  view++;
+  const header = nodes('div', undefined, 'record-heading');
+  header.append(nodes('p', 'WORKSPACE OVERVIEW', 'eyebrow'), nodes('h2', title));
+  const list = nodes('div', undefined, 'agreement-overview-list');
+  for (const item of agreements.filter(matches)) {
+    const control = button(item.version.terms.task, () => open(item.id), true);
+    control.append(nodes('span', stage(item.state), 'overview-state'), nodes('small', `Version ${item.version.number} · Revision ${item.revision}`));
+    list.append(control);
+  }
+  if (!list.childElementCount) list.append(empty('No agreements in this category.'));
+  const recent = section('Recent activity', empty('Loading persisted events…'));
+  record.replaceChildren(header, section('Agreement records', list), recent);
+  const sequence = view;
+  const recentAgreements = agreements.slice(0, 20);
+  void Promise.allSettled(recentAgreements.map(item => request(agreementPath(item.id)))).then(results => {
+    if (sequence !== view) return;
+    const events = results.flatMap((result, index) => result.status === 'fulfilled'
+      ? result.value.events.map(event => ({ ...event, agreement: recentAgreements[index] })) : []);
+    events.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+    const history = nodes('ol', undefined, 'overview-activity');
+    for (const event of events.slice(0, 12)) {
+      const row = nodes('li');
+      row.append(nodes('strong', stage(event.action)), nodes('p', event.agreement.version.terms.task),
+        nodes('p', `${new Date(event.created_at).toLocaleString()} · ${event.actor}`, 'muted'),
+        button('Open agreement', () => open(event.agreement.id), true));
+      history.append(row);
+    }
+    recent.replaceChildren(nodes('h3', 'Recent activity'), events.length ? history : empty('No persisted events are available.'));
+    if (results.some(result => result.status === 'rejected')) recent.append(empty('Some agreement activity could not be loaded. Refresh to retry.'));
+    if (agreements.length > 20) recent.append(empty('Recent activity covers the first 20 agreements in this list.'));
+  });
+}
+
+function renderDashboard() {
+  const header = nodes('div', undefined, 'record-heading dashboard-record-heading');
+  header.append(nodes('p', agent ? 'YOUR WORKSPACE' : 'WORKSPACE OVERVIEW', 'eyebrow'),
+    nodes('h2', workspaceView === 'dashboard' ? 'Agreement operations' : { details: 'Agreements', evidence: 'Evidence workspace', settlement: 'Settlement review', history: 'Activity ledger' }[workspaceView]),
+    empty(agent ? 'Select an agreement or start a new draft.' : 'Your agreements, evidence and payments in one workspace.'));
+  const grid = nodes('div', undefined, 'dashboard-grid');
+  for (const [key, title, description, label] of [
+    ['details', 'Agreements', 'Define the scope, parties and acceptance criteria. Review signed terms before work begins.', 'Review agreements'],
+    ['evidence', 'Evidence & decisions', 'Review submissions against the accepted criteria. Keep the source and its verification together.', 'Open evidence'],
+    ['settlement', 'Payment authorisation', 'Track funding, review the decision and confirm each settlement from the authorised wallet.', 'Review settlements'],
+  ]) {
+    const panel = section(title, nodes('p', agent ? 'No agreement selected' : 'Wallet not connected', 'panel-kicker'), nodes('p', description, 'muted'));
+    const control = nodes('button', label, 'secondary feature-action');
+    control.type = 'button';
+    control.onclick = () => navigateWorkspace(key);
+    panel.append(control);
+    grid.append(panel);
+  }
+  const ledger = section('Verification record', dataList([
+    ['Accepted terms', 'Awaiting an agreement'], ['Evidence snapshot', 'No record selected'],
+    ['Decision', 'No decision selected'], ['Settlement receipt', 'No receipt selected'],
+  ]));
+  ledger.classList.add('empty-ledger');
+  const network = section('Network & access', dataList([['Payments', 'Ethereum Sepolia'], ['Assessments', 'GenLayer Studio-dev'], ['Access', agent ? 'Wallet connected' : 'Connect a wallet']]));
+  network.append(nodes('p', '1 test USDC per agreement. Payment always requires separate authorisation.', 'payment-notice'));
+  const bottom = nodes('div', undefined, 'dashboard-bottom');
+  bottom.append(ledger, network);
+  if (workspaceView !== 'dashboard') {
+    const selected = section('Workspace access', empty(agent ? 'This wallet has no agreement to show in this workspace yet.' : 'Connect your wallet to view records and the actions available to your role.'));
+    const access = nodes('button', agent ? 'Draft an agreement' : 'Connect wallet');
+    access.type = 'button';
+    access.onclick = () => agent ? editor() : byId('connect').click();
+    selected.append(access);
+    record.replaceChildren(header, selected, grid, bottom);
+  } else record.replaceChildren(header, grid, bottom);
+}
+
+async function navigateWorkspace(key) {
+  if (busy) return;
+  workspaceView = key;
+  for (const control of byId('workspace-navigation').querySelectorAll('button')) {
+    if (control.dataset.view === key) control.setAttribute('aria-current', 'page');
+    else control.removeAttribute('aria-current');
+  }
+  if (agent && agreements.length) {
+    if (key === 'dashboard') { renderAgreementOverview(); return; }
+    await task(byId('workspace-navigation').querySelector(`[data-view="${key}"]`), 'Loading workspace…', async () => {
+      await open(current ?? agreements[0].id);
+      if (key !== 'dashboard') byId(`panel-${key}`)?.scrollIntoView({ block: 'start' });
+    });
+  } else renderDashboard();
+}
+byId('workspace-navigation').onclick = event => {
+  const control = event.target.closest('button[data-view]');
+  if (control) void navigateWorkspace(control.dataset.view);
+};
 
 function localTime(date) {
   const instant = new Date(date);
@@ -147,7 +364,7 @@ function editor(agreement) {
 }
 
 byId('new').onclick = () => {
-  if (!busy) editor();
+  if (!busy) agent ? editor() : byId('connect').click();
 };
 
 function section(title, ...contents) {
@@ -271,9 +488,6 @@ function actionLinks(agreement, jobs) {
 
 async function startPayment(agreement, step) {
   const owner = await activeWallet();
-  if (await delegate.request({ method: 'eth_chainId' }) !== '0xaa36a7') {
-    await delegate.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: '0xaa36a7' }] });
-  }
   const reserved = await post(`${agreementPath(agreement.id)}/payment/${step}`);
   const job = reserved.queuedJob;
   const { to, data, value, gas, maxFeePerGas, maxPriorityFeePerGas } = job.intent;
@@ -402,6 +616,125 @@ function jobList(jobs, agreement) {
   return list;
 }
 
+function reviewConsole(agreement, jobs) {
+  const grid = nodes('div', undefined, 'review-grid');
+  const { terms } = agreement.version;
+  let review;
+  if (agreement.decision) {
+    const decision = agreement.decision;
+    review = section('Decision', nodes('p', decision.outcome), nodes('p', decision.reason));
+    const findings = nodes('ol', undefined, 'criteria-list');
+    for (const item of decision.findings) {
+      const row = nodes('li');
+      row.append(nodes('strong', `Criterion ${item.criterion}`),
+        nodes('p', terms.criteria[item.criterion - 1] ?? 'See accepted terms'),
+        nodes('p', item.finding), nodes('p', item.limitation, 'muted'));
+      if (item.result) row.prepend(nodes('span', stage(item.result), 'finding-result'));
+      for (const evidence of item.evidence ?? []) {
+        const link = nodes('a', `Cited evidence · ${evidence.id ?? 'View record'}`, 'finding-citation');
+        link.href = '#panel-evidence';
+        row.append(link);
+      }
+      findings.append(row);
+    }
+    review.append(findings);
+    if (decision.txHash) review.append(referenceValue('Counsel transaction', decision.txHash, studioTransaction(decision.txHash)));
+  } else if (agreement.acceptance) {
+    review = section('Payer acceptance', nodes('p', 'Work accepted by the payer', 'decision-headline'),
+      empty('The payer signed acceptance of the submitted fulfilment. This is a direct acceptance, not a Counsel adjudication.'),
+      dataList([['Accepted by', agreement.acceptance.wallet], ['Accepted at', new Date(agreement.acceptance.at).toLocaleString()]]));
+  } else {
+    const criteria = nodes('ol', undefined, 'criteria-list');
+    for (const criterion of terms.criteria) criteria.append(nodes('li', criterion));
+    review = section('Acceptance criteria', empty('The agreed criteria define what the submitted work must prove.'), criteria);
+  }
+  const role = agent.wallet === agreement.payer ? 'Payer' : agent.wallet === agreement.fulfiller ? 'Fulfiller' : 'Oracle';
+  const payment = section('Payment and authorisation', nodes('p', '1 test USDC', 'payment-amount'),
+    empty(agreement.settlement ? 'Settlement receipt recorded' : agreement.escrow ? 'Funding verified on Sepolia' : 'No verified funding recorded'),
+    dataList([['Payment network', 'Ethereum Sepolia'], ['Assessment network', 'GenLayer Studio-dev']]),
+    nodes('p', `Your role / ${role}`, 'role-label'));
+  const actions = actionLinks(agreement, jobs);
+  payment.append(actions.childElementCount ? actions : empty('No action is available to your role at this stage.'));
+  payment.append(nodes('p', agreement.settlement
+    ? 'See the settlement record below for the transaction and receipt.'
+    : 'Payment requires a separate wallet confirmation from the authorised participant. A decision alone does not release funds.', 'payment-notice'));
+  grid.append(review, payment);
+  return grid;
+}
+
+function verificationRecord(agreement) {
+  const accepted = Boolean(agreement.signatures?.fulfiller);
+  const frozen = Boolean(agreement.dispute?.frozen?.hash);
+  const reviewRequired = agreement.state === 'manual_review' || agreement.decision?.outcome === 'INDETERMINATE';
+  const entries = [
+    ['Accepted terms', accepted ? `Signed · version ${agreement.version.number}` : 'Awaiting acceptance', accepted],
+    ['Evidence snapshot', frozen ? 'Frozen snapshot recorded' : 'No frozen snapshot recorded', frozen],
+    ['Counsel decision', reviewRequired ? 'Review required' : agreement.decision ? 'Decision recorded' : agreement.acceptance ? 'Direct payer acceptance' : 'Awaiting decision', Boolean(agreement.decision) && !reviewRequired],
+    ['Settlement receipt', agreement.settlement ? 'Verified receipt recorded' : 'No verified receipt recorded', Boolean(agreement.settlement)],
+  ];
+  const list = nodes('dl', undefined, 'verification-list');
+  for (const [label, value, complete] of entries) {
+    const row = nodes('div', undefined, 'verification-row');
+    const result = nodes('dd', value);
+    result.dataset.complete = String(complete);
+    row.append(nodes('dt', label), result);
+    list.append(row);
+  }
+  const panel = section('Verification record', list);
+  if (frozen) panel.append(referenceValue('Frozen snapshot', agreement.dispute.frozen.hash));
+  return panel;
+}
+
+function disputePanel(agreement, jobs) {
+  const dispute = agreement.dispute;
+  const panel = lifecycleSection('dispute', 'Dispute centre', dispute ? nodes('p', dispute.objection)
+    : empty('No dispute has been opened.'), dispute ? nodes('p', dispute.response ?? 'Awaiting the fulfiller response.', 'muted') : empty(''));
+  if (!dispute) return panel;
+  if (dispute.opening?.hash) panel.append(referenceValue('Opening commitment', dispute.opening.hash));
+  if (dispute.frozen?.hash) panel.append(referenceValue('Frozen snapshot', dispute.frozen.hash));
+  const assessment = jobs.filter(job => job.kind === 'assessment').at(-1);
+  let intent = {};
+  try { intent = typeof assessment?.intent === 'string' ? JSON.parse(assessment.intent) : assessment?.intent ?? {}; } catch { /* A malformed job remains visible for recovery below. */ }
+  if (assessment) panel.append(nodes('h3', 'Assessment progress'), dataList([
+    ['Job', assessment.id], ['Status', assessment.status], ['Stage', intent.phase ?? 'Queued'],
+  ]));
+  const signals = agreement.decision?.assessments ?? intent.receipts ?? {};
+  for (const [key, title] of [['dissensus', 'Penumbra DissensusOracle'], ['open', 'Penumbra EscalatingVerdict opening'], ['resolve', 'Penumbra EscalatingVerdict result']]) {
+    const signal = signals[key];
+    if (!signal) continue;
+    panel.append(nodes('h3', title), dataList([
+      ['Chain', String(signal.chainId ?? 'Recorded in receipt')], ['Record', String(signal.recordId ?? 'Recorded in receipt')],
+    ]));
+    if (signal.hash) panel.append(referenceValue('Signal transaction', signal.hash, studioTransaction(signal.hash)));
+    if (signal.address) panel.append(referenceValue('Signal contract', signal.address));
+    if (signal.evidenceHash) panel.append(referenceValue('Bound evidence', signal.evidenceHash));
+    if (signal.result && typeof signal.result === 'object') {
+      const fields = ['verdict', 'contested', 'dissensus_milli', 'sample_size', 'stake', 'tier'];
+      panel.append(dataList(fields.filter(field => signal.result[field] !== undefined)
+        .map(field => [stage(field), String(signal.result[field])])));
+    } else if (signal.result !== undefined) panel.append(nodes('p', `Result: ${signal.result}`));
+  }
+  if (!Object.keys(signals).length) panel.append(empty('No verified Penumbra signal has been recorded yet.'));
+  panel.append(nodes('p', 'Penumbra signals inform Counsel. They do not authorise payment.', 'payment-notice'));
+  if (agreement.decision) {
+    panel.append(nodes('h3', 'Counsel adjudication'), dataList([
+      ['Outcome', agreement.decision.outcome], ['Network', String(agreement.decision.chainId ?? 'See decision receipt')],
+    ]));
+    if (agreement.decision.inputHash) panel.append(referenceValue('Canonical input', agreement.decision.inputHash));
+    if (agreement.decision.txHash) panel.append(referenceValue('Decision transaction', agreement.decision.txHash, studioTransaction(agreement.decision.txHash)));
+  }
+  if (agreement.decisionHistory?.length) {
+    const history = nodes('details');
+    history.append(nodes('summary', 'Previous decisions'));
+    for (const decision of agreement.decisionHistory) {
+      history.append(nodes('p', `${decision.outcome}: ${decision.reason}`));
+      if (decision.txHash) history.append(referenceValue('Prior decision', decision.txHash, studioTransaction(decision.txHash)));
+    }
+    panel.append(history);
+  }
+  return panel;
+}
+
 async function open(id) {
   const sequence = ++view;
   current = id;
@@ -412,7 +745,12 @@ async function open(id) {
   const heading = nodes('div', undefined, 'record-heading');
   const identifier = nodes('div', undefined, 'identifier');
   identifier.append(nodes('code', id), copyValue(id, 'Copy agreement ID'));
-  heading.append(nodes('p', stage(agreement.state), 'stage'), nodes('h2', terms.task), identifier);
+  const state = nodes('p', stage(agreement.state), 'stage');
+  state.dataset.tone = ['settled', 'refunded'].includes(agreement.state) ? 'complete'
+    : ['draft', 'proposed', 'declined'].includes(agreement.state) ? 'neutral' : 'pending';
+  heading.append(nodes('p', 'AGREEMENT RECORD', 'eyebrow'), state,
+    nodes('h2', ['release_ready', 'arbitrated', 'settled', 'refund_ready', 'refund_claimed', 'refund_authorised', 'refunded'].includes(agreement.state) ? 'Settlement review' : 'Agreement review'),
+    nodes('p', terms.task, 'agreement-title'), identifier);
   const timeline = nodes('ol', undefined, 'timeline');
   for (const event of events.slice().reverse()) {
     const line = nodes('li');
@@ -421,7 +759,7 @@ async function open(id) {
       nodes('code', event.request_key), nodes('code', event.request_hash));
     timeline.append(line);
   }
-  const panels = [heading, lifecycleNavigation(), lifecycleSection('overview', 'Overview', dataList([
+  const panels = [heading, lifecycleNavigation(), reviewConsole(agreement, jobs), verificationRecord(agreement), lifecycleSection('overview', 'Overview', dataList([
     ['Persisted state', stage(agreement.state)], ['Revision', String(agreement.revision)],
     ['Payer agent', agreement.payer], ['Fulfiller agent', agreement.fulfiller], ['Oracle agent', agreement.oracle],
   ])), lifecycleSection('details', agreement.signatures?.fulfiller ? 'Accepted agreement details' : 'Agreement details', dataList([
@@ -429,8 +767,6 @@ async function open(id) {
     ['Fulfiller', agreement.fulfiller], ['Delivery', new Date(terms.deadline).toLocaleString()], ['Expiry', new Date(terms.expiry).toLocaleString()],
     ['Payment', '1 test USDC on Sepolia'], ['Evidence required', terms.evidenceRequirements], ['Dispute procedure', terms.disputeProcedure],
   ]), nodes('h3', 'Deliverables'), bullets(terms.deliverables), nodes('h3', 'Acceptance criteria'), bullets(terms.criteria))];
-  const actions = actionLinks(agreement, jobs);
-  if (actions.childElementCount) panels.push(section('Available actions', actions));
   if (agreement.escrow) panels.push(section('Verified escrow', referenceValue('Escrow UID', agreement.escrow.uid),
     referenceValue('Funding transaction', agreement.escrow.hash, sepoliaTransaction(agreement.escrow.hash))));
   if (agreement.fulfilment) panels.push(section('Fulfilment', nodes('p', agreement.fulfilment.statement),
@@ -445,11 +781,22 @@ async function open(id) {
   panels.push(lifecycleSection('activity', 'Agent activity', agentActivity));
   let evidencePanel = empty('No evidence has been submitted. Eligible participants can use the available evidence action.');
   if (agreement.evidence.length) {
-    const evidence = nodes('ul');
+    const evidence = nodes('ul', undefined, 'evidence-list');
     for (const item of agreement.evidence) {
       const row = nodes('li', `${item.type} · ${item.source} · ${item.supersededBy ? 'superseded' : item.verificationStatus}`);
       row.append(referenceValue('Evidence ID', item.id));
       if (item.contentHash) row.append(referenceValue('Content hash', item.contentHash));
+      const metadata = [['Content type', item.mediaType], ['Submitted by', item.submittedBy],
+        ['Submitted at', item.submittedAt ? new Date(item.submittedAt).toLocaleString() : undefined],
+        ['Provenance', item.provenance], ['Pinned commit', item.commitSha]].filter(([, value]) => value);
+      if (metadata.length) row.append(dataList(metadata));
+      if (item.visibility !== 'private' && /^https:\/\/(?:raw\.githubusercontent\.com|api\.github\.com|github\.com)\//.test(item.reference ?? '')) {
+        const source = nodes('a', 'Open pinned source');
+        source.href = item.reference;
+        source.target = '_blank';
+        source.rel = 'noreferrer';
+        row.append(source);
+      }
       if (item.visibility === 'private' && [agreement.payer, agreement.fulfiller].includes(agent.wallet)) {
         row.append(button('Download', async () => {
           const response = await api(`${path}/file/${item.id}`);
@@ -466,13 +813,7 @@ async function open(id) {
     evidencePanel = evidence;
   }
   panels.push(lifecycleSection('evidence', 'Evidence submission', evidencePanel));
-  panels.push(lifecycleSection('dispute', 'Dispute centre', agreement.dispute ? nodes('p', agreement.dispute.objection)
-    : empty('No dispute has been opened.'), agreement.dispute
-    ? nodes('p', agreement.dispute.response ?? 'Awaiting the fulfiller response.', 'muted') : empty('')));
-  if (agreement.decision) panels.push(section('Decision', nodes('p', agreement.decision.outcome), nodes('p', agreement.decision.reason),
-    bullets(agreement.decision.findings.map(item => `Criterion ${item.criterion}: ${item.finding} ${item.limitation}`)),
-    ...(agreement.decision.txHash ? [referenceValue('Counsel transaction', agreement.decision.txHash,
-      studioTransaction(agreement.decision.txHash))] : [])));
+  panels.push(disputePanel(agreement, jobs));
   panels.push(lifecycleSection('settlement', 'Settlement', agreement.settlement
     ? nodes('div', undefined, 'settlement-proof')
     : empty('No verified settlement receipt is persisted for this agreement.')));
@@ -487,10 +828,20 @@ async function open(id) {
       await open(id);
     }, true)));
   panels.push(lifecycleSection('history', 'Audit history', timeline));
-  record.replaceChildren(...panels);
+  const lowerGrid = nodes('div', undefined, 'record-grid');
+  const lowerPanels = panels.splice(4);
+  const details = lowerPanels.find(panel => panel.id === 'panel-details');
+  const history = lowerPanels.find(panel => panel.id === 'panel-history');
+  const dashboardPanels = lowerPanels.filter(panel => panel !== details && panel !== history);
+  if (dashboardPanels.length % 2) dashboardPanels.at(-1).classList.add('wide-panel');
+  lowerGrid.append(...dashboardPanels, details, history);
+  record.replaceChildren(...panels, lowerGrid);
   await loadList();
   if (sequence === view) status('Agreement loaded.');
 }
+
+renderDashboard();
+byId('agreements').append(empty('Connect to view your agreements.'));
 
 if (token) {
   try {

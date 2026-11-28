@@ -12,6 +12,10 @@ For local development with Node.js 24, run `npm ci`, `npm --prefix compat/studio
 
 ## Local checks
 
+Run `npm run check:security` to audit the root, isolated Studio-dev SDK and compatibility frontend dependency trees, including tooling. The settlement operator uses Viem with pinned Alkahest ABI artefacts; it no longer installs the Alkahest SDK or its vulnerable Zod 3 dependency.
+
+To preview the frontend against the hosted testnet API, run `npm run app:preview` and open `http://localhost:4173`. This server forwards `/api/*` to the existing Worker, including wallet sign-in. Actions affect hosted testnet agreements. The browser fixture server is for automated tests and does not provide an API connection.
+
 Use Node.js 24 and Git. Run `npm ci`, then `npm run check` from this repository. The checks cover the writing policy, local order API regressions, dispute evidence and receipt verification. They run without credentials.
 
 To reproduce the disputed fix and verify the live GenLayer verdict from a full clone, run:

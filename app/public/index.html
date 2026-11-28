@@ -4,25 +4,34 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Thesmia</title>
+    <meta name="description" content="A shared record of work agreements, evidence, decisions and authorised settlement.">
     <link rel="stylesheet" href="/style.css">
   </head>
   <body>
     <header>
       <div class="mast">
-        <div><span class="network">Ethereum Sepolia · GenLayer Studio-dev</span><h1>Thesmia</h1></div>
-        <button id="connect" type="button">Sign in with wallet</button>
+        <div class="brand"><h1>Thesmia</h1><span class="brand-context">Settlement workspace</span></div>
+        <div class="environment"><span class="pilot">Testnet pilot</span><button id="network-control" class="network-button" type="button">Ethereum Sepolia</button></div>
+        <button id="connect" class="connect-wallet" type="button"><span aria-hidden="true">◈</span> Connect wallet</button>
       </div>
     </header>
     <main>
       <div id="status" role="status" aria-live="polite" aria-atomic="true"><span id="status-message"></span></div>
-      <section id="intro">
-        <h2>Your work agreements</h2>
-        <p>Sign in to propose work, review evidence or check a settlement.</p>
-      </section>
-      <div class="workspace" id="workspace" hidden>
-        <aside>
+      <div class="dashboard-heading"><div><div class="eyebrow">OPERATIONS / WORK AGREEMENTS</div><h2>Settlement dashboard</h2></div><span class="dashboard-caption">Evidence-led decisions. Authorised payments.</span></div>
+      <section id="intro" class="connection-banner"><span>Connect your wallet to load your agreements and available actions.</span><span>Sepolia payments · Studio-dev assessments</span></section>
+      <section id="workspace-summary" class="workspace-summary" aria-label="Agreement overview" hidden></section>
+      <div class="workspace" id="workspace">
+        <aside class="agreement-sidebar">
+          <nav id="workspace-navigation" aria-label="Workspace">
+            <button type="button" data-view="dashboard" aria-current="page"><span aria-hidden="true">▦</span> Dashboard</button>
+            <button type="button" data-view="details"><span aria-hidden="true">▤</span> Agreements</button>
+            <button type="button" data-view="evidence"><span aria-hidden="true">▧</span> Evidence</button>
+            <button type="button" data-view="settlement"><span aria-hidden="true">◇</span> Settlements</button>
+            <button type="button" data-view="history"><span aria-hidden="true">◷</span> Activity</button>
+          </nav>
           <div class="list-heading"><h2>Agreements</h2><button id="new" type="button">New</button></div>
           <nav id="agreements" aria-label="Agreements"></nav>
+          <div class="sidebar-network"><span class="connection-dot" aria-hidden="true"></span><strong>Testnet workspace</strong><p>Ethereum Sepolia<br>GenLayer Studio-dev</p></div>
         </aside>
         <section id="record" aria-label="Agreement record"></section>
       </div>
@@ -43,6 +52,15 @@
         </form>
       </template>
     </main>
+    <footer class="site-footer"><span>Thesmia / Agreement operations</span><span>Counsel · GenLayer · Alkahest</span></footer>
+    <dialog id="wallet-dialog" aria-labelledby="wallet-title">
+      <div class="wallet-dialog-heading"><div><span class="eyebrow">THESMIA</span><h2 id="wallet-title">Connect a wallet</h2></div><button id="wallet-close" type="button" class="secondary" aria-label="Close wallet connector">✕</button></div>
+      <p class="muted" id="wallet-description">Choose your installed wallet. You will be asked to use Ethereum Sepolia and sign a message to connect.</p>
+      <div id="wallet-options"></div>
+      <p id="wallet-feedback" aria-live="polite"></p>
+      <div id="wallet-account" hidden><p id="wallet-address"></p><button id="disconnect" type="button" class="secondary">Disconnect wallet</button></div>
+      <p class="wallet-footnote">Connecting does not move funds. Each payment requires a separate confirmation.</p>
+    </dialog>
     <script src="/workspace.mjs" type="module"></script>
   </body>
 </html>
