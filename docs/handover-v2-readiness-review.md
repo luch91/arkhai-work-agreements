@@ -2,7 +2,7 @@
 
 ## Current verification
 
-The product verification gates are complete. Final publication and main-branch reconciliation remain before release sign-off. The [readiness report](final-readiness.md) links each material proof: 144 hosted browser passes, clean full dependency audits, fresh direct payout, disputed approval, protected indeterminate review, new hosted rejected refund and actual-expiry reclaim. The new rejected refund passed the full independent replay at revision 22 and returned exactly 1 test USDC to the payer.
+The testnet release is finalized and ready for demo-video preparation. PR 1 merged at `665dda59b42c490350c3ed4c50b5566e15bc1a57`, and all 11 served assets match main. The [readiness report](final-readiness.md) links each material proof: 144 hosted browser passes, clean full dependency audits, fresh direct payout, disputed approval, protected indeterminate review, new hosted rejected refund and actual-expiry reclaim. The new rejected refund passed the full independent replay at revision 22 and returned exactly 1 test USDC to the payer.
 
 The evidence archive preserves exact frozen hashes where original GitHub URLs return 404. Current asset identity and protected historical digests are retained. Fresh GitHub Actions remain disabled for the owner, so retained CI and local results are distinguished. A later Windows browser run had one axe-analysis timeout; its isolated rerun passed. The video is the next task after release sign-off.
 

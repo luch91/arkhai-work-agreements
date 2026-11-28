@@ -1,6 +1,6 @@
 # Thesmia demo readiness
 
-The implemented testnet workflow has verified live outcomes for direct acceptance, disputed approval, disputed rejection with refund, protected indeterminate review and expiry reclaim. The remaining release task is to publish the final evidence commits and reconcile the main branch. The owner-facing demo video is the next task and has not been created.
+The testnet release is ready for the owner-facing demo video. It has verified live outcomes for direct acceptance, disputed approval, disputed rejection with refund, protected indeterminate review and expiry reclaim. [PR 1](https://github.com/luch91/arkhai-work-agreements/pull/1) merged at `665dda59b42c490350c3ed4c50b5566e15bc1a57` on 28 November 2026. All 11 published assets match that main-branch commit. The video is the next task and has not been created.
 
 This review uses handover v2, SHA-256 `84d5fdaec11fbbbca93e8b9a718b8855f198c04cc26f61538dae7df8705e30a4`. The [42-row requirements matrix](requirements-traceability.md) retains the detailed implementation and evidence mapping. Historical observations remain in the closure report and implementation log.
 

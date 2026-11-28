@@ -43,7 +43,7 @@ The [requirements traceability matrix](docs/requirements-traceability.md) maps e
 
 ## Current pilot status
 
-The published dashboard is at [Thesmia](https://thesmia.pages.dev). The [readiness report](docs/final-readiness.md) indexes the current proof: 144 hosted browser passes, clean full dependency audits, independently verified expiry reclaim and new hosted rejected refund. Final publication and main-branch reconciliation remain before release sign-off. The older pilot receipts below remain historical evidence.
+The published dashboard is at [Thesmia](https://thesmia.pages.dev). The [readiness report](docs/final-readiness.md) indexes the finalized testnet release: 144 hosted browser passes, clean full dependency audits, independently verified expiry reclaim and new hosted rejected refund. PR 1 is merged and the published files match main. The release is ready for demo-video preparation. The older pilot receipts below remain historical evidence.
 
 The hosted pilot agreement has finalized funding of 1 test USDC in the Sepolia Alkahest escrow. The replacement Studio-dev supervisor is pinned in the application configuration. See the [release matrix](docs/release-matrix.md) for the agreement, funding receipt, deployment records and remaining verification work.
 

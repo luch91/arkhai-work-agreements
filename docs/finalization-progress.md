@@ -90,3 +90,9 @@ All three original raw GitHub URLs returned 404 despite the repository being pub
 Owner authentication recovered and push readback confirmed `ff1741a` on PR 1. Actions still rejected fresh dispatch with HTTP 422. Final root/writing checks passed all 55 tests; six SDK tests passed. Protected snapshots matched again at `2026-11-28T13:01:58.795Z`. [Protected digests](finalization-protected-records.json). The Windows browser run finished with 134 passes, nine hosted-only skips and one WebKit axe-analysis timeout; the isolated rerun passed in 35.4 seconds. No frontend code changed after the complete 144-case hosted pass.
 
 The [demo readiness report](final-readiness.md) consolidates verified outcomes and operating limitations. Final publication and main-branch reconciliation remain the release gate; the video is the next assignment.
+
+## Final release sign-off
+
+PR 1 merged successfully at `2026-11-28T13:06:25Z`, merge commit `665dda59b42c490350c3ed4c50b5566e15bc1a57`. The local main branch fast-forwarded to that commit. `verify-release-assets.mjs` then proved all 11 files at production and Pages `e194c01c` match main byte for byte. The final writing check and full three-tree security gate passed, with zero vulnerabilities in every tree. The 42-row matrix is reconciled, and the readiness report supplies the owner-facing lifecycle proof.
+
+The bounded testnet implementation is finalized. GitHub Actions account restrictions and original raw-URL availability remain documented service limitations; neither is represented as a passing fresh CI run or an independently available original source. All live financial cases are complete and independently verified. No financial runner remains active. The next task is the demo video, which has not been created during finalisation.
