@@ -107,3 +107,5 @@ Case A's funding finalized and the hosted Worker recorded the verified 1 USDC es
 Case A advanced through verified fulfilment, Agent B's evidence and the payer's signed acceptance in hosted D1. Its oracle authorisation and Case C's funding succeeded on-chain and are awaiting finality. The Windows serial browser rerun at `2436044` passed all 54 checkout cases with nine hosted-only skips. [Live checkpoint](requirements-closure.md#live-checkpoint)
 
 Case A reached settled at hosted revision 16 with a verified 1 USDC payout and one collection event. Case C recorded a verified Counsel rejection and payer claim. After an RPC timeout before authorization reservation, the runner resumed and submitted the oracle authorization. [Live checkpoint](requirements-closure.md#live-checkpoint)
+
+Case C reached refunded at revision 20 in the isolated Worker. Independent replay bound the final Studio-dev rejection to the funded escrow and confirmed one Sepolia payer refund, an exact increase from 17 to 18 USDC and escrow revocation before expiry. Phase two is complete. [Case C replay](../compat/studio-next/evidence/phase-two-case-c-verified.json)

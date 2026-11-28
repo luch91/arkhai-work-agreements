@@ -1,0 +1,180 @@
+{
+  "scenario": "a",
+  "id": "f64e2ef9-29d6-46f8-ba52-44fb8be83c06",
+  "revision": 16,
+  "state": "settled",
+  "termsHash": "0x18b6b9d26796c065ac1316a3ab3c4d172aa9cdfefbca0198479aeb7a0b2122af",
+  "escrowUid": "0xff73e6899d160142341640dc611bbb8a3ea57d77c6dfc15ba07c2cf50d5d3fb0",
+  "fulfilmentUid": "0xb816c1f73ae40c21ebf00171d1ace30708d978aa49abb63076a7e4e783afcc21",
+  "evidence": [
+    {
+      "id": "51314a15-b2c1-4fa1-b4a8-2839eb18c020",
+      "type": "source",
+      "agreementId": "f64e2ef9-29d6-46f8-ba52-44fb8be83c06",
+      "fulfilmentHash": "0xe3190add19ca822de841ed58605262dfc34c81b0c62cb704b4864b910e4c9804",
+      "visibility": "public",
+      "reference": "https://raw.githubusercontent.com/luch91/arkhai-work-agreements/5235c378384190aa600f35dfa229345b4b1bee12/test/order-service.test.mjs",
+      "mediaType": "text/plain",
+      "contentHash": "0xf52f100e4e4ca260a1bb68caa7a6e234fcc21033b8d7d71fbaba65a33689e998",
+      "submittedBy": "0x3a7d9e7e7a2a7dd183a6780c2b19e5c1b543ae09",
+      "submittedAt": "2026-11-27T19:46:16.545Z",
+      "source": "luch91/arkhai-work-agreements",
+      "commitSha": "5235c378384190aa600f35dfa229345b4b1bee12",
+      "verificationStatus": "verified",
+      "provenance": "Retrieved immutable GitHub file bytes"
+    }
+  ],
+  "receipts": {
+    "approve": {
+      "hash": "0xd5acf42e46c842446fc3cbe3889328f785001475feba313ebfa6a0e00d365b4e",
+      "chainId": 11155111,
+      "block": "12225101",
+      "blockHash": "0x8f75b84cdcd715b81e62e0f28142452f6a4acf77c40106378c3cedd21bb19c97",
+      "step": "approve"
+    },
+    "fund": {
+      "hash": "0xe128a7e17a0bb887d862307b96e0528b4a8bd64436f9443e936e37559c9ff20d",
+      "chainId": 11155111,
+      "block": "12225192",
+      "blockHash": "0xb73e192beae86a4420477df6828771323d69755ce7823043587b3081dfc02b63",
+      "step": "fund",
+      "uid": "0xff73e6899d160142341640dc611bbb8a3ea57d77c6dfc15ba07c2cf50d5d3fb0",
+      "contract": "0xB2c808911E84E80156101983897Da7c80e13cB47",
+      "token": "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
+      "amount": "1000000",
+      "payer": "0x78aed8708927cfdd927673fa6aab36a3440fddb9",
+      "beneficiary": "0x3a7d9e7e7a2a7dd183a6780c2b19e5c1b543ae09",
+      "termsHash": "0x18b6b9d26796c065ac1316a3ab3c4d172aa9cdfefbca0198479aeb7a0b2122af"
+    },
+    "fulfilment": {
+      "hash": "0x13ef9ffa0f5323dfc19dd1fef184ec3c3da20681a0e11f1b6a51eceb771e9e31",
+      "chainId": 11155111,
+      "block": "12225293",
+      "blockHash": "0x4c18b41ed751c2ecc152704d48bd967e5ddefdcdfcb24ae9b35f9aedd7024681",
+      "step": "fulfilment",
+      "uid": "0xb816c1f73ae40c21ebf00171d1ace30708d978aa49abb63076a7e4e783afcc21"
+    },
+    "arbitrate": {
+      "hash": "0x5fc91c2f059ad8773e8a6f5afe1f173ea75015c83c8d092ebe44c7e63322eaec",
+      "chainId": 11155111,
+      "block": "12225368",
+      "blockHash": "0x4376955002975fe1dc096b568def59bfd39665287c0407f975d264f94f656222",
+      "step": "arbitrate",
+      "decisionKey": "0x2e302d373aa264de0f5e96405288509648ee57361f185e81d10aad338691ab5f"
+    },
+    "collect": {
+      "hash": "0xabbe1135b8723e2dc5385a77e6e84a9114fe215d1e54fa383f5e9df4f6c57f6a",
+      "chainId": 11155111,
+      "block": "12225488",
+      "blockHash": "0x18d304a52bc7ff0f9bb671fc636ac7ccc58db85869fb267b29fbf0926830229e",
+      "step": "collect",
+      "txHash": "0xabbe1135b8723e2dc5385a77e6e84a9114fe215d1e54fa383f5e9df4f6c57f6a",
+      "blockNumber": "12225488",
+      "escrowUid": "0xff73e6899d160142341640dc611bbb8a3ea57d77c6dfc15ba07c2cf50d5d3fb0",
+      "fulfilmentUid": "0xb816c1f73ae40c21ebf00171d1ace30708d978aa49abb63076a7e4e783afcc21",
+      "token": "0x1c7d4b196cb0c7b01d743fbc6116a902379c7238",
+      "beneficiary": "0x3a7d9e7e7a2a7dd183a6780c2b19e5c1b543ae09",
+      "amount": "1000000"
+    }
+  },
+  "balance": {
+    "beneficiary": "0x3a7d9e7e7a2a7dd183a6780c2b19e5c1b543ae09",
+    "before": "1000000",
+    "after": "2000000",
+    "amount": "1000000"
+  },
+  "events": [
+    {
+      "revision": 1,
+      "action": "created",
+      "actor": "0x78aed8708927cfdd927673fa6aab36a3440fddb9"
+    },
+    {
+      "revision": 2,
+      "action": "propose",
+      "actor": "0x78aed8708927cfdd927673fa6aab36a3440fddb9"
+    },
+    {
+      "revision": 3,
+      "action": "accept",
+      "actor": "0x3a7d9e7e7a2a7dd183a6780c2b19e5c1b543ae09"
+    },
+    {
+      "revision": 4,
+      "action": "reserved:approve",
+      "actor": "0x78aed8708927cfdd927673fa6aab36a3440fddb9"
+    },
+    {
+      "revision": 5,
+      "action": "verified:payment:approve",
+      "actor": "system:verifier"
+    },
+    {
+      "revision": 6,
+      "action": "reserved:fund",
+      "actor": "0x78aed8708927cfdd927673fa6aab36a3440fddb9"
+    },
+    {
+      "revision": 7,
+      "action": "verified:payment:fund",
+      "actor": "system:verifier"
+    },
+    {
+      "revision": 8,
+      "action": "fulfil",
+      "actor": "0x3a7d9e7e7a2a7dd183a6780c2b19e5c1b543ae09"
+    },
+    {
+      "revision": 9,
+      "action": "reserved:fulfilment",
+      "actor": "0x3a7d9e7e7a2a7dd183a6780c2b19e5c1b543ae09"
+    },
+    {
+      "revision": 10,
+      "action": "verified:payment:fulfilment",
+      "actor": "system:verifier"
+    },
+    {
+      "revision": 11,
+      "action": "evidence",
+      "actor": "0x3a7d9e7e7a2a7dd183a6780c2b19e5c1b543ae09"
+    },
+    {
+      "revision": 12,
+      "action": "accept-work",
+      "actor": "0x78aed8708927cfdd927673fa6aab36a3440fddb9"
+    },
+    {
+      "revision": 13,
+      "action": "reserved:arbitrate",
+      "actor": "0xeb33609f717534e23bd9f7a5aecac0c532d22f02"
+    },
+    {
+      "revision": 14,
+      "action": "verified:payment:arbitrate",
+      "actor": "system:verifier"
+    },
+    {
+      "revision": 15,
+      "action": "reserved:collect",
+      "actor": "0x3a7d9e7e7a2a7dd183a6780c2b19e5c1b543ae09"
+    },
+    {
+      "revision": 16,
+      "action": "verified:payment:collect",
+      "actor": "system:verifier"
+    }
+  ],
+  "acceptance": {
+    "revision": 12,
+    "wallet": "0x78aed8708927cfdd927673fa6aab36a3440fddb9",
+    "at": "2026-11-27T19:46:22.672Z"
+  },
+  "verification": {
+    "command": "node scripts/verify-phase-two-settlement.mjs a f64e2ef9-29d6-46f8-ba52-44fb8be83c06",
+    "sourceCommit": "8902a1abf0db1600232dc68868a5b8958c3c4305",
+    "node": "v24.11.0",
+    "sepoliaRpc": "Tenderly",
+    "auditStorage": "hosted D1"
+  }
+}
