@@ -9,6 +9,10 @@ assert(/^https:\/\/[a-f0-9]{8}\.thesmia\.pages\.dev$/.test(immutableOrigin ?? ''
 const sourceCommit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
 const paths = ['index.html', 'style.css', 'workspace.mjs', 'wallet.mjs',
   'evidence/idempotency-check.json', 'evidence/review-and-ci.json', 'evidence/ci-check.txt'];
+try {
+  const archive = JSON.parse(await readFile(new URL('../app/public/evidence/archive/manifest.json', import.meta.url), 'utf8'));
+  paths.push('evidence/archive/manifest.json', ...archive.items.map(item => item.archivePath));
+} catch (error) { if (error.code !== 'ENOENT') throw error; }
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const results = await Promise.allSettled(paths.map(async path => {
   const local = await readFile(new URL(`../app/public/${path}`, import.meta.url));

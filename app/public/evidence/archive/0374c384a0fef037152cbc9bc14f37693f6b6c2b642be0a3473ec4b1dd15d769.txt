@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "collectedAt": "2026-11-28T09:49:29.470Z",
+  "sourceCommit": "8c23adfb941da82c6d73c3311944338b60bbbfee",
+  "environment": {
+    "runtime": "v24.11.0",
+    "platform": "win32",
+    "arch": "x64",
+    "storage": "Node.js built-in SQLite",
+    "data": "Synthetic non-production orders"
+  },
+  "provenance": "Executed by the repository evidence collector. Digests bind source bytes; they do not independently establish report truth.",
+  "sources": [
+    {
+      "path": "fixtures/order-service/orders.mjs",
+      "commit": "8c23adfb941da82c6d73c3311944338b60bbbfee",
+      "sha256": "0xf2337d1d4a16d86a1c55e575c37e82a0a85913ee80d198750945aa151e1aef33",
+      "url": "https://raw.githubusercontent.com/luch91/arkhai-work-agreements/8c23adfb941da82c6d73c3311944338b60bbbfee/fixtures/order-service/orders.mjs"
+    },
+    {
+      "path": "fixtures/order-service/deficient-orders.mjs",
+      "commit": "8c23adfb941da82c6d73c3311944338b60bbbfee",
+      "sha256": "0x006963f27dd0b47ff4584d42466e3921ab61b02db024d3384d827d8bad15eac7",
+      "url": "https://raw.githubusercontent.com/luch91/arkhai-work-agreements/8c23adfb941da82c6d73c3311944338b60bbbfee/fixtures/order-service/deficient-orders.mjs"
+    },
+    {
+      "path": "fixtures/order-service/api.mjs",
+      "commit": "8c23adfb941da82c6d73c3311944338b60bbbfee",
+      "sha256": "0x2c0ebdcc00717dcb7d268576589f1b41c3306dab71e5efaf5f4a20c043eecf9b",
+      "url": "https://raw.githubusercontent.com/luch91/arkhai-work-agreements/8c23adfb941da82c6d73c3311944338b60bbbfee/fixtures/order-service/api.mjs"
+    },
+    {
+      "path": "fixtures/order-service/retry-worker.mjs",
+      "commit": "8c23adfb941da82c6d73c3311944338b60bbbfee",
+      "sha256": "0x3ad59b42f34f71a1b7eb85035bc4f2d71ee25e65d22af97f3117f1a2cbc2eb9d",
+      "url": "https://raw.githubusercontent.com/luch91/arkhai-work-agreements/8c23adfb941da82c6d73c3311944338b60bbbfee/fixtures/order-service/retry-worker.mjs"
+    },
+    {
+      "path": "fixtures/order-service/deficient-worker.mjs",
+      "commit": "8c23adfb941da82c6d73c3311944338b60bbbfee",
+      "sha256": "0x5f8e16d60e153d9a06ac2c7b4176758c0c37893139d95eec146042430a53683b",
+      "url": "https://raw.githubusercontent.com/luch91/arkhai-work-agreements/8c23adfb941da82c6d73c3311944338b60bbbfee/fixtures/order-service/deficient-worker.mjs"
+    },
+    {
+      "path": "test/order-service.test.mjs",
+      "commit": "8c23adfb941da82c6d73c3311944338b60bbbfee",
+      "sha256": "0xf52f100e4e4ca260a1bb68caa7a6e234fcc21033b8d7d71fbaba65a33689e998",
+      "url": "https://raw.githubusercontent.com/luch91/arkhai-work-agreements/8c23adfb941da82c6d73c3311944338b60bbbfee/test/order-service.test.mjs"
+    },
+    {
+      "path": "scripts/record-deficient-evidence.mjs",
+      "commit": "8c23adfb941da82c6d73c3311944338b60bbbfee",
+      "sha256": "0xca3fd22723cd01dc4d4e3bb04901f6adc67c12deba023823aada295c08e43f1a",
+      "url": "https://raw.githubusercontent.com/luch91/arkhai-work-agreements/8c23adfb941da82c6d73c3311944338b60bbbfee/scripts/record-deficient-evidence.mjs"
+    }
+  ],
+  "successful": {
+    "command": "node --test --test-reporter=tap test/order-service.test.mjs",
+    "exitStatus": 0,
+    "testsPassed": 5,
+    "testsFailed": 0,
+    "concurrency": {
+      "workers": 2,
+      "requestsPerWorker": 8,
+      "sameKeyRequests": 16,
+      "expectedOrders": 1
+    },
+    "cases": [
+      "Sequential retries",
+      "Concurrent retries",
+      "Distinct keys",
+      "Rejected request recovery",
+      "Changed-payload conflict"
+    ],
+    "log": "TAP version 13\n# (node:30260) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n# (Use `node --trace-warnings ...` to show where the warning was created)\n# Subtest: sequential retries return the persisted order\nok 1 - sequential retries return the persisted order\n  ---\n  duration_ms: 198.7359\n  type: 'test'\n  ...\n# (node:30260) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n# (Use `node --trace-warnings ...` to show where the warning was created)\n# Subtest: overlapping requests with one key create exactly one order\nok 2 - overlapping requests with one key create exactly one order\n  ---\n  duration_ms: 1108.0763\n  type: 'test'\n  ...\n# Subtest: distinct keys with distinct orders create separate records\nok 3 - distinct keys with distinct orders create separate records\n  ---\n  duration_ms: 18.5938\n  type: 'test'\n  ...\n# Subtest: a rejected request can be corrected and retried with the same key\nok 4 - a rejected request can be corrected and retried with the same key\n  ---\n  duration_ms: 20.962\n  type: 'test'\n  ...\n# Subtest: reusing a key for another payload preserves the original order\nok 5 - reusing a key for another payload preserves the original order\n  ---\n  duration_ms: 13.765\n  type: 'test'\n  ...\n1..5\n# tests 5\n# suites 0\n# pass 5\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 2186.7388\n"
+  },
+  "deficient": {
+    "revision": "8c23adfb941da82c6d73c3311944338b60bbbfee",
+    "node": "v24.11.0",
+    "command": "node scripts/record-deficient-evidence.mjs",
+    "environment": "local synthetic SQLite order API",
+    "sequential": [
+      {
+        "status": 201,
+        "orderId": 1
+      },
+      {
+        "status": 200,
+        "orderId": 1
+      }
+    ],
+    "sequentialPersisted": 1,
+    "overlapping": [
+      {
+        "status": 201,
+        "orderId": 2
+      },
+      {
+        "status": 201,
+        "orderId": 3
+      }
+    ],
+    "overlappingPersisted": 2,
+    "expectedOverlappingPersisted": 1,
+    "method": "Two workers send the same key and payload. A barrier pauses each worker after the lookup and before insertion."
+  },
+  "limitations": [
+    "Local synthetic order service, not a production order API.",
+    "The deficient harness deliberately synchronises two workers between lookup and insertion to reproduce the race.",
+    "A report is evidence for adjudication; it is not a substitute for running the pinned harness.",
+    "CI run and PR metadata are retained separately and must match their stated commits."
+  ]
+}

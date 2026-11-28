@@ -91,13 +91,23 @@ if (refund) {
   const submission = JSON.parse(proof.input.fulfillment);
   for (const [field, value] of Object.entries(JSON.parse(bound.fulfillment))) assert.deepEqual(submission[field], value);
   assert.deepEqual(submission.evidenceManifest, evidenceManifest);
+  evidence.evidenceRetrievals = [];
   for (const item of evidenceManifest) {
     const frozen = agreement.dispute.frozen;
     assert(JSON.parse(frozen.canonical).evidence.some(record => record.id === item.id
       && record.reference === item.reference && record.contentHash === item.contentHash));
-    const response = await fetch(item.reference, { signal: AbortSignal.timeout(20000), redirect: 'error' });
-    assert.equal(response.status, 200);
+    let response = await fetch(item.reference, { signal: AbortSignal.timeout(20000), redirect: 'error' }).catch(() => null);
+    const originalStatus = response?.status ?? 'transport_error';
+    let retrievedFrom = item.reference;
+    if (originalStatus !== 200) {
+      assert(['transport_error', 404, 429, 500, 502, 503, 504].includes(originalStatus), 'Unexpected source access failure.');
+      retrievedFrom = `https://thesmia.pages.dev/evidence/archive/${item.contentHash.slice(2)}.txt`;
+      response = await fetch(retrievedFrom, { signal: AbortSignal.timeout(20000), redirect: 'error' });
+    }
+    assert.equal(response.status, 200, `Frozen evidence is unavailable at ${retrievedFrom}`);
     assert.equal(sha256(await boundedBytes(response, 12000)), item.contentHash);
+    evidence.evidenceRetrievals.push({ id: item.id, originalReference: item.reference, originalStatus,
+      retrievedFrom, matchedContentHash: item.contentHash });
   }
   assert.equal(proof.decision.verdict, 'reject');
   assert.equal(mapDecision(proof.decision, agreement, evidenceManifest).outcome, 'NOT_FULFILLED');
