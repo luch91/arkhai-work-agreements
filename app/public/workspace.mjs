@@ -347,12 +347,14 @@ function editor(agreement) {
     for (const name of ['task', 'evidenceRequirements', 'disputeProcedure']) fields[name].value = terms[name];
     for (const name of ['deliverables', 'criteria']) fields[name].value = terms[name].join('\n');
     for (const name of ['deadline', 'expiry']) fields[name].value = localTime(terms[name]);
+    fields.settlementMode.value = terms.settlementMode ?? '';
     submit.textContent = 'Save revised draft';
   }
   form.onsubmit = event => {
     event.preventDefault();
     void task(submit, 'Saving draft…', async () => {
       const values = Object.fromEntries(new FormData(form));
+      if (!values.settlementMode) delete values.settlementMode;
       for (const name of ['deliverables', 'criteria']) values[name] = splitLines(values[name]);
       for (const name of ['deadline', 'expiry']) values[name] = new Date(values[name]).toISOString();
       if (agreement?.version.terms.settlementMode) values.settlementMode = agreement.version.terms.settlementMode;

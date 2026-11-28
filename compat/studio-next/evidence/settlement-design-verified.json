@@ -1,0 +1,175 @@
+{
+  "scenario": "a",
+  "id": "5ba9a475-b61a-45d5-914b-208742b8b409",
+  "revision": 16,
+  "state": "settled",
+  "termsHash": "0x9ea12d417ba59903f492c199194e032d0a8b4e989cab95d1ca5e5f56091eed8b",
+  "escrowUid": "0x1fc9a8805fc89ef48b63f4ca99d62f88a72a7f78eb6a2d668d65e0c3fc042a4f",
+  "fulfilmentUid": "0xbd3d23583fb10719a1a4b61725127c8dbdc89fa04cebaab04cdf59ecb25d0612",
+  "evidence": [
+    {
+      "id": "7893b113-c6c2-4b35-afb6-60631c3b6b3c",
+      "type": "source",
+      "agreementId": "5ba9a475-b61a-45d5-914b-208742b8b409",
+      "fulfilmentHash": "0x5973aff72e7f2f13d82d1971b39b40a0b3e7139a748cea5772e2b93d9ef620d6",
+      "visibility": "public",
+      "reference": "https://raw.githubusercontent.com/luch91/arkhai-work-agreements/5235c378384190aa600f35dfa229345b4b1bee12/test/order-service.test.mjs",
+      "mediaType": "text/plain",
+      "contentHash": "0xf52f100e4e4ca260a1bb68caa7a6e234fcc21033b8d7d71fbaba65a33689e998",
+      "submittedBy": "0x3a7d9e7e7a2a7dd183a6780c2b19e5c1b543ae09",
+      "submittedAt": "2026-11-28T06:53:09.505Z",
+      "source": "luch91/arkhai-work-agreements",
+      "commitSha": "5235c378384190aa600f35dfa229345b4b1bee12",
+      "verificationStatus": "verified",
+      "provenance": "Retrieved immutable GitHub file bytes"
+    }
+  ],
+  "receipts": {
+    "approve": {
+      "hash": "0x4e690b6fab99c368fd28d0c6960ac5dfa28a4bc7e6751b9e13f4bb1d7e7551b0",
+      "chainId": 11155111,
+      "block": "12228192",
+      "blockHash": "0x0a4daa0abd54dc27012b09d3662c7dd762a23e7b6ca11675c0aad141689e0f7d",
+      "step": "approve"
+    },
+    "fund": {
+      "hash": "0xf0cd2e8792e6c5a6b00aa751d5456fff27ecdd9c4186acbc7bff1d3a3b2364d8",
+      "chainId": 11155111,
+      "block": "12228286",
+      "blockHash": "0xd946a2d3256c1abaf3ca252e5c061733111d5c885512b4846b323cf86b8bbb02",
+      "step": "fund",
+      "uid": "0x1fc9a8805fc89ef48b63f4ca99d62f88a72a7f78eb6a2d668d65e0c3fc042a4f",
+      "contract": "0xB2c808911E84E80156101983897Da7c80e13cB47",
+      "token": "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
+      "amount": "1000000",
+      "payer": "0x78aed8708927cfdd927673fa6aab36a3440fddb9",
+      "beneficiary": "0x3a7d9e7e7a2a7dd183a6780c2b19e5c1b543ae09",
+      "termsHash": "0x9ea12d417ba59903f492c199194e032d0a8b4e989cab95d1ca5e5f56091eed8b"
+    },
+    "fulfilment": {
+      "hash": "0x3188e69f92fb1bcac2c9ccf706b00dfe79dad77cb563e2a357e02a8e63fd142b",
+      "chainId": 11155111,
+      "block": "12228379",
+      "blockHash": "0xd3ddd20aa7ade4b0eaf372bde78c05a01e5babe8673cb0abb3cc9567c51f4c04",
+      "step": "fulfilment",
+      "uid": "0xbd3d23583fb10719a1a4b61725127c8dbdc89fa04cebaab04cdf59ecb25d0612"
+    },
+    "arbitrate": {
+      "hash": "0xded21c1a5a8833361abee713bdec3b6345651ccf47ee47aa9a7613140570ea73",
+      "chainId": 11155111,
+      "block": "12228474",
+      "blockHash": "0x13b7b882753562b22cec510a6aaab7d3f529d779f679832bfbc839c53ba4a092",
+      "step": "arbitrate",
+      "decisionKey": "0x8212d03fe7a7bbcfef2fab6ab4d18ed7356b51fc3e2a23a59b295ae761e4937b"
+    },
+    "collect": {
+      "hash": "0x221bb94204c9cd222cf9e0a53c3247fbf23f17cb205487c04fd34ef3fd15ef50",
+      "chainId": 11155111,
+      "block": "12229121",
+      "blockHash": "0x339d1516f4fe23814529ddcdf8176e95e7dd49f224adc546b00b25d21d309147",
+      "step": "collect",
+      "txHash": "0x221bb94204c9cd222cf9e0a53c3247fbf23f17cb205487c04fd34ef3fd15ef50",
+      "blockNumber": "12229121",
+      "escrowUid": "0x1fc9a8805fc89ef48b63f4ca99d62f88a72a7f78eb6a2d668d65e0c3fc042a4f",
+      "fulfilmentUid": "0xbd3d23583fb10719a1a4b61725127c8dbdc89fa04cebaab04cdf59ecb25d0612",
+      "token": "0x1c7d4b196cb0c7b01d743fbc6116a902379c7238",
+      "beneficiary": "0x3a7d9e7e7a2a7dd183a6780c2b19e5c1b543ae09",
+      "amount": "1000000"
+    }
+  },
+  "balance": {
+    "beneficiary": "0x3a7d9e7e7a2a7dd183a6780c2b19e5c1b543ae09",
+    "before": "2000000",
+    "after": "3000000",
+    "amount": "1000000"
+  },
+  "events": [
+    {
+      "revision": 1,
+      "action": "created",
+      "actor": "0x78aed8708927cfdd927673fa6aab36a3440fddb9"
+    },
+    {
+      "revision": 2,
+      "action": "propose",
+      "actor": "0x78aed8708927cfdd927673fa6aab36a3440fddb9"
+    },
+    {
+      "revision": 3,
+      "action": "accept",
+      "actor": "0x3a7d9e7e7a2a7dd183a6780c2b19e5c1b543ae09"
+    },
+    {
+      "revision": 4,
+      "action": "reserved:approve",
+      "actor": "0x78aed8708927cfdd927673fa6aab36a3440fddb9"
+    },
+    {
+      "revision": 5,
+      "action": "verified:payment:approve",
+      "actor": "system:verifier"
+    },
+    {
+      "revision": 6,
+      "action": "reserved:fund",
+      "actor": "0x78aed8708927cfdd927673fa6aab36a3440fddb9"
+    },
+    {
+      "revision": 7,
+      "action": "verified:payment:fund",
+      "actor": "system:verifier"
+    },
+    {
+      "revision": 8,
+      "action": "fulfil",
+      "actor": "0x3a7d9e7e7a2a7dd183a6780c2b19e5c1b543ae09"
+    },
+    {
+      "revision": 9,
+      "action": "reserved:fulfilment",
+      "actor": "0x3a7d9e7e7a2a7dd183a6780c2b19e5c1b543ae09"
+    },
+    {
+      "revision": 10,
+      "action": "verified:payment:fulfilment",
+      "actor": "system:verifier"
+    },
+    {
+      "revision": 11,
+      "action": "evidence",
+      "actor": "0x3a7d9e7e7a2a7dd183a6780c2b19e5c1b543ae09"
+    },
+    {
+      "revision": 12,
+      "action": "accept-work",
+      "actor": "0x78aed8708927cfdd927673fa6aab36a3440fddb9"
+    },
+    {
+      "revision": 13,
+      "action": "reserved:arbitrate",
+      "actor": "0xeb33609f717534e23bd9f7a5aecac0c532d22f02"
+    },
+    {
+      "revision": 14,
+      "action": "verified:payment:arbitrate",
+      "actor": "system:verifier"
+    },
+    {
+      "revision": 15,
+      "action": "reserved:collect",
+      "actor": "0x3a7d9e7e7a2a7dd183a6780c2b19e5c1b543ae09"
+    },
+    {
+      "revision": 16,
+      "action": "verified:payment:collect",
+      "actor": "system:verifier"
+    }
+  ],
+  "acceptance": {
+    "revision": 12,
+    "message": "Arkhai Work Agreements\nOrigin: https://arkhai-work-agreements.uhlor-metreome.workers.dev\nAction: accept fulfilment\nAgreement: 5ba9a475-b61a-45d5-914b-208742b8b409\nTerms SHA-256: 0x9ea12d417ba59903f492c199194e032d0a8b4e989cab95d1ca5e5f56091eed8b\nFulfilment SHA-256: 0x5973aff72e7f2f13d82d1971b39b40a0b3e7139a748cea5772e2b93d9ef620d6\nEscrow: 0x1fc9a8805fc89ef48b63f4ca99d62f88a72a7f78eb6a2d668d65e0c3fc042a4f",
+    "signature": "0xd88190e3c34b233d56d38a85aeaf5365c2c11c4baac1bf4df31cc421e9949c713f712bf4b2fffb9aba7d5b7ac87e261a9873eb0cb5ee6a7670c584fae30af0cf1b",
+    "wallet": "0x78aed8708927cfdd927673fa6aab36a3440fddb9",
+    "at": "2026-11-28T06:53:11.677Z"
+  }
+}

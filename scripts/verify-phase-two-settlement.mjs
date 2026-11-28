@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createPublicClient, http, parseAbi, verifyMessage } from 'viem';
@@ -10,7 +11,7 @@ import { verifyPayment } from '../app/payment.mjs';
 import { readAdjudication } from '../compat/studio-next/read-adjudication.mjs';
 import { createClient, isSuccessful, studioDevnet } from '../compat/studio-next/worker-sdk.mjs';
 
-const [scenario, id] = process.argv.slice(2);
+const [scenario, id, outputPath] = process.argv.slice(2);
 assert(['a', 'c'].includes(scenario) && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id ?? ''),
   'Usage: node scripts/verify-phase-two-settlement.mjs <a|c> <agreement-id>');
 assert.notEqual(id, '6f61265a-56d1-4988-942b-ce976c56cba0');
@@ -84,4 +85,6 @@ if (refund) {
   assert(await verifyMessage({ address: agreement.payer, message, signature: agreement.acceptance.signature }));
   evidence.acceptance = { revision: acceptance.revision, message, ...agreement.acceptance };
 }
-console.log(JSON.stringify(evidence, (_, value) => typeof value === 'bigint' ? value.toString() : value, 2));
+const serialized = JSON.stringify(evidence, (_, value) => typeof value === 'bigint' ? value.toString() : value, 2);
+if (outputPath) await writeFile(outputPath, serialized + '\n');
+console.log(serialized);

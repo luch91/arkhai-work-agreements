@@ -47,6 +47,8 @@
           </div>
           <label>Evidence requirements<textarea name="evidenceRequirements" required maxlength="700"></textarea></label>
           <label>Dispute procedure<textarea name="disputeProcedure" required maxlength="700"></textarea></label>
+          <label>Settlement policy<select name="settlementMode"><option value="">Release after acceptance; payer reclaim after expiry</option><option value="rejection-refund">Release after acceptance or verified approval; refund after verified rejection</option></select></label>
+          <p class="muted">The settlement policy is part of the signed terms. A rejection refund requires a verified Counsel decision and separate payer and oracle authorisation.</p>
           <p class="muted">Payment is 1 test USDC. An uncollected escrow can be reclaimed by the payer after expiry.</p>
           <button type="submit">Save draft</button>
         </form>

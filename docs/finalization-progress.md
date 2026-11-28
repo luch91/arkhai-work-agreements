@@ -18,6 +18,10 @@ The source and collector are pinned at `8c23adfb941da82c6d73c3311944338b60bbbfee
 
 ## Remaining release gates
 
+Subsequent validation passed 55 root tests. Check CI `46132472241`, Studio-dev compatibility CI `46132472234`, and full cross-engine browser CI `46132472204` all completed successfully for reviewed commit `46d4294e621fe2d0f3bb19095847bfb3c21bcd2a`. The new evidence snapshot verifies seven reproduced source files against that exact CI commit. Its PR/CI metadata is stored in `app/public/evidence/review-and-ci.json`.
+
+The independent live replay of agreement `5ba9a475-b61a-45d5-914b-208742b8b409` passed at hosted revision 16, state `settled`. Collection `0x221bb94204c9cd222cf9e0a53c3247fbf23f17cb205487c04fd34ef3fd15ef50` transferred exactly 1,000,000 test USDC base units; the beneficiary balance moved from 2,000,000 to 3,000,000 in the collection block. All five original reserved intents and receipts plus the signed payer acceptance were independently replayed. Full evidence: `compat/studio-next/evidence/settlement-design-verified.json`.
+
 1. Finish browser verification and visual inspection for the final dashboard, including Firefox/WebKit and manual assistive technology verification where required.
 2. Recover or replace the missing historical PR, exact-commit CI and reproducible staging evidence with a complete new evidence package. Preserve historical immutable records.
 3. Enable and prove a bounded hosted disputed-rejection/refund path and a newly permitted hosted assessment. Keep explicit signer, per-action fee caps and case authority.

@@ -15,10 +15,10 @@ assert(vault, 'Pass the protected Windows testnet vault directory.');
 assert(['a', 'c'].includes(caseLabel) && ['prepare', 'execute'].includes(stage));
 const disputed = caseLabel === 'c';
 const runId = process.env.THESMIA_LIVE_RUN;
-assert(!runId || (!disputed && /^[a-z0-9-]{1,64}$/.test(runId)), 'A fresh run ID is supported only for direct acceptance.');
+assert(!runId || /^[a-z0-9-]{1,64}$/.test(runId), 'Use a stable lowercase run ID for journal recovery.');
 const runLabel = runId ?? `phase-two-case-${caseLabel}`;
-const origin = disputed ? 'http://127.0.0.1:8796' : 'https://arkhai-work-agreements.uhlor-metreome.workers.dev';
-const endpoint = disputed ? origin : 'https://thesmia.pages.dev';
+const origin = disputed && !runId ? 'http://127.0.0.1:8796' : 'https://arkhai-work-agreements.uhlor-metreome.workers.dev';
+const endpoint = disputed && !runId ? origin : 'https://thesmia.pages.dev';
 const roles = JSON.parse(await readFile(join(vault, 'wallets.json'), 'utf8'));
 const signers = {};
 const keys = {};
@@ -33,7 +33,7 @@ const tag = runId ? `thesmia-${runId}` : `thesmia-v3-case-${caseLabel}`;
 const pin = disputed ? evidenceCommit : '5235c378384190aa600f35dfa229345b4b1bee12';
 assert(/^[a-f0-9]{40}$/.test(pin ?? ''), 'Pass the full published commit for the Case C evidence report.');
 const evidence = { type: disputed ? 'test-report' : 'source', repository: 'luch91/arkhai-work-agreements', commitSha: pin,
-  path: disputed ? 'compat/studio-next/evidence/phase-two-deficient-order-report.json' : 'test/order-service.test.mjs' };
+  path: disputed ? runId ? 'app/public/evidence/idempotency-check.json' : 'compat/studio-next/evidence/phase-two-deficient-order-report.json' : 'test/order-service.test.mjs' };
 const reference = `https://raw.githubusercontent.com/${evidence.repository}/${pin}/${evidence.path}`;
 const source = await fetch(reference, { signal: AbortSignal.timeout(20_000) });
 assert.equal(source.status, 200, 'The contracted deliverable must be accessible before funding.');
@@ -47,7 +47,7 @@ catch (error) {
   if (error.code !== 'ENOENT') throw error;
   const tomorrow = Math.ceil(Date.now() / 1000) * 1000 + 86400000;
   terms = { fulfiller: roles.fulfiller,
-    task: disputed ? 'Thesmia v3 Case C: deduplicate simultaneous retry requests in the order-service fixture.'
+    task: disputed ? runId ? `Thesmia hosted rejection: ${runId}` : 'Thesmia v3 Case C: deduplicate simultaneous retry requests in the order-service fixture.'
       : runId ? `Thesmia settlement console live check: ${runId}` : 'Thesmia v3 Case A: deliver the commit-pinned order-service regression test.',
     deliverables: [reference], criteria: [disputed
       ? 'Two overlapping submissions with the same idempotency key and payload must persist exactly one row and return the same order ID.'
@@ -183,7 +183,7 @@ if (agreement.state === 'under_review') {
     && item.submittedBy === agreement.fulfiller && item.fulfilmentHash === agreement.fulfilment.hash && item.contentHash === sourceHash),
   'Payer acceptance requires the independently matched deliverable and verified evidence.');
   if (disputed) {
-    await api(`${path}/dispute`, 'payer', { objection: 'The pinned report shows two 201 responses, different order IDs and two persisted rows for overlapping same-key requests. That breaches the only acceptance criterion.' }, 'dispute');
+    await api(`${path}/dispute`, 'payer', { objection: 'The pinned report shows two 201 responses, different order IDs and two persisted rows for overlapping same-key requests in the submitted deficient implementation. The positive tests concern a different, corrected implementation. They do not prove the deficient submission satisfies the only acceptance criterion.' }, 'dispute');
   } else await acceptAction('payer', 'accept-work', reviewMessage(origin, agreement));
 }
 if (disputed) {
