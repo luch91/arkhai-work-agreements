@@ -274,7 +274,6 @@ test('evidence form submits a fixture and pending/manual-review states show no v
 });
 
 test('rejection refund controls follow the signed mode, role and verified state', async ({ page }) => {
-  test.skip(!local, 'The rejection refund candidate is verified against the checkout.');
   const app = await mockApplication(page, { state: 'refund_ready' });
   const agreement = page.getByRole('button', { name: /Prevent duplicate orders/ });
   const open = async () => {
