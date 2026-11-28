@@ -41,3 +41,12 @@ Preparation verifies the exact HTTPS report bytes against the Git blobs, freezes
 The existing Studio-dev operator command supports a read-only `quote`. A live run requires the pinned authorized signer and explicit testnet fee authority for these two new evaluations. Once the jobs have finalized, `node scripts/timeout-dispute.mjs verify <job-file> <transaction-hash>` checks the on-chain input binding, outcome, recovery criterion and citations. Retain the actual findings. Review whether the prose distinguishes the two failure boundaries and explains the missing key and revision in the incomplete case. A final verdict alone is insufficient for passing this experiment.
 
 The paired fixture is separate from Cases A through D. A new GenLayer judgment for either input is still unverified.
+
+## Verification checkpoint
+
+On Node 24.11.0, the three focused tests, all 49 root tests and all six Studio-dev compatibility tests passed locally. Preparation matched the three public report bodies to their Git blobs at `6c5c6ea` and produced the following inputs. The existing read-only Studio-dev quote command returned `400346250012941` base units per job and zero payable value. The quote supplies a fee estimate.
+
+| Case | Canonical input hash | Expected outcome |
+| --- | --- | --- |
+| Bound trace | `0x9c20994de919e3bfb6586a09104e9700a6a6fcde0d1649f0f171b6b1d50fd281` | `reject` |
+| Unattributed trace | `0x49903fc79394b6dbb900939f840eedef3704c2dc07fa715656753cdbe1f779c1` | `undetermined` |
