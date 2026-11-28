@@ -1,0 +1,57 @@
+{
+  "agreementId": "3bf23ef6-f60a-4e18-b664-53e664f18e69",
+  "originalHash": "0x45000fdf1b39c668e9a6f785edc351187489d090ffe59a00ce624f74700638a6",
+  "initialError": "The reserved payment no longer matches this state.",
+  "comparison": {
+    "checkedAt": "2026-11-28T11:04:34.830Z",
+    "id": "3bf23ef6-f60a-4e18-b664-53e664f18e69",
+    "state": "token_approved",
+    "job": "3bf23ef6-f60a-4e18-b664-53e664f18e69.fund.1",
+    "status": "blocked",
+    "error": "The reserved payment no longer matches this state.",
+    "hash": "0x45000fdf1b39c668e9a6f785edc351187489d090ffe59a00ce624f74700638a6",
+    "termsHash": "0x20a6738ba06cd10f2f2d2ea4b3ac4eaec57be9c2502f4355d46ba179d0e8cadb",
+    "mode": "rejection-refund",
+    "to": {
+      "reserved": "0xB2c808911E84E80156101983897Da7c80e13cB47",
+      "reconstructed": "0xB2c808911E84E80156101983897Da7c80e13cB47"
+    },
+    "data": {
+      "reservedHash": "0xd00e74c229db390ec28d2f3b74a6a390384e005f879fa1336aac75c5d02b77c5",
+      "reconstructedHash": "0xd00e74c229db390ec28d2f3b74a6a390384e005f879fa1336aac75c5d02b77c5",
+      "same": true
+    },
+    "fields": {
+      "from": true,
+      "to": true,
+      "data": true,
+      "chainId": true,
+      "value": true,
+      "step": true
+    }
+  },
+  "bundleReplay": {
+    "iterations": 100,
+    "expectedCalldataHash": "0xd00e74c229db390ec28d2f3b74a6a390384e005f879fa1336aac75c5d02b77c5",
+    "matched": true
+  },
+  "guardedReset": [
+    {
+      "success": true,
+      "changes": 1,
+      "rows": []
+    },
+    {
+      "success": true,
+      "changes": 0,
+      "rows": [
+        {
+          "id": "3bf23ef6-f60a-4e18-b664-53e664f18e69.fund.1",
+          "status": "retry",
+          "tx_hash": "0x45000fdf1b39c668e9a6f785edc351187489d090ffe59a00ce624f74700638a6"
+        }
+      ]
+    }
+  ],
+  "outcome": "The unchanged production verifier accepted the original funding receipt; the case advanced to refund_ready. The initial mismatch was not reproduced and its cause remains unconfirmed."
+}

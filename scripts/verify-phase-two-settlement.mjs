@@ -5,8 +5,11 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createPublicClient, http, parseAbi, verifyMessage } from 'viem';
 import { sepolia } from 'viem/chains';
-import { deployments, mapDecision } from '../app/assessment.mjs';
-import { AMOUNT, reviewMessage, termsMessage, USDC } from '../app/domain.mjs';
+import { deployments, mapDecision, verifyAssessmentCall } from '../app/assessment.mjs';
+import { AMOUNT, disputeEvidenceBinding, reviewMessage, termsMessage, USDC, verifyDisputeOpening } from '../app/domain.mjs';
+import { boundedBytes } from '../app/evidence-intake.mjs';
+import { bindCounselCase } from '../src/adjudication-case.mjs';
+import { sha256 } from '../src/evidence.mjs';
 import { verifyPayment } from '../app/payment.mjs';
 import { readAdjudication } from '../compat/studio-next/read-adjudication.mjs';
 import { createClient, isSuccessful, studioDevnet } from '../compat/studio-next/worker-sdk.mjs';
@@ -60,7 +63,9 @@ const abi = parseAbi(['function balanceOf(address) view returns (uint256)']);
 const [before, after] = await Promise.all([block - 1n, block].map(blockNumber =>
   payment.readContract({ address: USDC, abi, functionName: 'balanceOf', args: [beneficiary], blockNumber })));
 assert.equal(after - before, BigInt(AMOUNT));
-const evidence = { scenario, id, revision: agreement.revision, state: agreement.state, termsHash: agreement.version.hash,
+const evidence = { verifiedAt: new Date().toISOString(), runtime: process.version,
+  sourceCommit: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: workdir, encoding: 'utf8' }).trim(),
+  scenario, id, revision: agreement.revision, state: agreement.state, termsHash: agreement.version.hash,
   termsSignaturesVerified: true, escrowUid: agreement.escrow.uid, fulfilmentUid: agreement.fulfilment?.uid ?? null, evidence: agreement.evidence,
   receipts, balance: { beneficiary, before, after, amount: after - before }, events: timeline.map(({ revision, action, actor }) => ({ revision, action, actor })) };
 if (refund) {
@@ -75,13 +80,58 @@ if (refund) {
   assert.equal(proof.inputHash, agreement.decision.inputHash);
   assert.equal(proof.input.escrowUid, agreement.escrow.uid);
   assert.equal(proof.input.fulfillmentUid, agreement.fulfilment.uid);
+  verifyDisputeOpening(agreement);
+  const bound = bindCounselCase({ canonical: agreement.dispute.frozen.canonical,
+    snapshotHash: agreement.dispute.frozen.hash, expected: disputeEvidenceBinding(agreement),
+    terms: agreement.version.canonical, fulfilment: agreement.fulfilment.canonical,
+    evidenceReferences: evidenceManifest.map(item => item.reference) });
+  for (const field of ['chainId', 'escrowUid', 'fulfillmentUid', 'demand', 'policyVersion', 'evidenceReferences']) {
+    assert.deepEqual(proof.input[field], bound[field], `Counsel ${field} differs from the frozen case.`);
+  }
+  const submission = JSON.parse(proof.input.fulfillment);
+  for (const [field, value] of Object.entries(JSON.parse(bound.fulfillment))) assert.deepEqual(submission[field], value);
+  assert.deepEqual(submission.evidenceManifest, evidenceManifest);
+  for (const item of evidenceManifest) {
+    const frozen = agreement.dispute.frozen;
+    assert(JSON.parse(frozen.canonical).evidence.some(record => record.id === item.id
+      && record.reference === item.reference && record.contentHash === item.contentHash));
+    const response = await fetch(item.reference, { signal: AbortSignal.timeout(20000), redirect: 'error' });
+    assert.equal(response.status, 200);
+    assert.equal(sha256(await boundedBytes(response, 12000)), item.contentHash);
+  }
   assert.equal(proof.decision.verdict, 'reject');
   assert.equal(mapDecision(proof.decision, agreement, evidenceManifest).outcome, 'NOT_FULFILLED');
   assert.equal(timeline.filter(event => event.action === 'verified:assessment').length, 1);
-  for (const signal of Object.values(agreement.decision.assessments)) {
-    const result = await reader.getTransaction({ hash: signal.hash });
-    assert.equal(result.statusName, 'FINALIZED');
-    assert(isSuccessful(result));
+  assert.equal(await reader.getChainId(), deployments.chainId);
+  const question = JSON.stringify({ agreement: agreement.id, snapshot: agreement.dispute.frozen.hash,
+    criteria: agreement.version.terms.criteria, objection: agreement.dispute.objection,
+    response: agreement.dispute.response,
+    question: 'Does the fulfiller response resolve the objection against every listed acceptance criterion?' });
+  const signals = agreement.decision.assessments;
+  assert.deepEqual(Object.keys(signals).sort(), ['dissensus', 'open', 'resolve']);
+  evidence.assessmentReplays = {};
+  for (const phase of ['dissensus', 'open', 'resolve']) {
+    const signal = signals[phase];
+    const address = phase === 'dissensus' ? deployments.dissensus : deployments.escalating;
+    assert.equal(signal.address.toLowerCase(), address.toLowerCase());
+    assert.equal(signal.chainId, deployments.chainId);
+    assert.equal(signal.evidenceHash, agreement.dispute.frozen.hash);
+    assert(Number.isSafeInteger(signal.recordId) && signal.recordId >= 0);
+    const receipt = await reader.getTransaction({ hash: signal.hash });
+    const returned = verifyAssessmentCall(receipt, signal.hash, { address,
+      functionName: phase === 'open' ? 'open_dispute' : 'resolve',
+      args: [phase === 'resolve' ? signals.open.recordId : question] });
+    const record = JSON.parse(await reader.readContract({ address, functionName: 'get',
+      args: [signal.recordId], transactionHashVariant: 'latest-final' }));
+    assert.equal(record.question, question);
+    if (phase === 'open') assert.equal(returned, signal.recordId);
+    else {
+      assert.equal(record.verdict, returned);
+      assert.deepEqual(record, signal.result);
+    }
+    if (phase !== 'dissensus') assert.equal(Number(record.stake), 0);
+    evidence.assessmentReplays[phase] = { hash: signal.hash, address, recordId: signal.recordId,
+      finalized: receipt.statusName, result: record };
   }
   evidence.counsel = { receiptStatus: proof.receipt.statusName, ...agreement.decision };
 } else if (expired) {
