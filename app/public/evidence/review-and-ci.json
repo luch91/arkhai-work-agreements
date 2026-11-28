@@ -233,7 +233,12 @@
     "conclusion": "success",
     "startedAt": "2026-11-28T09:52:09Z",
     "updatedAt": "2026-11-28T09:52:40Z",
-    "logsUrl": "https://api.github.com/repos/luch91/arkhai-work-agreements/actions/runs/46132472241/logs"
+    "logsUrl": "https://api.github.com/repos/luch91/arkhai-work-agreements/actions/runs/46132472241/logs",
+    "retainedLog": {
+      "path": "app/public/evidence/ci-check.txt",
+      "sha256": "0x1dd8aaf2aa10b42a5e4e6309c786d9dbe871796e14ee666d99466b849213116e",
+      "normalization": "GitHub CLI rendered log with LF line endings and trailing whitespace removed."
+    }
   },
   "sourceEquivalence": [
     {

@@ -99,22 +99,22 @@ check	Check out repository history	2026-11-28T09:52:14.7842558Z [command]/usr/bi
 check	Check out repository history	2026-11-28T09:52:14.7874735Z ##[group]Checking out the ref
 check	Check out repository history	2026-11-28T09:52:14.7879546Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/1/merge
 check	Check out repository history	2026-11-28T09:52:14.8057853Z Note: switching to 'refs/remotes/pull/1/merge'.
-check	Check out repository history	2026-11-28T09:52:14.8059104Z 
+check	Check out repository history	2026-11-28T09:52:14.8059104Z
 check	Check out repository history	2026-11-28T09:52:14.8059968Z You are in 'detached HEAD' state. You can look around, make experimental
 check	Check out repository history	2026-11-28T09:52:14.8061854Z changes and commit them, and you can discard any commits you make in this
 check	Check out repository history	2026-11-28T09:52:14.8063919Z state without impacting any branches by switching back to a branch.
-check	Check out repository history	2026-11-28T09:52:14.8064934Z 
+check	Check out repository history	2026-11-28T09:52:14.8064934Z
 check	Check out repository history	2026-11-28T09:52:14.8065712Z If you want to create a new branch to retain commits you create, you may
 check	Check out repository history	2026-11-28T09:52:14.8067980Z do so (now or later) by using -c with the switch command. Example:
-check	Check out repository history	2026-11-28T09:52:14.8069865Z 
+check	Check out repository history	2026-11-28T09:52:14.8069865Z
 check	Check out repository history	2026-11-28T09:52:14.8070785Z   git switch -c <new-branch-name>
-check	Check out repository history	2026-11-28T09:52:14.8072133Z 
+check	Check out repository history	2026-11-28T09:52:14.8072133Z
 check	Check out repository history	2026-11-28T09:52:14.8073230Z Or undo this operation with:
-check	Check out repository history	2026-11-28T09:52:14.8074513Z 
+check	Check out repository history	2026-11-28T09:52:14.8074513Z
 check	Check out repository history	2026-11-28T09:52:14.8075265Z   git switch -
-check	Check out repository history	2026-11-28T09:52:14.8076305Z 
+check	Check out repository history	2026-11-28T09:52:14.8076305Z
 check	Check out repository history	2026-11-28T09:52:14.8077937Z Turn off this advice by setting config variable advice.detachedHead to false
-check	Check out repository history	2026-11-28T09:52:14.8080140Z 
+check	Check out repository history	2026-11-28T09:52:14.8080140Z
 check	Check out repository history	2026-11-28T09:52:14.8082801Z HEAD is now at 5ccc12a Merge 46d4294e621fe2d0f3bb19095847bfb3c21bcd2a into 658ec1b18f2b64c9993617b4d8177843157e256c
 check	Check out repository history	2026-11-28T09:52:14.8089874Z ##[endgroup]
 check	Check out repository history	2026-11-28T09:52:14.8127312Z [command]/usr/bin/git log -1 --format=%H
@@ -150,12 +150,12 @@ check	Install locked dependencies	2026-11-28T09:52:16.6027873Z shell: /usr/bin/b
 check	Install locked dependencies	2026-11-28T09:52:16.6028208Z ##[endgroup]
 check	Install locked dependencies	2026-11-28T09:52:20.3569919Z npm warn deprecated node-domexception@1.0.0: Use your platform's native DOMException instead
 check	Install locked dependencies	2026-11-28T09:52:21.2266791Z npm warn deprecated eslint@9.39.5: This version is no longer supported. Please see https://eslint.org/version-support for other options.
-check	Install locked dependencies	2026-11-28T09:52:25.9174693Z 
+check	Install locked dependencies	2026-11-28T09:52:25.9174693Z
 check	Install locked dependencies	2026-11-28T09:52:25.9175685Z added 288 packages, and audited 289 packages in 9s
-check	Install locked dependencies	2026-11-28T09:52:25.9176192Z 
+check	Install locked dependencies	2026-11-28T09:52:25.9176192Z
 check	Install locked dependencies	2026-11-28T09:52:25.9176493Z 127 packages are looking for funding
 check	Install locked dependencies	2026-11-28T09:52:25.9177034Z   run `npm fund` for details
-check	Install locked dependencies	2026-11-28T09:52:25.9187858Z 
+check	Install locked dependencies	2026-11-28T09:52:25.9187858Z
 check	Install locked dependencies	2026-11-28T09:52:25.9188822Z found 0 vulnerabilities
 check	Install locked dependencies	2026-11-28T09:52:25.9198564Z npm warn install-scripts 2 packages have install scripts not yet covered by allowScripts:
 check	Install locked dependencies	2026-11-28T09:52:25.9199939Z npm warn install-scripts   esbuild@0.28.2 (postinstall: node install.js)
@@ -167,30 +167,30 @@ check	Install the isolated Studio-dev SDK used by the Worker	2026-11-28T09:52:26
 check	Install the isolated Studio-dev SDK used by the Worker	2026-11-28T09:52:26.0212051Z shell: /usr/bin/bash -e {0}
 check	Install the isolated Studio-dev SDK used by the Worker	2026-11-28T09:52:26.0212660Z ##[endgroup]
 check	Install the isolated Studio-dev SDK used by the Worker	2026-11-28T09:52:28.1499313Z npm warn deprecated eslint@9.39.5: This version is no longer supported. Please see https://eslint.org/version-support for other options.
-check	Install the isolated Studio-dev SDK used by the Worker	2026-11-28T09:52:31.7312011Z 
+check	Install the isolated Studio-dev SDK used by the Worker	2026-11-28T09:52:31.7312011Z
 check	Install the isolated Studio-dev SDK used by the Worker	2026-11-28T09:52:31.7313060Z added 225 packages, and audited 226 packages in 6s
-check	Install the isolated Studio-dev SDK used by the Worker	2026-11-28T09:52:31.7313576Z 
+check	Install the isolated Studio-dev SDK used by the Worker	2026-11-28T09:52:31.7313576Z
 check	Install the isolated Studio-dev SDK used by the Worker	2026-11-28T09:52:31.7313877Z 116 packages are looking for funding
 check	Install the isolated Studio-dev SDK used by the Worker	2026-11-28T09:52:31.7314510Z   run `npm fund` for details
-check	Install the isolated Studio-dev SDK used by the Worker	2026-11-28T09:52:31.7324431Z 
+check	Install the isolated Studio-dev SDK used by the Worker	2026-11-28T09:52:31.7324431Z
 check	Install the isolated Studio-dev SDK used by the Worker	2026-11-28T09:52:31.7324727Z found 0 vulnerabilities
 check	Check writing and run tests	﻿2026-11-28T09:52:31.7696573Z ##[group]Run npm run check
 check	Check writing and run tests	2026-11-28T09:52:31.7696903Z [36;1mnpm run check[0m
 check	Check writing and run tests	2026-11-28T09:52:31.7729989Z shell: /usr/bin/bash -e {0}
 check	Check writing and run tests	2026-11-28T09:52:31.7730264Z ##[endgroup]
-check	Check writing and run tests	2026-11-28T09:52:31.8823326Z 
+check	Check writing and run tests	2026-11-28T09:52:31.8823326Z
 check	Check writing and run tests	2026-11-28T09:52:31.8823970Z > check
 check	Check writing and run tests	2026-11-28T09:52:31.8824436Z > npm run check:writing && npm test
-check	Check writing and run tests	2026-11-28T09:52:31.8824659Z 
-check	Check writing and run tests	2026-11-28T09:52:31.9850108Z 
+check	Check writing and run tests	2026-11-28T09:52:31.8824659Z
+check	Check writing and run tests	2026-11-28T09:52:31.9850108Z
 check	Check writing and run tests	2026-11-28T09:52:31.9850787Z > check:writing
 check	Check writing and run tests	2026-11-28T09:52:31.9851204Z > node scripts/check-writing.mjs
-check	Check writing and run tests	2026-11-28T09:52:31.9851425Z 
+check	Check writing and run tests	2026-11-28T09:52:31.9851425Z
 check	Check writing and run tests	2026-11-28T09:52:32.2006990Z Writing check passed.
-check	Check writing and run tests	2026-11-28T09:52:32.3224638Z 
+check	Check writing and run tests	2026-11-28T09:52:32.3224638Z
 check	Check writing and run tests	2026-11-28T09:52:32.3225361Z > test
 check	Check writing and run tests	2026-11-28T09:52:32.3225872Z > node --test test/*.test.mjs
-check	Check writing and run tests	2026-11-28T09:52:32.3226226Z 
+check	Check writing and run tests	2026-11-28T09:52:32.3226226Z
 check	Check writing and run tests	2026-11-28T09:52:32.9774650Z ✔ operator preserves pinned deployment registry and exact calldata for every write (10.813473ms)
 check	Check writing and run tests	2026-11-28T09:52:32.9804902Z ✔ operator refuses reverted, ambiguous or substituted attestation events (6.80556ms)
 check	Check writing and run tests	2026-11-28T09:52:32.9806725Z ✔ operator attestation reads preserve schema, UID and issuer checks (1.457838ms)
@@ -259,10 +259,10 @@ check	Audit all locked dependency trees including tooling	﻿2026-11-28T09:52:35
 check	Audit all locked dependency trees including tooling	2026-11-28T09:52:35.9574724Z [36;1mnpm run check:security[0m
 check	Audit all locked dependency trees including tooling	2026-11-28T09:52:35.9608782Z shell: /usr/bin/bash -e {0}
 check	Audit all locked dependency trees including tooling	2026-11-28T09:52:35.9609061Z ##[endgroup]
-check	Audit all locked dependency trees including tooling	2026-11-28T09:52:36.0648161Z 
+check	Audit all locked dependency trees including tooling	2026-11-28T09:52:36.0648161Z
 check	Audit all locked dependency trees including tooling	2026-11-28T09:52:36.0648811Z > check:security
 check	Audit all locked dependency trees including tooling	2026-11-28T09:52:36.0649791Z > npm audit && npm --prefix compat/studio-next audit && npm --prefix compat/studio-next/frontend audit
-check	Audit all locked dependency trees including tooling	2026-11-28T09:52:36.0650297Z 
+check	Audit all locked dependency trees including tooling	2026-11-28T09:52:36.0650297Z
 check	Audit all locked dependency trees including tooling	2026-11-28T09:52:36.5324970Z found 0 vulnerabilities
 check	Audit all locked dependency trees including tooling	2026-11-28T09:52:36.9934670Z found 0 vulnerabilities
 check	Audit all locked dependency trees including tooling	2026-11-28T09:52:37.4551612Z found 0 vulnerabilities
