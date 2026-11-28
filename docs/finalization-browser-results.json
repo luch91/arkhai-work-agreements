@@ -1,0 +1,41 @@
+{
+  "runId": 46137434850,
+  "sourceCommit": "0709f78cd7d1a26d26e221784ea12914300ef49c",
+  "stats": {
+    "startTime": "2026-11-28T10:58:29.760Z",
+    "duration": 111612.32100000001,
+    "expected": 144,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "projects": [
+    {
+      "name": "chromium-desktop"
+    },
+    {
+      "name": "chromium-tablet"
+    },
+    {
+      "name": "chromium-mobile"
+    },
+    {
+      "name": "firefox-desktop"
+    },
+    {
+      "name": "firefox-tablet"
+    },
+    {
+      "name": "firefox-mobile"
+    },
+    {
+      "name": "webkit-desktop"
+    },
+    {
+      "name": "webkit-tablet"
+    },
+    {
+      "name": "webkit-mobile"
+    }
+  ]
+}

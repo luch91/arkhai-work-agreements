@@ -1,0 +1,100 @@
+{
+  "scenario": "expiry",
+  "id": "c8ac5dfc-1399-4434-a066-86f0f6086040",
+  "revision": 9,
+  "state": "refunded",
+  "termsHash": "0xeb5cfe54f38a44ff27b3299e2fd76763997c2a730855c3aa4ae3e64e2b9190ef",
+  "termsSignaturesVerified": true,
+  "escrowUid": "0x349f26ee3667aee96a9b1722be7070f4583f3cbe8b01c088c22929efac54ba6e",
+  "fulfilmentUid": null,
+  "evidence": [],
+  "receipts": {
+    "approve": {
+      "hash": "0xa1846204978c111b4a71bb646107ab45f817b00c079e77c8351c1e80c43d8b82",
+      "chainId": 11155111,
+      "block": "12229345",
+      "blockHash": "0x3fa2da74e6c93ebcbceedcff5a08c088b40a212fea33ed5b54d4216f5e7ca371",
+      "step": "approve"
+    },
+    "fund": {
+      "hash": "0x75a6da79aa26c98f7560b65ed6e6235e7103687a1c2d17b7d7d53e50ca6b046e",
+      "chainId": 11155111,
+      "block": "12229443",
+      "blockHash": "0x8f57a2d868d42d2b241b1404e953415b00ff46f0bbc979330a1234e692313179",
+      "step": "fund",
+      "uid": "0x349f26ee3667aee96a9b1722be7070f4583f3cbe8b01c088c22929efac54ba6e",
+      "contract": "0xB2c808911E84E80156101983897Da7c80e13cB47",
+      "token": "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
+      "amount": "1000000",
+      "payer": "0x78aed8708927cfdd927673fa6aab36a3440fddb9",
+      "beneficiary": "0x3a7d9e7e7a2a7dd183a6780c2b19e5c1b543ae09",
+      "termsHash": "0xeb5cfe54f38a44ff27b3299e2fd76763997c2a730855c3aa4ae3e64e2b9190ef"
+    },
+    "refund": {
+      "hash": "0x36125a1a968139e7de14f30160bc1a950098f6ed62423a76321ff9542096e64b",
+      "chainId": 11155111,
+      "block": "12229564",
+      "blockHash": "0x47c4b945001df1c9b91486bfcc30d83866ce390f436bcbee18b2611612208b9c",
+      "step": "refund",
+      "escrowUid": "0x349f26ee3667aee96a9b1722be7070f4583f3cbe8b01c088c22929efac54ba6e",
+      "amount": "1000000",
+      "token": "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
+      "beneficiary": "0x78aed8708927cfdd927673fa6aab36a3440fddb9"
+    }
+  },
+  "balance": {
+    "beneficiary": "0x78aed8708927cfdd927673fa6aab36a3440fddb9",
+    "before": "15000000",
+    "after": "16000000",
+    "amount": "1000000"
+  },
+  "events": [
+    {
+      "revision": 1,
+      "action": "created",
+      "actor": "0x78aed8708927cfdd927673fa6aab36a3440fddb9"
+    },
+    {
+      "revision": 2,
+      "action": "propose",
+      "actor": "0x78aed8708927cfdd927673fa6aab36a3440fddb9"
+    },
+    {
+      "revision": 3,
+      "action": "accept",
+      "actor": "0x3a7d9e7e7a2a7dd183a6780c2b19e5c1b543ae09"
+    },
+    {
+      "revision": 4,
+      "action": "reserved:approve",
+      "actor": "0x78aed8708927cfdd927673fa6aab36a3440fddb9"
+    },
+    {
+      "revision": 5,
+      "action": "verified:payment:approve",
+      "actor": "system:verifier"
+    },
+    {
+      "revision": 6,
+      "action": "reserved:fund",
+      "actor": "0x78aed8708927cfdd927673fa6aab36a3440fddb9"
+    },
+    {
+      "revision": 7,
+      "action": "verified:payment:fund",
+      "actor": "system:verifier"
+    },
+    {
+      "revision": 8,
+      "action": "reserved:refund",
+      "actor": "0x78aed8708927cfdd927673fa6aab36a3440fddb9"
+    },
+    {
+      "revision": 9,
+      "action": "verified:payment:refund",
+      "actor": "system:verifier"
+    }
+  ],
+  "expiry": "2026-11-28T10:44:30.000Z",
+  "refundTimestamp": "1795862688"
+}
