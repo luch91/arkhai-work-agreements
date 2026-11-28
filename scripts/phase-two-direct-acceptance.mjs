@@ -209,6 +209,20 @@ if ((await current()).agreement.state === 'fulfilment_pending') await payment('f
 ({ agreement } = await current());
 if (agreement.state === 'under_review') {
   if (!agreement.evidence.some(item => item.reference === reference)) await api(`${path}/evidence`, 'fulfiller', evidence, 'evidence');
+  if (disputed && runId) {
+    const report = JSON.parse(new TextDecoder().decode(sourceBytes));
+    assert(/^[a-f0-9]{40}$/.test(report.sourceCommit ?? ''), 'The retained report must bind a full implementation commit.');
+    for (const [label, item] of [
+      ['review', { type: 'source', repository: evidence.repository, commitSha: pin, path: 'app/public/evidence/review-and-ci.json' }],
+      ['implementation', { type: 'source', repository: evidence.repository, commitSha: report.sourceCommit, path: 'fixtures/order-service/deficient-orders.mjs' }],
+    ]) {
+      const itemReference = `https://raw.githubusercontent.com/${item.repository}/${item.commitSha}/${item.path}`;
+      const snapshot = await current();
+      if (!snapshot.agreement.evidence.some(record => record.reference === itemReference)) {
+        await api(`${path}/evidence`, 'fulfiller', item, `evidence-${label}`);
+      }
+    }
+  }
   ({ agreement } = await current());
   assert(agreement.evidence.some(item => item.reference === reference && item.verificationStatus === 'verified'
     && item.submittedBy === agreement.fulfiller && item.fulfilmentHash === agreement.fulfilment.hash && item.contentHash === sourceHash),
