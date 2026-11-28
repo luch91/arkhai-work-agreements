@@ -109,3 +109,7 @@ Case A advanced through verified fulfilment, Agent B's evidence and the payer's 
 Case A reached settled at hosted revision 16 with a verified 1 USDC payout and one collection event. Case C recorded a verified Counsel rejection and payer claim. After an RPC timeout before authorization reservation, the runner resumed and submitted the oracle authorization. [Live checkpoint](requirements-closure.md#live-checkpoint)
 
 Case C reached refunded at revision 20 in the isolated Worker. Independent replay bound the final Studio-dev rejection to the funded escrow and confirmed one Sepolia payer refund, an exact increase from 17 to 18 USDC and escrow revocation before expiry. Phase two is complete. [Case C replay](../compat/studio-next/evidence/phase-two-case-c-verified.json)
+
+## 28 November 2026, Phase three hosted release
+
+Released `bd9a83fe9af0a657ce40364d912d36b901c023fc` to the existing Worker and Pages project. The release retained the existing bindings, credentials, scheduler and configured fee caps. The authenticated Pages read matched both settled records, and all three protected D1 snapshot hashes matched the pre-deploy reads. Check and Studio-dev passed. The hosted matrix passed all 63 tests across the nine browser and viewport combinations on their first attempts. Headed keyboard and Windows Narrator verification passed on published assets. The original settlement reverified after deployment. [Phase three report](requirements-closure.md#phase-three-hosted-release)

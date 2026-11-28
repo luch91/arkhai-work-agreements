@@ -1,0 +1,191 @@
+{
+  "sourceCommit": "bd9a83fe9af0a657ce40364d912d36b901c023fc",
+  "workerDeployment": "730a95bc-ea1a-4fef-bcfc-2e549df674ef",
+  "workerVersion": "fa0ffbb8-282a-4bde-a657-97148f635f0a",
+  "pagesDeployment": "6bafaaf9-68e6-4f1a-ad2c-e447670bc01f",
+  "servedAssets": [
+    {
+      "url": "https://thesmia.pages.dev/",
+      "sha256": "2880cd4436fce12ebfa67b44446b08673b89ebb2a5faa41ab502d7b41d602686"
+    },
+    {
+      "url": "https://thesmia.pages.dev/style.css",
+      "sha256": "8a45bf37cb8955e2a4b10ab9c368ee3615b84ae2193231cf1b48f36fe84e9b32"
+    },
+    {
+      "url": "https://thesmia.pages.dev/workspace.mjs",
+      "sha256": "027a8e0903a667f056c7f204ed9244f14b1ec1b3d34138b67415741461dbd5cb"
+    },
+    {
+      "url": "https://6bafaaf9.thesmia.pages.dev/",
+      "sha256": "2880cd4436fce12ebfa67b44446b08673b89ebb2a5faa41ab502d7b41d602686"
+    },
+    {
+      "url": "https://6bafaaf9.thesmia.pages.dev/style.css",
+      "sha256": "8a45bf37cb8955e2a4b10ab9c368ee3615b84ae2193231cf1b48f36fe84e9b32"
+    },
+    {
+      "url": "https://6bafaaf9.thesmia.pages.dev/workspace.mjs",
+      "sha256": "027a8e0903a667f056c7f204ed9244f14b1ec1b3d34138b67415741461dbd5cb"
+    }
+  ],
+  "protectedSnapshotDigests": [
+    {
+      "agreement": "6f61265a-56d1-4988-942b-ce976c56cba0",
+      "revision": 19,
+      "action": "verified:assessment",
+      "sha256": "3f1a727dff06fb3f23ac844b725c41a5a9d23121f54ec727a2492d8701aeb863"
+    },
+    {
+      "agreement": "6f61265a-56d1-4988-942b-ce976c56cba0",
+      "revision": 25,
+      "action": "verified:payment:collect",
+      "sha256": "84cac999b3916a7625e078fa5ff400495eb8f9d23e34d143a0bb0e4d2d42f1fc"
+    },
+    {
+      "agreement": "f64e2ef9-29d6-46f8-ba52-44fb8be83c06",
+      "revision": 16,
+      "action": "verified:payment:collect",
+      "sha256": "b776634215eefbc67b521f216e9c6c9e9ed45a394d47f4cce655c6bf8512d3e1"
+    }
+  ],
+  "authenticatedPagesRead": {
+    "origin": "https://thesmia.pages.dev",
+    "result": [
+      {
+        "id": "6f61265a-56d1-4988-942b-ce976c56cba0",
+        "revision": 25,
+        "state": "settled",
+        "decision": "FULFILLED",
+        "evidenceItems": 6,
+        "settlement": "0xba3831bf3d41cea1b77f7b8ed49289793769f80c0889e98b5263522c968664e4"
+      },
+      {
+        "id": "f64e2ef9-29d6-46f8-ba52-44fb8be83c06",
+        "revision": 16,
+        "state": "settled",
+        "decision": null,
+        "evidenceItems": 1,
+        "settlement": "0xabbe1135b8723e2dc5385a77e6e84a9114fe215d1e54fa383f5e9df4f6c57f6a"
+      }
+    ]
+  },
+  "automatedBrowser": {
+    "playWright": "1.65.1",
+    "chromium": "159.0.8154.6",
+    "firefox": "159.0",
+    "webkit": "27.2",
+    "hostedStats": {
+      "startTime": "2026-11-28T02:02:06.008Z",
+      "duration": 51689.352999999996,
+      "expected": 63,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "resultsSha256": "465ba5282fbd26ed011f30a1b68bf60026bd8fa30255b5b80cd6928355fcb14d",
+    "artifact": "https://github.com/luch91/arkhai-work-agreements/actions/runs/46095881158/artifacts/15242994115"
+  },
+  "headedKeyboard": [
+    {
+      "width": 1440,
+      "height": 900,
+      "focus": {
+        "id": "connect",
+        "name": "Sign in with wallet",
+        "outline": "rgb(244, 193, 110)",
+        "width": "2.4px",
+        "background": "rgb(20, 33, 57)",
+        "scale": 1.0000000149011612
+      },
+      "status": "Open the workspace in a browser with an Ethereum wallet."
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "focus": {
+        "id": "connect",
+        "name": "Sign in with wallet",
+        "outline": "rgb(244, 193, 110)",
+        "width": "2.4px",
+        "background": "rgb(20, 33, 57)",
+        "scale": 1.0000000149011612
+      },
+      "status": "Open the workspace in a browser with an Ethereum wallet."
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "focus": {
+        "id": "connect",
+        "name": "Sign in with wallet",
+        "outline": "rgb(244, 193, 110)",
+        "width": "2.4px",
+        "background": "rgb(20, 33, 57)",
+        "scale": 1.0000000149011612
+      },
+      "status": "Open the workspace in a browser with an Ethereum wallet."
+    }
+  ],
+  "narrator": {
+    "windowsNarrator": "10.0.22621.818",
+    "scope": "Published assets with fixture API and wallet",
+    "capture": {
+      "browser": "159.0.8154.6",
+      "observations": [
+        {
+          "name": "01-wallet-focus",
+          "focused": "Sign in with wallet"
+        },
+        {
+          "name": "02-wallet-error",
+          "status": "Open the workspace in a browser with an Ethereum wallet.",
+          "inForeground": true,
+          "focus": {
+            "id": "connect",
+            "document": true
+          }
+        },
+        {
+          "name": "03-agreement-loading",
+          "status": "Loading agreements…",
+          "live": "polite"
+        },
+        {
+          "name": "04-agreement-error",
+          "status": "Verification service unavailable.",
+          "live": "polite"
+        },
+        {
+          "name": "05-keyboard-recovery",
+          "focusOrder": [
+            "new",
+            "BODY"
+          ]
+        }
+      ]
+    },
+    "automaticTranscripts": [
+      {
+        "capture": "01-wallet-focus",
+        "text": "Banner header, sign in with wallet, button"
+      },
+      {
+        "capture": "02-wallet-error",
+        "text": "Open the workspace in a browser with an F3M wallet."
+      },
+      {
+        "capture": "03-agreement-loading",
+        "text": "Sign in with wallet disabled, loading agreements\n0x111111"
+      },
+      {
+        "capture": "04-agreement-error",
+        "text": "button, disabled, verification service\nunavailable. 0x11111.\nOne more."
+      },
+      {
+        "capture": "05-keyboard-recovery",
+        "text": "complementary complementary new to\ntab search, button, collapsed, has pop up."
+      }
+    ]
+  }
+}
