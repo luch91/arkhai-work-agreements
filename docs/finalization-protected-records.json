@@ -1,0 +1,30 @@
+{
+  "capturedAt": "2026-11-28T13:01:58.795Z",
+  "mode": "after",
+  "revisions": [
+    {
+      "agreement": "5ba9a475-b61a-45d5-914b-208742b8b409",
+      "revision": 16,
+      "action": "verified:payment:collect",
+      "sha256": "9ba8c46899f7b082412f51cdae415a5f92a329afdae7f88e4e2ce824f85bc7de"
+    },
+    {
+      "agreement": "6f61265a-56d1-4988-942b-ce976c56cba0",
+      "revision": 19,
+      "action": "verified:assessment",
+      "sha256": "3f1a727dff06fb3f23ac844b725c41a5a9d23121f54ec727a2492d8701aeb863"
+    },
+    {
+      "agreement": "6f61265a-56d1-4988-942b-ce976c56cba0",
+      "revision": 25,
+      "action": "verified:payment:collect",
+      "sha256": "84cac999b3916a7625e078fa5ff400495eb8f9d23e34d143a0bb0e4d2d42f1fc"
+    },
+    {
+      "agreement": "f64e2ef9-29d6-46f8-ba52-44fb8be83c06",
+      "revision": 16,
+      "action": "verified:payment:collect",
+      "sha256": "b776634215eefbc67b521f216e9c6c9e9ed45a394d47f4cce655c6bf8512d3e1"
+    }
+  ]
+}

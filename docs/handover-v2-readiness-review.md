@@ -1,5 +1,15 @@
 # Handover v2 readiness review
 
+## Current verification
+
+The product verification gates are complete. Final publication and main-branch reconciliation remain before release sign-off. The [readiness report](final-readiness.md) links each material proof: 144 hosted browser passes, clean full dependency audits, fresh direct payout, disputed approval, protected indeterminate review, new hosted rejected refund and actual-expiry reclaim. The new rejected refund passed the full independent replay at revision 22 and returned exactly 1 test USDC to the payer.
+
+The evidence archive preserves exact frozen hashes where original GitHub URLs return 404. Current asset identity and protected historical digests are retained. Fresh GitHub Actions remain disabled for the owner, so retained CI and local results are distinguished. A later Windows browser run had one axe-analysis timeout; its isolated rerun passed. The video is the next task after release sign-off.
+
+## Historical initial review
+
+The following review records the earlier incomplete state and is superseded by the current verification above.
+
 Reviewed on 28 November 2026 against `Agent_Work_Agreements_Fair_Payment_Settlement_Handover_v2.docx`, SHA-256 `84d5fdaec11fbbbca93e8b9a718b8855f198c04cc26f61538dae7df8705e30a4`.
 
 **Verdict: final sign-off is not yet supported.** The document is an implementation specification, not a completion certificate. Existing live outcomes and passing tests establish substantial implementation, but do not close the outstanding hosted verification and release records below.

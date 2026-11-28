@@ -2,6 +2,8 @@
 
 ## Current finalisation
 
+Latest deployment: Pages `e194c01c` adds the exact frozen-evidence archive to the tested dashboard. All 11 assets match committed source at production and immutable URLs. The new hosted refund is independently verified at revision 22, including exactly 1 USDC returned. See [demo readiness](final-readiness.md). Final publication and main-branch reconciliation remain before sign-off; the checkpoint paragraph below records the earlier state.
+
 The latest release and verification work is recorded in [handover finalisation](finalization-progress.md) and the [v2 readiness review](handover-v2-readiness-review.md). Pages deployment `c52c03b6` serves the dashboard and corrected wallet modal. Worker version `e75d8b3e-b6c9-42b5-b6dd-b8d10ab90f32` enables the signed rejection-refund policy with explicit funded assessment authority. Hosted browser run `46137434850` passed all 144 cases without skips or flaky results. The three full dependency audits report zero vulnerabilities. The distinct live expiry reclaim passed independent verification. The new hosted rejection case has a finalized `NOT_FULFILLED` decision and is completing its authorised refund; final sign-off remains pending.
 
 ## Historical release record
