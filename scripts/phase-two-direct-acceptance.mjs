@@ -130,6 +130,18 @@ async function payment(step, role) {
 async function awaitCaseAFunding() {
   const reader = createPublicClient({ transport: http('https://sepolia.gateway.tenderly.co', { timeout: 15000, retryCount: 1 }) });
   assert.equal(await reader.getChainId(), 11155111);
+  if (runId) {
+    for (let attempt = 0; attempt < 120; attempt++) {
+      const currentCase = await current();
+      if (currentCase.jobs.some(job => job.kind === 'payment:approve')) return;
+      const allowance = await reader.readContract({ address: USDC, abi: parseAbi(['function allowance(address,address) view returns (uint256)']),
+        functionName: 'allowance', args: [roles.payer, contracts.escrow] });
+      if (allowance === 0n) return;
+      console.log(JSON.stringify({ id, waitingForSharedAllowance: allowance.toString(), action: 'No payment reserved or signed' }));
+      await delay(30_000);
+    }
+    throw new Error('Another case still owns the shared exact-amount allowance. Resume with the same run ID after its funding consumes it.');
+  }
   const aJournal = join(vault, 'phase-two-case-a-fund.json');
   for (let attempt = 0; attempt < 120; attempt++) {
     const journal = await readFile(aJournal, 'utf8').then(JSON.parse).catch(error => {

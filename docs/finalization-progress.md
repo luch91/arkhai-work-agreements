@@ -30,3 +30,11 @@ The independent live replay of agreement `5ba9a475-b61a-45d5-914b-208742b8b409` 
 6. Reconcile every v2 requirement and retain a clear readiness report. Only then report readiness for the owner-facing demo video; do not create the video during this finalisation assignment.
 
 The goal remains active. This checkpoint is not final sign-off.
+
+## Hosted finalisation checkpoint
+
+Worker version `08ba7f72-07e7-44fa-8479-e6f2bbd3bea6` enabled the signed rejection-refund policy while preserving the existing resources, signer and fee ceilings. Pages deployment `1a2c799c` published the dashboard, wallet connector and read-only evidence package. Seven served assets were checked byte for byte against the local release. The four protected historical snapshots matched their before-release digests exactly.
+
+The live expiry case is `c8ac5dfc-1399-4434-a066-86f0f6086040`, with journal prefix `handover-expiry-20261128`. The distinct hosted rejection case is `3bf23ef6-f60a-4e18-b664-53e664f18e69`, with journal prefix `handover-rejection-20261128`. Both use the existing dedicated wallets and one test USDC. The latter is the only newly authorised Studio-dev assessment ID in the explicit allowlist. Neither case is complete at this checkpoint. Keep the same journals and original hashes when resuming; do not create replacements.
+
+The hosted rejection runner waits for any previous exact-amount token allowance to be consumed before reserving its approval. The expiry runner waits for real wall-clock expiry and verifies the exact payer return. Original submitted transactions are never replaced merely because a provider times out or finality is pending.
