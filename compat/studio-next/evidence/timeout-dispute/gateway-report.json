@@ -1,0 +1,36 @@
+{
+  "scope": "Deterministic local SQLite recovery fixture",
+  "node": "v24.11.0",
+  "fixtureRevision": "5cd36c196934aff7fbf317a62ce4055205b95225",
+  "capturedAt": "2026-11-28T02:37:32.323Z",
+  "command": "node scripts/timeout-dispute.mjs capture <directory>",
+  "submittedBy": "fulfiller",
+  "trial": {
+    "boundary": "before-dispatch",
+    "persistedAtRestart": 0,
+    "replayEntriesAtRestart": 0,
+    "events": [
+      {
+        "requestKey": "client-order-1",
+        "payloadDigest": "0x15e2859c75b00cf085010399fff55298c3b7261f18ee798c5458b7d7288e3d2b",
+        "replayIndexHit": false,
+        "forwarded": false,
+        "clientStatus": 504,
+        "storedRows": 0
+      },
+      {
+        "requestKey": "client-order-1",
+        "payloadDigest": "0x15e2859c75b00cf085010399fff55298c3b7261f18ee798c5458b7d7288e3d2b",
+        "replayIndexHit": false,
+        "forwarded": true,
+        "committedOrderId": 1,
+        "storedRows": 1,
+        "clientStatus": 201,
+        "returnedOrderId": 1,
+        "replayIndexWritten": true
+      }
+    ],
+    "finalStoredRows": 1
+  },
+  "observed": "One order after retry."
+}

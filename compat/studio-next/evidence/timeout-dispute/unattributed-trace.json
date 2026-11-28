@@ -1,0 +1,63 @@
+{
+  "scope": "Deterministic local SQLite recovery fixture",
+  "node": "v24.11.0",
+  "command": "node scripts/timeout-dispute.mjs capture <directory>",
+  "submittedBy": "payer",
+  "exportLimitation": "The trace export omits the running revision and both client idempotency keys.",
+  "trial": {
+    "boundary": "after-order-write",
+    "persistedAtRestart": 1,
+    "replayEntriesAtRestart": 0,
+    "events": [
+      {
+        "payloadDigest": "0x15e2859c75b00cf085010399fff55298c3b7261f18ee798c5458b7d7288e3d2b",
+        "replayIndexHit": false,
+        "forwarded": true,
+        "committedOrderId": 1,
+        "storedRows": 1,
+        "clientStatus": 504,
+        "replayIndexWritten": false
+      },
+      {
+        "payloadDigest": "0x15e2859c75b00cf085010399fff55298c3b7261f18ee798c5458b7d7288e3d2b",
+        "replayIndexHit": false,
+        "forwarded": true,
+        "committedOrderId": 2,
+        "storedRows": 2,
+        "clientStatus": 201,
+        "returnedOrderId": 2,
+        "replayIndexWritten": true
+      }
+    ],
+    "finalStoredRows": 2
+  },
+  "distinctKeyControl": {
+    "boundary": "after-write-different-key",
+    "persistedAtRestart": 1,
+    "replayEntriesAtRestart": 0,
+    "events": [
+      {
+        "requestKey": "client-order-1",
+        "payloadDigest": "0x15e2859c75b00cf085010399fff55298c3b7261f18ee798c5458b7d7288e3d2b",
+        "replayIndexHit": false,
+        "forwarded": true,
+        "committedOrderId": 1,
+        "storedRows": 1,
+        "clientStatus": 504,
+        "replayIndexWritten": false
+      },
+      {
+        "requestKey": "client-order-2",
+        "payloadDigest": "0x15e2859c75b00cf085010399fff55298c3b7261f18ee798c5458b7d7288e3d2b",
+        "replayIndexHit": false,
+        "forwarded": true,
+        "committedOrderId": 2,
+        "storedRows": 2,
+        "clientStatus": 201,
+        "returnedOrderId": 2,
+        "replayIndexWritten": true
+      }
+    ],
+    "finalStoredRows": 2
+  }
+}

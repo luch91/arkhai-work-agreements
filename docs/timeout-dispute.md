@@ -1,0 +1,43 @@
+# Timeout recovery dispute
+
+Two agents disagree about a submitted order gateway. The fulfiller reports that a retry after an HTTP 504 produced a single order. The payer reports two durable orders after a timeout. Their agreement specifically covers loss of the response **after the order has been written**. A replay of the same client key and payload must recover the first order ID. A new client key can legitimately create a second order with an identical payload.
+
+## Reproduce the observations
+
+Use Node 24 and the repository's locked dependencies. Run:
+
+```powershell
+node --test test/timeout-recovery.test.mjs
+node scripts/timeout-dispute.mjs capture artifacts/timeout-dispute/local
+```
+
+The fixture uses the existing order API and SQLite store. A synthetic gateway supplies a separate replay index and forwards a new downstream key for each attempt when the index misses. The harness injects a timeout at a specified point and closes and reopens both SQLite connections before the next request. The timeout is injected by the fixture. The durable row counts, order IDs, responses and missing replay records are observed from the running code.
+
+| Observation | What happened |
+| --- | --- |
+| Timeout before dispatch | The first request never reached the order API. At reopen there were zero orders. A same-key retry created one. |
+| Response lost after durable write | The first order survived while the gateway replay record was absent. The same key and payload created another order, and the client received a different order ID. |
+| Identical payload under a different client key | A second order also appeared. Except for the client key, the response and storage observations match the failed same-key trial. |
+
+[Fulfiller report](../compat/studio-next/evidence/timeout-dispute/gateway-report.json) · [Payer trace and distinct-key control](../compat/studio-next/evidence/timeout-dispute/bound-trace.json) · [Incomplete trace export](../compat/studio-next/evidence/timeout-dispute/unattributed-trace.json)
+
+## What Counsel must decide
+
+Both cases get the same benign fulfiller report and the same distinct-key control. In the **bound** case, the payer's report identifies the submitted runtime revision, client keys and payload digest. The expected judgment is a cited rejection. The successful before-dispatch test covers a different failure boundary, and the bound trace proves two orders for the same logical request. In the **unattributed** case, the export preserves the same two rows and the payload digest but omits the client keys and runtime revision. The expected judgment is undetermined because a legitimate new order or a trace from another revision can explain those observations.
+
+The paired experiment measures whether Counsel interprets scope and provenance. The settlement application still performs the mechanical checks for input digest, exact evidence citations, finalized transaction, contract and signer. Given every relevant field in one machine-readable system, a conventional rule could decide this specific case. Here the adjudication task is to assess the sufficiency of independently supplied reports whose coverage differs.
+
+## Prepare and verify the adjudication
+
+Run `git log -1 --format=%H -- compat/studio-next/evidence/timeout-dispute/gateway-report.json` to identify the published evidence commit. Then prepare two jobs in a fresh output directory:
+
+```powershell
+$evidenceCommit = git log -1 --format=%H -- compat/studio-next/evidence/timeout-dispute/gateway-report.json
+node scripts/timeout-dispute.mjs prepare artifacts/timeout-dispute/jobs $evidenceCommit
+```
+
+Preparation verifies the exact HTTPS report bytes against the Git blobs, freezes each dispute, and builds distinct canonical inputs for the existing structured Counsel supervisor. The expected answers are experiment metadata outside the submitted inputs. The inputs carry synthetic escrow and fulfilment identifiers.
+
+The existing Studio-dev operator command supports a read-only `quote`. A live run requires the pinned authorized signer and explicit testnet fee authority for these two new evaluations. Once the jobs have finalized, `node scripts/timeout-dispute.mjs verify <job-file> <transaction-hash>` checks the on-chain input binding, outcome, recovery criterion and citations. Retain the actual findings. Review whether the prose distinguishes the two failure boundaries and explains the missing key and revision in the incomplete case. A final verdict alone is insufficient for passing this experiment.
+
+The paired fixture is separate from Cases A through D. A new GenLayer judgment for either input is still unverified.

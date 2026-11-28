@@ -60,7 +60,8 @@ async function prepare(destination, publishedCommit) {
     assert(response.ok, `${name} is unavailable at the exact evidence commit.`);
     const bytes = Buffer.from(await response.arrayBuffer());
     assert(bytes.length <= 12_000, 'The report exceeds the Counsel evidence limit.');
-    assert(bytes.equals(await readFile(join(root, reportsPath, name))), `${name} does not match the checked-out report bytes.`);
+    const committed = execFileSync('git', ['show', `${publishedCommit}:${reportsPath}/${name}`], { cwd: root });
+    assert(bytes.equals(committed), `${name} does not match the committed report bytes.`);
     evidence[name] = { id: name, reference: base + name, mediaType: 'application/json', contentHash: sha256(bytes),
       submittedAt: recordedAt, submittedBy: index === 0 ? 'fixture-fulfiller' : 'fixture-payer',
       source: 'Public commit-pinned fixture report', commitSha: publishedCommit, verificationStatus: 'verified' };
