@@ -10,6 +10,7 @@ const [origin, id, step, journalPath] = process.argv.slice(2);
 const steps = {
   approve: ['payer', 'token_approved'], fund: ['payer', 'funded'], fulfilment: ['fulfiller', 'under_review'],
   arbitrate: ['oracle', 'arbitrated'], collect: ['fulfiller', 'settled'],
+  refund: ['payer', 'refunded'],
   'refund-claim': ['payer', 'refund_claimed'], 'authorise-refund': ['oracle', 'refund_authorised'],
   'refund-on-rejection': ['payer', 'refunded'],
 };
@@ -95,7 +96,7 @@ assert(receipt, `Independent finality verification is pending for ${hash}. Rerun
 current = await api(path);
 const result = { signer: actor, step, hash, receipt, persistedState: current.agreement.state,
   persistedReceipt: current.agreement.paymentReceipts?.[step] ?? null };
-if (step === 'collect' || step === 'refund-on-rejection') {
+if (step === 'collect' || step === 'refund-on-rejection' || step === 'refund') {
   const abi = parseAbi(['function balanceOf(address) view returns (uint256)']);
   const block = BigInt(receipt.block);
   const before = await client.readContract({ address: USDC, abi, functionName: 'balanceOf', args: [account.address], blockNumber: block - 1n });

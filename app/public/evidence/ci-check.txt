@@ -1,0 +1,312 @@
+check	Set up job	﻿2026-11-28T09:52:13.2956523Z Current runner version: '2.338.2'
+check	Set up job	2026-11-28T09:52:13.2983574Z ##[group]Runner Image Provisioner
+check	Set up job	2026-11-28T09:52:13.2984509Z Hosted Compute Agent
+check	Set up job	2026-11-28T09:52:13.2985161Z Version: 20261111.635
+check	Set up job	2026-11-28T09:52:13.2985788Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+check	Set up job	2026-11-28T09:52:13.2986583Z Build Date: 2026-11-11T01:49:01Z
+check	Set up job	2026-11-28T09:52:13.2987272Z Worker ID: {a7e6aec4-9e6b-451a-9a56-5c762f3ca81b}
+check	Set up job	2026-11-28T09:52:13.2988059Z Region: eastus2
+check	Set up job	2026-11-28T09:52:13.2988657Z Cloud: Azure
+check	Set up job	2026-11-28T09:52:13.2989184Z ##[endgroup]
+check	Set up job	2026-11-28T09:52:13.2991619Z ##[group]Operating System
+check	Set up job	2026-11-28T09:52:13.2992717Z Ubuntu
+check	Set up job	2026-11-28T09:52:13.2993287Z 26.04.1
+check	Set up job	2026-11-28T09:52:13.2993954Z LTS
+check	Set up job	2026-11-28T09:52:13.2994483Z ##[endgroup]
+check	Set up job	2026-11-28T09:52:13.2995144Z ##[group]Runner Image
+check	Set up job	2026-11-28T09:52:13.2995770Z Image: ubuntu-26.04
+check	Set up job	2026-11-28T09:52:13.2996346Z Version: 20261122.9.1
+check	Set up job	2026-11-28T09:52:13.2997500Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261122.9/images/ubuntu/Ubuntu2604-Readme.md
+check	Set up job	2026-11-28T09:52:13.2999260Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261122.9
+check	Set up job	2026-11-28T09:52:13.3000273Z ##[endgroup]
+check	Set up job	2026-11-28T09:52:13.3001467Z ##[group]GITHUB_TOKEN Permissions
+check	Set up job	2026-11-28T09:52:13.3004082Z Contents: read
+check	Set up job	2026-11-28T09:52:13.3004680Z Metadata: read
+check	Set up job	2026-11-28T09:52:13.3005329Z ##[endgroup]
+check	Set up job	2026-11-28T09:52:13.3007881Z Secret source: Actions
+check	Set up job	2026-11-28T09:52:13.3008955Z Cache mode: write
+check	Set up job	2026-11-28T09:52:13.3009903Z Prepare workflow directory
+check	Set up job	2026-11-28T09:52:13.3387599Z Prepare all required actions
+check	Set up job	2026-11-28T09:52:13.3436657Z Getting action download info
+check	Set up job	2026-11-28T09:52:13.5041954Z Download action repository 'actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683' (SHA:11bd71901bbe5b1630ceea73d27597364c9af683)
+check	Set up job	2026-11-28T09:52:13.6320920Z Download action repository 'actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+check	Set up job	2026-11-28T09:52:13.8120939Z Complete job name: check
+check	Check out repository history	﻿2026-11-28T09:52:13.9043104Z ##[group]Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+check	Check out repository history	2026-11-28T09:52:13.9044263Z with:
+check	Check out repository history	2026-11-28T09:52:13.9044693Z   fetch-depth: 0
+check	Check out repository history	2026-11-28T09:52:13.9045185Z   repository: luch91/arkhai-work-agreements
+check	Check out repository history	2026-11-28T09:52:13.9049380Z   token: ***
+check	Check out repository history	2026-11-28T09:52:13.9049822Z   ssh-strict: true
+check	Check out repository history	2026-11-28T09:52:13.9050263Z   ssh-user: git
+check	Check out repository history	2026-11-28T09:52:13.9050712Z   persist-credentials: true
+check	Check out repository history	2026-11-28T09:52:13.9051198Z   clean: true
+check	Check out repository history	2026-11-28T09:52:13.9051646Z   sparse-checkout-cone-mode: true
+check	Check out repository history	2026-11-28T09:52:13.9052317Z   fetch-tags: false
+check	Check out repository history	2026-11-28T09:52:13.9052780Z   show-progress: true
+check	Check out repository history	2026-11-28T09:52:13.9053227Z   lfs: false
+check	Check out repository history	2026-11-28T09:52:13.9053643Z   submodules: false
+check	Check out repository history	2026-11-28T09:52:13.9054094Z   set-safe-directory: true
+check	Check out repository history	2026-11-28T09:52:13.9054825Z ##[endgroup]
+check	Check out repository history	2026-11-28T09:52:14.2378260Z Syncing repository: luch91/arkhai-work-agreements
+check	Check out repository history	2026-11-28T09:52:14.2381811Z ##[group]Getting Git version info
+check	Check out repository history	2026-11-28T09:52:14.2383934Z Working directory is '/home/runner/work/arkhai-work-agreements/arkhai-work-agreements'
+check	Check out repository history	2026-11-28T09:52:14.2386656Z [command]/usr/bin/git version
+check	Check out repository history	2026-11-28T09:52:14.2390442Z git version 2.56.1
+check	Check out repository history	2026-11-28T09:52:14.2413692Z ##[endgroup]
+check	Check out repository history	2026-11-28T09:52:14.2432594Z Temporarily overriding HOME='/home/runner/work/_temp/6c1ac184-c83f-4796-93ab-e22180d2da54' before making global git config changes
+check	Check out repository history	2026-11-28T09:52:14.2435491Z Adding repository directory to the temporary git global config as a safe directory
+check	Check out repository history	2026-11-28T09:52:14.2439297Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/arkhai-work-agreements/arkhai-work-agreements
+check	Check out repository history	2026-11-28T09:52:14.2523585Z Deleting the contents of '/home/runner/work/arkhai-work-agreements/arkhai-work-agreements'
+check	Check out repository history	2026-11-28T09:52:14.2526820Z ##[group]Initializing the repository
+check	Check out repository history	2026-11-28T09:52:14.2532958Z [command]/usr/bin/git init /home/runner/work/arkhai-work-agreements/arkhai-work-agreements
+check	Check out repository history	2026-11-28T09:52:14.2675622Z hint: Using 'master' as the name for the initial branch. This default branch name
+check	Check out repository history	2026-11-28T09:52:14.2678635Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+check	Check out repository history	2026-11-28T09:52:14.2698085Z hint: to use in all of your new repositories, which will suppress this warning,
+check	Check out repository history	2026-11-28T09:52:14.2699233Z hint: call:
+check	Check out repository history	2026-11-28T09:52:14.2699699Z hint:
+check	Check out repository history	2026-11-28T09:52:14.2700521Z hint: 	git config --global init.defaultBranch <name>
+check	Check out repository history	2026-11-28T09:52:14.2701227Z hint:
+check	Check out repository history	2026-11-28T09:52:14.2702044Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+check	Check out repository history	2026-11-28T09:52:14.2703920Z hint: 'development'. The just-created branch can be renamed via this command:
+check	Check out repository history	2026-11-28T09:52:14.2705336Z hint:
+check	Check out repository history	2026-11-28T09:52:14.2705846Z hint: 	git branch -m <name>
+check	Check out repository history	2026-11-28T09:52:14.2706737Z hint:
+check	Check out repository history	2026-11-28T09:52:14.2708065Z hint: Disable this message with "git config set advice.defaultBranchName false"
+check	Check out repository history	2026-11-28T09:52:14.2710604Z Initialized empty Git repository in /home/runner/work/arkhai-work-agreements/arkhai-work-agreements/.git/
+check	Check out repository history	2026-11-28T09:52:14.2726131Z [command]/usr/bin/git remote add origin https://github.com/luch91/arkhai-work-agreements
+check	Check out repository history	2026-11-28T09:52:14.2803025Z ##[endgroup]
+check	Check out repository history	2026-11-28T09:52:14.2804761Z ##[group]Disabling automatic garbage collection
+check	Check out repository history	2026-11-28T09:52:14.2806722Z [command]/usr/bin/git config --local gc.auto 0
+check	Check out repository history	2026-11-28T09:52:14.2875839Z ##[endgroup]
+check	Check out repository history	2026-11-28T09:52:14.2877993Z ##[group]Setting up auth
+check	Check out repository history	2026-11-28T09:52:14.2884480Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+check	Check out repository history	2026-11-28T09:52:14.2963559Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+check	Check out repository history	2026-11-28T09:52:14.3569653Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+check	Check out repository history	2026-11-28T09:52:14.3619822Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+check	Check out repository history	2026-11-28T09:52:14.3920605Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+check	Check out repository history	2026-11-28T09:52:14.3978889Z ##[endgroup]
+check	Check out repository history	2026-11-28T09:52:14.3989448Z ##[group]Fetching the repository
+check	Check out repository history	2026-11-28T09:52:14.3991496Z [command]/usr/bin/git -c protocol.version=2 fetch --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/* +5ccc12a49d0ee3407e5159911e0fcab2df3e2bc2:refs/remotes/pull/1/merge
+check	Check out repository history	2026-11-28T09:52:14.7764396Z From https://github.com/luch91/arkhai-work-agreements
+check	Check out repository history	2026-11-28T09:52:14.7766237Z  * [new branch]      finalize-handover-20261128               -> origin/finalize-handover-20261128
+check	Check out repository history	2026-11-28T09:52:14.7768175Z  * [new branch]      main                                     -> origin/main
+check	Check out repository history	2026-11-28T09:52:14.7769518Z  * [new ref]         5ccc12a49d0ee3407e5159911e0fcab2df3e2bc2 -> pull/1/merge
+check	Check out repository history	2026-11-28T09:52:14.7774176Z ##[endgroup]
+check	Check out repository history	2026-11-28T09:52:14.7776092Z ##[group]Determining the checkout info
+check	Check out repository history	2026-11-28T09:52:14.7778077Z ##[endgroup]
+check	Check out repository history	2026-11-28T09:52:14.7779730Z [command]/usr/bin/git sparse-checkout disable
+check	Check out repository history	2026-11-28T09:52:14.7842558Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+check	Check out repository history	2026-11-28T09:52:14.7874735Z ##[group]Checking out the ref
+check	Check out repository history	2026-11-28T09:52:14.7879546Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/1/merge
+check	Check out repository history	2026-11-28T09:52:14.8057853Z Note: switching to 'refs/remotes/pull/1/merge'.
+check	Check out repository history	2026-11-28T09:52:14.8059104Z 
+check	Check out repository history	2026-11-28T09:52:14.8059968Z You are in 'detached HEAD' state. You can look around, make experimental
+check	Check out repository history	2026-11-28T09:52:14.8061854Z changes and commit them, and you can discard any commits you make in this
+check	Check out repository history	2026-11-28T09:52:14.8063919Z state without impacting any branches by switching back to a branch.
+check	Check out repository history	2026-11-28T09:52:14.8064934Z 
+check	Check out repository history	2026-11-28T09:52:14.8065712Z If you want to create a new branch to retain commits you create, you may
+check	Check out repository history	2026-11-28T09:52:14.8067980Z do so (now or later) by using -c with the switch command. Example:
+check	Check out repository history	2026-11-28T09:52:14.8069865Z 
+check	Check out repository history	2026-11-28T09:52:14.8070785Z   git switch -c <new-branch-name>
+check	Check out repository history	2026-11-28T09:52:14.8072133Z 
+check	Check out repository history	2026-11-28T09:52:14.8073230Z Or undo this operation with:
+check	Check out repository history	2026-11-28T09:52:14.8074513Z 
+check	Check out repository history	2026-11-28T09:52:14.8075265Z   git switch -
+check	Check out repository history	2026-11-28T09:52:14.8076305Z 
+check	Check out repository history	2026-11-28T09:52:14.8077937Z Turn off this advice by setting config variable advice.detachedHead to false
+check	Check out repository history	2026-11-28T09:52:14.8080140Z 
+check	Check out repository history	2026-11-28T09:52:14.8082801Z HEAD is now at 5ccc12a Merge 46d4294e621fe2d0f3bb19095847bfb3c21bcd2a into 658ec1b18f2b64c9993617b4d8177843157e256c
+check	Check out repository history	2026-11-28T09:52:14.8089874Z ##[endgroup]
+check	Check out repository history	2026-11-28T09:52:14.8127312Z [command]/usr/bin/git log -1 --format=%H
+check	Check out repository history	2026-11-28T09:52:14.8153525Z 5ccc12a49d0ee3407e5159911e0fcab2df3e2bc2
+check	Set up Node.js	﻿2026-11-28T09:52:14.8649142Z ##[group]Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+check	Set up Node.js	2026-11-28T09:52:14.8651117Z with:
+check	Set up Node.js	2026-11-28T09:52:14.8652385Z   node-version: 24
+check	Set up Node.js	2026-11-28T09:52:14.8653591Z   cache: npm
+check	Set up Node.js	2026-11-28T09:52:14.8654669Z   always-auth: false
+check	Set up Node.js	2026-11-28T09:52:14.8655828Z   check-latest: false
+check	Set up Node.js	2026-11-28T09:52:14.8667216Z   token: ***
+check	Set up Node.js	2026-11-28T09:52:14.8668297Z ##[endgroup]
+check	Set up Node.js	2026-11-28T09:52:15.0209385Z Found in cache @ /opt/hostedtoolcache/node/24.22.3/x64
+check	Set up Node.js	2026-11-28T09:52:15.0214259Z (node:2353) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+check	Set up Node.js	2026-11-28T09:52:15.0219313Z (Use `node --trace-deprecation ...` to show where the warning was created)
+check	Set up Node.js	2026-11-28T09:52:15.0223598Z ##[group]Environment details
+check	Set up Node.js	2026-11-28T09:52:15.5166560Z node: v24.22.3
+check	Set up Node.js	2026-11-28T09:52:15.5166934Z npm: 11.19.1
+check	Set up Node.js	2026-11-28T09:52:15.5167149Z yarn: 1.22.22
+check	Set up Node.js	2026-11-28T09:52:15.5167684Z ##[endgroup]
+check	Set up Node.js	2026-11-28T09:52:15.5189119Z [command]/opt/hostedtoolcache/node/24.22.3/x64/bin/npm config get cache
+check	Set up Node.js	2026-11-28T09:52:15.6813871Z /home/runner/.npm
+check	Set up Node.js	2026-11-28T09:52:15.7752792Z Cache hit for: node-cache-Linux-x64-npm-a28203b18ac2dfae51e78a718dc6db0e5385af82c00da6c7d183dc4e48813ce5
+check	Set up Node.js	2026-11-28T09:52:15.7856925Z (node:2353) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+check	Set up Node.js	2026-11-28T09:52:16.3603369Z Received 102127706 of 102127706 (100.0%), 184.1 MBs/sec
+check	Set up Node.js	2026-11-28T09:52:16.3604368Z Cache Size: ~97 MB (102127706 B)
+check	Set up Node.js	2026-11-28T09:52:16.3682694Z [command]/usr/bin/tar -xf /home/runner/work/_temp/6bfba13e-b1c3-4fa4-822f-4aaa89af2ad3/cache.tzst -P -C /home/runner/work/arkhai-work-agreements/arkhai-work-agreements --use-compress-program unzstd
+check	Set up Node.js	2026-11-28T09:52:16.5610819Z Cache restored successfully
+check	Set up Node.js	2026-11-28T09:52:16.5656629Z Cache restored from key: node-cache-Linux-x64-npm-a28203b18ac2dfae51e78a718dc6db0e5385af82c00da6c7d183dc4e48813ce5
+check	Install locked dependencies	﻿2026-11-28T09:52:16.5981307Z ##[group]Run npm ci
+check	Install locked dependencies	2026-11-28T09:52:16.5981666Z [36;1mnpm ci[0m
+check	Install locked dependencies	2026-11-28T09:52:16.6027873Z shell: /usr/bin/bash -e {0}
+check	Install locked dependencies	2026-11-28T09:52:16.6028208Z ##[endgroup]
+check	Install locked dependencies	2026-11-28T09:52:20.3569919Z npm warn deprecated node-domexception@1.0.0: Use your platform's native DOMException instead
+check	Install locked dependencies	2026-11-28T09:52:21.2266791Z npm warn deprecated eslint@9.39.5: This version is no longer supported. Please see https://eslint.org/version-support for other options.
+check	Install locked dependencies	2026-11-28T09:52:25.9174693Z 
+check	Install locked dependencies	2026-11-28T09:52:25.9175685Z added 288 packages, and audited 289 packages in 9s
+check	Install locked dependencies	2026-11-28T09:52:25.9176192Z 
+check	Install locked dependencies	2026-11-28T09:52:25.9176493Z 127 packages are looking for funding
+check	Install locked dependencies	2026-11-28T09:52:25.9177034Z   run `npm fund` for details
+check	Install locked dependencies	2026-11-28T09:52:25.9187858Z 
+check	Install locked dependencies	2026-11-28T09:52:25.9188822Z found 0 vulnerabilities
+check	Install locked dependencies	2026-11-28T09:52:25.9198564Z npm warn install-scripts 2 packages have install scripts not yet covered by allowScripts:
+check	Install locked dependencies	2026-11-28T09:52:25.9199939Z npm warn install-scripts   esbuild@0.28.2 (postinstall: node install.js)
+check	Install locked dependencies	2026-11-28T09:52:25.9201250Z npm warn install-scripts   workerd@1.20261119.1 (postinstall: node install.js)
+check	Install locked dependencies	2026-11-28T09:52:25.9202896Z npm warn install-scripts
+check	Install locked dependencies	2026-11-28T09:52:25.9204151Z npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+check	Install the isolated Studio-dev SDK used by the Worker	﻿2026-11-28T09:52:26.0176340Z ##[group]Run npm --prefix compat/studio-next ci --ignore-scripts
+check	Install the isolated Studio-dev SDK used by the Worker	2026-11-28T09:52:26.0176882Z [36;1mnpm --prefix compat/studio-next ci --ignore-scripts[0m
+check	Install the isolated Studio-dev SDK used by the Worker	2026-11-28T09:52:26.0212051Z shell: /usr/bin/bash -e {0}
+check	Install the isolated Studio-dev SDK used by the Worker	2026-11-28T09:52:26.0212660Z ##[endgroup]
+check	Install the isolated Studio-dev SDK used by the Worker	2026-11-28T09:52:28.1499313Z npm warn deprecated eslint@9.39.5: This version is no longer supported. Please see https://eslint.org/version-support for other options.
+check	Install the isolated Studio-dev SDK used by the Worker	2026-11-28T09:52:31.7312011Z 
+check	Install the isolated Studio-dev SDK used by the Worker	2026-11-28T09:52:31.7313060Z added 225 packages, and audited 226 packages in 6s
+check	Install the isolated Studio-dev SDK used by the Worker	2026-11-28T09:52:31.7313576Z 
+check	Install the isolated Studio-dev SDK used by the Worker	2026-11-28T09:52:31.7313877Z 116 packages are looking for funding
+check	Install the isolated Studio-dev SDK used by the Worker	2026-11-28T09:52:31.7314510Z   run `npm fund` for details
+check	Install the isolated Studio-dev SDK used by the Worker	2026-11-28T09:52:31.7324431Z 
+check	Install the isolated Studio-dev SDK used by the Worker	2026-11-28T09:52:31.7324727Z found 0 vulnerabilities
+check	Check writing and run tests	﻿2026-11-28T09:52:31.7696573Z ##[group]Run npm run check
+check	Check writing and run tests	2026-11-28T09:52:31.7696903Z [36;1mnpm run check[0m
+check	Check writing and run tests	2026-11-28T09:52:31.7729989Z shell: /usr/bin/bash -e {0}
+check	Check writing and run tests	2026-11-28T09:52:31.7730264Z ##[endgroup]
+check	Check writing and run tests	2026-11-28T09:52:31.8823326Z 
+check	Check writing and run tests	2026-11-28T09:52:31.8823970Z > check
+check	Check writing and run tests	2026-11-28T09:52:31.8824436Z > npm run check:writing && npm test
+check	Check writing and run tests	2026-11-28T09:52:31.8824659Z 
+check	Check writing and run tests	2026-11-28T09:52:31.9850108Z 
+check	Check writing and run tests	2026-11-28T09:52:31.9850787Z > check:writing
+check	Check writing and run tests	2026-11-28T09:52:31.9851204Z > node scripts/check-writing.mjs
+check	Check writing and run tests	2026-11-28T09:52:31.9851425Z 
+check	Check writing and run tests	2026-11-28T09:52:32.2006990Z Writing check passed.
+check	Check writing and run tests	2026-11-28T09:52:32.3224638Z 
+check	Check writing and run tests	2026-11-28T09:52:32.3225361Z > test
+check	Check writing and run tests	2026-11-28T09:52:32.3225872Z > node --test test/*.test.mjs
+check	Check writing and run tests	2026-11-28T09:52:32.3226226Z 
+check	Check writing and run tests	2026-11-28T09:52:32.9774650Z ✔ operator preserves pinned deployment registry and exact calldata for every write (10.813473ms)
+check	Check writing and run tests	2026-11-28T09:52:32.9804902Z ✔ operator refuses reverted, ambiguous or substituted attestation events (6.80556ms)
+check	Check writing and run tests	2026-11-28T09:52:32.9806725Z ✔ operator attestation reads preserve schema, UID and issuer checks (1.457838ms)
+check	Check writing and run tests	2026-11-28T09:52:33.6834963Z {"event":"agreement_request_failed","requestId":"a6a9ca26-04f7-498b-8048-f772a3ac1d79","method":"POST","path":"/api/agreements/fbe94465-48d4-45de-b033-07860c4e40c4/evidence","error":"Error"}
+check	Check writing and run tests	2026-11-28T09:52:33.6951556Z ✔ the funding intent matches the pinned Alkahest escrow ABI and amount (42.438573ms)
+check	Check writing and run tests	2026-11-28T09:52:33.6984006Z ✔ two wallets accept the same immutable version and duplicate creates return the original agreement (140.457505ms)
+check	Check writing and run tests	2026-11-28T09:52:33.6986422Z ✔ private evidence is participant-only and forces manual review without a payment action (42.373758ms)
+check	Check writing and run tests	2026-11-28T09:52:33.7524563Z ✔ complete structured findings resolve citations to frozen IDs and content hashes (3.097906ms)
+check	Check writing and run tests	2026-11-28T09:52:33.7526008Z ✔ missing citations fail closed (0.291343ms)
+check	Check writing and run tests	2026-11-28T09:52:33.7532064Z ✔ invalid finding JSON fails closed (0.27835ms)
+check	Check writing and run tests	2026-11-28T09:52:33.7546187Z ✔ missing criteria fail closed (0.222405ms)
+check	Check writing and run tests	2026-11-28T09:52:33.7547209Z ✔ contradictory findings fail closed (0.363057ms)
+check	Check writing and run tests	2026-11-28T09:52:33.7548377Z ✔ malformed or substituted evidence references fail closed (0.318785ms)
+check	Check writing and run tests	2026-11-28T09:52:33.7549522Z ✔ undetermined verdict never authorises release (0.270474ms)
+check	Check writing and run tests	2026-11-28T09:52:33.7551041Z ✔ assessment spending requires explicit case authority and preserves the original single-case configuration (1.039819ms)
+check	Check writing and run tests	2026-11-28T09:52:33.7552852Z ✔ snapshot hashes exact bytes and has stable evidence order (2.975388ms)
+check	Check writing and run tests	2026-11-28T09:52:33.7554193Z ✔ edited statements and cross-agreement replays fail verification (2.506914ms)
+check	Check writing and run tests	2026-11-28T09:52:33.7583522Z ✔ duplicate IDs and ambiguous evidence provenance are rejected (0.353449ms)
+check	Check writing and run tests	2026-11-28T09:52:33.7591506Z ✔ prepares the Counsel input using the exact disputed agreement and verified evidence (0.640875ms)
+check	Check writing and run tests	2026-11-28T09:52:33.7601318Z ✔ workspace exposes every required persisted lifecycle area (1.741898ms)
+check	Check writing and run tests	2026-11-28T09:52:33.7603118Z ✔ workspace provides copy and network explorer controls for persisted identifiers (0.357817ms)
+check	Check writing and run tests	2026-11-28T09:52:34.4447048Z ✔ RPC failure and delayed finality retain the original hash for retry (11.397153ms)
+check	Check writing and run tests	2026-11-28T09:52:34.4906457Z ✔ concurrent duplicate polling leases one verifier execution (28.430531ms)
+check	Check writing and run tests	2026-11-28T09:52:34.4964522Z ✔ a fresh invocation recovers an expired Worker lease using the persisted hash (6.395886ms)
+check	Check writing and run tests	2026-11-28T09:52:34.4967230Z ✔ storage interruption after verified collection cannot create partial settlement (7.395259ms)
+check	Check writing and run tests	2026-11-28T09:52:34.4977032Z ✔ refund receipt projection survives a job write failure and concurrent retries (7.316152ms)
+check	Check writing and run tests	2026-11-28T09:52:34.5229122Z ✔ structured adjudication retry appends a new job while preserving the prior decision (3.253647ms)
+check	Check writing and run tests	2026-11-28T09:52:34.5231543Z ✔ retry rejects the wrong role, stale transaction and non-indeterminate state (1.134595ms)
+check	Check writing and run tests	2026-11-28T09:52:34.5233557Z ✔ sequential retries return the persisted order (52.838435ms)
+check	Check writing and run tests	2026-11-28T09:52:34.5235046Z ✔ overlapping requests with one key create exactly one order (136.232845ms)
+check	Check writing and run tests	2026-11-28T09:52:34.5237265Z ✔ distinct keys with distinct orders create separate records (2.611339ms)
+check	Check writing and run tests	2026-11-28T09:52:34.5239120Z ✔ a rejected request can be corrected and retried with the same key (3.173748ms)
+check	Check writing and run tests	2026-11-28T09:52:34.5240819Z ✔ reusing a key for another payload preserves the original order (2.491907ms)
+check	Check writing and run tests	2026-11-28T09:52:34.5243350Z ✔ Pages forwards API requests to the unchanged Worker without changing authentication messages (48.24547ms)
+check	Check writing and run tests	2026-11-28T09:52:34.7199511Z ✔ refund verifier requires finality, exact payer transfer and expiry revocation (9.35271ms)
+check	Check writing and run tests	2026-11-28T09:52:34.7228132Z ✔ refund verifier rejects mismatched chain, contract, UID, recipient, amount and expiry (9.371635ms)
+check	Check writing and run tests	2026-11-28T09:52:34.7259386Z ✔ rejection refund requires the selected mode, matching decision, payer claim and final oracle authorisation (8.476967ms)
+check	Check writing and run tests	2026-11-28T09:52:34.7262890Z ✔ rejection refund receipt must use the bound claim, exact payer transfer and pre-expiry revocation (4.722546ms)
+check	Check writing and run tests	2026-11-28T09:52:34.7428482Z ✔ preview forwards wallet challenge and session headers through the API proxy (73.131574ms)
+check	Check writing and run tests	2026-11-28T09:52:34.7430751Z ✔ preview returns a useful JSON error when its upstream is unavailable (23.867805ms)
+check	Check writing and run tests	2026-11-28T09:52:35.0548346Z ✔ a separate indeterminate case protects escrow from arbitration and collection (4.158815ms)
+check	Check writing and run tests	2026-11-28T09:52:35.0573957Z ✔ a separate expired deficient case exposes reclaim only to its payer (0.906721ms)
+check	Check writing and run tests	2026-11-28T09:52:35.2067496Z ✔ Alkahest preserves the gas cap and records a submission before returning it (3.819743ms)
+check	Check writing and run tests	2026-11-28T09:52:35.2221961Z ✔ verifies final Sepolia collection only with its bound token transfer (2.192949ms)
+check	Check writing and run tests	2026-11-28T09:52:35.2224438Z ✔ rejects unrelated receipts, unfinalized blocks and reorged blocks (0.877837ms)
+check	Check writing and run tests	2026-11-28T09:52:35.2237999Z ✔ rejects receipt replay and altered token amount or recipient (1.494327ms)
+check	Check writing and run tests	2026-11-28T09:52:35.2254240Z ✔ verifies final execution, calldata and the stored decision independently (6.949368ms)
+check	Check writing and run tests	2026-11-28T09:52:35.2255996Z ✔ the reader blocks wrong networks and returns early while finality is pending (1.295546ms)
+check	Check writing and run tests	2026-11-28T09:52:35.2257778Z ✔ rejects receipt substitutions, failed execution and the wrong stored hash (3.976725ms)
+check	Check writing and run tests	2026-11-28T09:52:35.2259429Z ✔ rejects an envelope whose input differs from its canonical bytes (0.807596ms)
+check	Check writing and run tests	2026-11-28T09:52:35.2523190Z ✔ a timeout before dispatch leaves no durable order and the retry creates one (56.549885ms)
+check	Check writing and run tests	2026-11-28T09:52:35.2525376Z ✔ the same key and payload create duplicates when the order commits before the response is lost (26.797746ms)
+check	Check writing and run tests	2026-11-28T09:52:35.2535595Z ✔ the same payload under a new key also produces two rows, so row count alone cannot establish a replay (22.691313ms)
+check	Check writing and run tests	2026-11-28T09:52:35.9160485Z ✔ deficient fixture produces NOT_FULFILLED and exposes only expiry reclaim (3.45912ms)
+check	Check writing and run tests	2026-11-28T09:52:35.9166520Z ✔ conflicting pass and failure findings fail closed against the same pinned report (0.294159ms)
+check	Check writing and run tests	2026-11-28T09:52:35.9169823Z ✔ tampered hashes, substituted citations and cross-agreement replay cannot authorise settlement (1.271972ms)
+check	Check writing and run tests	2026-11-28T09:52:35.9333689Z ℹ tests 55
+check	Check writing and run tests	2026-11-28T09:52:35.9334186Z ℹ suites 0
+check	Check writing and run tests	2026-11-28T09:52:35.9334587Z ℹ pass 55
+check	Check writing and run tests	2026-11-28T09:52:35.9336165Z ℹ fail 0
+check	Check writing and run tests	2026-11-28T09:52:35.9336880Z ℹ cancelled 0
+check	Check writing and run tests	2026-11-28T09:52:35.9337475Z ℹ skipped 0
+check	Check writing and run tests	2026-11-28T09:52:35.9338012Z ℹ todo 0
+check	Check writing and run tests	2026-11-28T09:52:35.9338604Z ℹ duration_ms 3576.640402
+check	Audit all locked dependency trees including tooling	﻿2026-11-28T09:52:35.9574362Z ##[group]Run npm run check:security
+check	Audit all locked dependency trees including tooling	2026-11-28T09:52:35.9574724Z [36;1mnpm run check:security[0m
+check	Audit all locked dependency trees including tooling	2026-11-28T09:52:35.9608782Z shell: /usr/bin/bash -e {0}
+check	Audit all locked dependency trees including tooling	2026-11-28T09:52:35.9609061Z ##[endgroup]
+check	Audit all locked dependency trees including tooling	2026-11-28T09:52:36.0648161Z 
+check	Audit all locked dependency trees including tooling	2026-11-28T09:52:36.0648811Z > check:security
+check	Audit all locked dependency trees including tooling	2026-11-28T09:52:36.0649791Z > npm audit && npm --prefix compat/studio-next audit && npm --prefix compat/studio-next/frontend audit
+check	Audit all locked dependency trees including tooling	2026-11-28T09:52:36.0650297Z 
+check	Audit all locked dependency trees including tooling	2026-11-28T09:52:36.5324970Z found 0 vulnerabilities
+check	Audit all locked dependency trees including tooling	2026-11-28T09:52:36.9934670Z found 0 vulnerabilities
+check	Audit all locked dependency trees including tooling	2026-11-28T09:52:37.4551612Z found 0 vulnerabilities
+check	Reproduce the historical order fixture at its accepted commit	﻿2026-11-28T09:52:37.4768044Z ##[group]Run fixture_dir="$(mktemp -d)"
+check	Reproduce the historical order fixture at its accepted commit	2026-11-28T09:52:37.4768436Z [36;1mfixture_dir="$(mktemp -d)"[0m
+check	Reproduce the historical order fixture at its accepted commit	2026-11-28T09:52:37.4768844Z [36;1mgit show -s --format='Fixture commit %H (%s)' "$PILOT_FIXTURE_COMMIT"[0m
+check	Reproduce the historical order fixture at its accepted commit	2026-11-28T09:52:37.4769537Z [36;1mgit archive "$PILOT_FIXTURE_COMMIT" fixtures/order-service test/order-service.test.mjs | tar -x -C "$fixture_dir"[0m
+check	Reproduce the historical order fixture at its accepted commit	2026-11-28T09:52:37.4770110Z [36;1mcd "$fixture_dir"[0m
+check	Reproduce the historical order fixture at its accepted commit	2026-11-28T09:52:37.4770368Z [36;1mnode --version[0m
+check	Reproduce the historical order fixture at its accepted commit	2026-11-28T09:52:37.4770640Z [36;1mnode --test test/order-service.test.mjs[0m
+check	Reproduce the historical order fixture at its accepted commit	2026-11-28T09:52:37.4828079Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+check	Reproduce the historical order fixture at its accepted commit	2026-11-28T09:52:37.4828461Z env:
+check	Reproduce the historical order fixture at its accepted commit	2026-11-28T09:52:37.4828776Z   PILOT_FIXTURE_COMMIT: 5235c378384190aa600f35dfa229345b4b1bee12
+check	Reproduce the historical order fixture at its accepted commit	2026-11-28T09:52:37.4829137Z ##[endgroup]
+check	Reproduce the historical order fixture at its accepted commit	2026-11-28T09:52:37.4945453Z Fixture commit 5235c378384190aa600f35dfa229345b4b1bee12 (Establish the Counsel integration baseline)
+check	Reproduce the historical order fixture at its accepted commit	2026-11-28T09:52:37.5008978Z v24.22.3
+check	Reproduce the historical order fixture at its accepted commit	2026-11-28T09:52:37.6251142Z ✔ sequential retries return the persisted order (29.037477ms)
+check	Reproduce the historical order fixture at its accepted commit	2026-11-28T09:52:37.7082949Z ✔ overlapping requests with one key create exactly one order (85.660812ms)
+check	Reproduce the historical order fixture at its accepted commit	2026-11-28T09:52:37.7085088Z ✔ distinct keys with distinct orders create separate records (2.328803ms)
+check	Reproduce the historical order fixture at its accepted commit	2026-11-28T09:52:37.7089039Z ✔ a rejected request can be corrected and retried with the same key (2.344092ms)
+check	Reproduce the historical order fixture at its accepted commit	2026-11-28T09:52:37.7092873Z ✔ reusing a key for another payload preserves the original order (2.056195ms)
+check	Reproduce the historical order fixture at its accepted commit	2026-11-28T09:52:37.7235085Z ℹ tests 5
+check	Reproduce the historical order fixture at its accepted commit	2026-11-28T09:52:37.7235541Z ℹ suites 0
+check	Reproduce the historical order fixture at its accepted commit	2026-11-28T09:52:37.7235903Z ℹ pass 5
+check	Reproduce the historical order fixture at its accepted commit	2026-11-28T09:52:37.7236253Z ℹ fail 0
+check	Reproduce the historical order fixture at its accepted commit	2026-11-28T09:52:37.7236611Z ℹ cancelled 0
+check	Reproduce the historical order fixture at its accepted commit	2026-11-28T09:52:37.7237001Z ℹ skipped 0
+check	Reproduce the historical order fixture at its accepted commit	2026-11-28T09:52:37.7237354Z ℹ todo 0
+check	Reproduce the historical order fixture at its accepted commit	2026-11-28T09:52:37.7238001Z ℹ duration_ms 187.779857
+check	Post Set up Node.js	﻿2026-11-28T09:52:37.7408297Z Post job cleanup.
+check	Post Set up Node.js	2026-11-28T09:52:37.8702451Z (node:2785) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+check	Post Set up Node.js	2026-11-28T09:52:37.8704409Z (Use `node --trace-deprecation ...` to show where the warning was created)
+check	Post Set up Node.js	2026-11-28T09:52:37.8708595Z Cache hit occurred on the primary key node-cache-Linux-x64-npm-a28203b18ac2dfae51e78a718dc6db0e5385af82c00da6c7d183dc4e48813ce5, not saving cache.
+check	Post Check out repository history	﻿2026-11-28T09:52:37.8865746Z Post job cleanup.
+check	Post Check out repository history	2026-11-28T09:52:37.9754866Z [command]/usr/bin/git version
+check	Post Check out repository history	2026-11-28T09:52:37.9802905Z git version 2.56.1
+check	Post Check out repository history	2026-11-28T09:52:37.9877386Z Temporarily overriding HOME='/home/runner/work/_temp/c8d309cb-5a89-4371-b151-62ee3b0bd062' before making global git config changes
+check	Post Check out repository history	2026-11-28T09:52:37.9878921Z Adding repository directory to the temporary git global config as a safe directory
+check	Post Check out repository history	2026-11-28T09:52:37.9883121Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/arkhai-work-agreements/arkhai-work-agreements
+check	Post Check out repository history	2026-11-28T09:52:37.9930898Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+check	Post Check out repository history	2026-11-28T09:52:37.9973537Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+check	Post Check out repository history	2026-11-28T09:52:38.0372545Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+check	Post Check out repository history	2026-11-28T09:52:38.0423457Z http.https://github.com/.extraheader
+check	Post Check out repository history	2026-11-28T09:52:38.0434877Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+check	Post Check out repository history	2026-11-28T09:52:38.0494537Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+check	Complete job	﻿2026-11-28T09:52:38.1018343Z Cleaning up orphan processes
+check	Complete job	2026-11-28T09:52:38.1408672Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683, actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

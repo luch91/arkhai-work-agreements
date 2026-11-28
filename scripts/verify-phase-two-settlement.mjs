@@ -6,20 +6,23 @@ import { fileURLToPath } from 'node:url';
 import { createPublicClient, http, parseAbi, verifyMessage } from 'viem';
 import { sepolia } from 'viem/chains';
 import { deployments, mapDecision } from '../app/assessment.mjs';
-import { AMOUNT, reviewMessage, USDC } from '../app/domain.mjs';
+import { AMOUNT, reviewMessage, termsMessage, USDC } from '../app/domain.mjs';
 import { verifyPayment } from '../app/payment.mjs';
 import { readAdjudication } from '../compat/studio-next/read-adjudication.mjs';
 import { createClient, isSuccessful, studioDevnet } from '../compat/studio-next/worker-sdk.mjs';
 
 const [scenario, id, outputPath] = process.argv.slice(2);
-assert(['a', 'c'].includes(scenario) && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id ?? ''),
-  'Usage: node scripts/verify-phase-two-settlement.mjs <a|c> <agreement-id>');
+assert(['a', 'c', 'expiry'].includes(scenario) && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id ?? ''),
+  'Usage: node scripts/verify-phase-two-settlement.mjs <a|c|expiry> <agreement-id> [output.json]');
 assert.notEqual(id, '6f61265a-56d1-4988-942b-ce976c56cba0');
 const refund = scenario === 'c';
+const expired = scenario === 'expiry';
+const localRefund = refund && process.env.THESMIA_VERIFY_HOSTED !== '1';
+const signatureOrigin = localRefund ? 'http://127.0.0.1:8796' : 'https://arkhai-work-agreements.uhlor-metreome.workers.dev';
 const workdir = fileURLToPath(new URL('../', import.meta.url));
 const wrangler = join(workdir, 'node_modules', 'wrangler', 'bin', 'wrangler.js');
 const vault = join(process.env.LOCALAPPDATA, 'ArkhaiWorkAgreements-Testnet');
-const storage = refund ? ['--local', '--config', join(vault, 'phase-two-case-c-wrangler.json'),
+const storage = localRefund ? ['--local', '--config', join(vault, 'phase-two-case-c-wrangler.json'),
   '--persist-to', join(vault, 'phase-two-case-c-worker')] : ['--remote'];
 const sql = `SELECT revision,action,actor,request_key,snapshot FROM agreement_events WHERE agreement_id='${id}' ORDER BY revision;
   SELECT id,kind,intent,receipt,status,tx_hash FROM jobs WHERE agreement_id='${id}' ORDER BY rowid;`;
@@ -28,8 +31,12 @@ const [events, jobs] = JSON.parse(execFileSync(process.execPath, [wrangler, 'd1'
 assert(events.success && jobs.success);
 const timeline = events.results;
 const agreement = JSON.parse(timeline.at(-1).snapshot);
-assert.equal(agreement.state, refund ? 'refunded' : 'settled');
-const expectedSteps = refund ? ['approve', 'fund', 'fulfilment', 'refund-claim', 'authorise-refund', 'refund-on-rejection']
+assert.equal(agreement.state, refund || expired ? 'refunded' : 'settled');
+for (const role of ['payer', 'fulfiller']) {
+  assert(await verifyMessage({ address: agreement[role], message: termsMessage(signatureOrigin, agreement, role),
+    signature: agreement.signatures[role] }), `The accepted terms signature does not match the ${role}.`);
+}
+const expectedSteps = expired ? ['approve', 'fund', 'refund'] : refund ? ['approve', 'fund', 'fulfilment', 'refund-claim', 'authorise-refund', 'refund-on-rejection']
   : ['approve', 'fund', 'fulfilment', 'arbitrate', 'collect'];
 const endpoint = process.env.SEPOLIA_VERIFY_RPC_URL || 'https://sepolia.gateway.tenderly.co';
 const payment = createPublicClient({ chain: sepolia, transport: http(endpoint, { timeout: 15000, retryCount: 1 }) });
@@ -47,14 +54,14 @@ for (const step of expectedSteps) {
   assert.deepEqual(proof, JSON.parse(job.receipt));
   receipts[step] = proof;
 }
-const beneficiary = refund ? agreement.payer : agreement.fulfiller;
+const beneficiary = refund || expired ? agreement.payer : agreement.fulfiller;
 const block = BigInt(agreement.settlement.block);
 const abi = parseAbi(['function balanceOf(address) view returns (uint256)']);
 const [before, after] = await Promise.all([block - 1n, block].map(blockNumber =>
   payment.readContract({ address: USDC, abi, functionName: 'balanceOf', args: [beneficiary], blockNumber })));
 assert.equal(after - before, BigInt(AMOUNT));
 const evidence = { scenario, id, revision: agreement.revision, state: agreement.state, termsHash: agreement.version.hash,
-  escrowUid: agreement.escrow.uid, fulfilmentUid: agreement.fulfilment.uid, evidence: agreement.evidence,
+  termsSignaturesVerified: true, escrowUid: agreement.escrow.uid, fulfilmentUid: agreement.fulfilment?.uid ?? null, evidence: agreement.evidence,
   receipts, balance: { beneficiary, before, after, amount: after - before }, events: timeline.map(({ revision, action, actor }) => ({ revision, action, actor })) };
 if (refund) {
   const assessments = jobs.results.filter(job => job.kind === 'assessment');
@@ -77,6 +84,13 @@ if (refund) {
     assert(isSuccessful(result));
   }
   evidence.counsel = { receiptStatus: proof.receipt.statusName, ...agreement.decision };
+} else if (expired) {
+  assert(!agreement.fulfilment, 'Expiry proof must preserve the absence of a fulfilment.');
+  assert.equal(timeline.filter(event => event.action === 'verified:payment:refund').length, 1);
+  const blockTimestamp = (await payment.getBlock({ blockNumber: block })).timestamp;
+  assert(blockTimestamp >= BigInt(Date.parse(agreement.version.terms.expiry) / 1000));
+  evidence.expiry = agreement.version.terms.expiry;
+  evidence.refundTimestamp = blockTimestamp.toString();
 } else {
   const [acceptance, ...duplicates] = timeline.filter(event => event.action === 'accept-work');
   assert(acceptance && duplicates.length === 0);

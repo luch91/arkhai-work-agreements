@@ -1,4 +1,4 @@
-param([ValidateSet('a','c')][string]$Case = 'a', [string]$EvidenceCommit, [switch]$PrepareOnly, [string]$RunId)
+param([ValidateSet('a','c','expiry')][string]$Case = 'a', [string]$EvidenceCommit, [switch]$PrepareOnly, [string]$RunId)
 
 $ErrorActionPreference = 'Stop'
 $vault = Join-Path $env:LOCALAPPDATA 'ArkhaiWorkAgreements-Testnet'

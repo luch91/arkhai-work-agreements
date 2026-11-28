@@ -10,7 +10,7 @@ const assets = new Map([
   ['/wallet.mjs', ['wallet.mjs', 'text/javascript']],
   ['/evidence/idempotency-check.json', ['evidence/idempotency-check.json', 'application/json']],
   ['/evidence/review-and-ci.json', ['evidence/review-and-ci.json', 'application/json']],
-  ['/evidence/ci-check.log', ['evidence/ci-check.log', 'text/plain']],
+  ['/evidence/ci-check.txt', ['evidence/ci-check.txt', 'text/plain']],
 ]);
 
 export function previewServer(proxy = onRequest) {

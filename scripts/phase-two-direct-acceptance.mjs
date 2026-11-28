@@ -12,8 +12,9 @@ import { sha256 } from '../src/evidence.mjs';
 
 const [vault, caseLabel = 'a', stage = 'execute', evidenceCommit] = process.argv.slice(2);
 assert(vault, 'Pass the protected Windows testnet vault directory.');
-assert(['a', 'c'].includes(caseLabel) && ['prepare', 'execute'].includes(stage));
+assert(['a', 'c', 'expiry'].includes(caseLabel) && ['prepare', 'execute'].includes(stage));
 const disputed = caseLabel === 'c';
+const reclaim = caseLabel === 'expiry';
 const runId = process.env.THESMIA_LIVE_RUN;
 assert(!runId || /^[a-z0-9-]{1,64}$/.test(runId), 'Use a stable lowercase run ID for journal recovery.');
 const runLabel = runId ?? `phase-two-case-${caseLabel}`;
@@ -45,17 +46,17 @@ let terms;
 try { terms = JSON.parse(await readFile(planPath, 'utf8')); }
 catch (error) {
   if (error.code !== 'ENOENT') throw error;
-  const tomorrow = Math.ceil(Date.now() / 1000) * 1000 + 86400000;
+  const tomorrow = Math.ceil(Date.now() / 1000) * 1000 + (reclaim ? 5 * 60_000 : 86400000);
   terms = { fulfiller: roles.fulfiller,
-    task: disputed ? runId ? `Thesmia hosted rejection: ${runId}` : 'Thesmia v3 Case C: deduplicate simultaneous retry requests in the order-service fixture.'
+    task: reclaim ? `Thesmia expiry reclaim: ${runId}` : disputed ? runId ? `Thesmia hosted rejection: ${runId}` : 'Thesmia v3 Case C: deduplicate simultaneous retry requests in the order-service fixture.'
       : runId ? `Thesmia settlement console live check: ${runId}` : 'Thesmia v3 Case A: deliver the commit-pinned order-service regression test.',
-    deliverables: [reference], criteria: [disputed
+    deliverables: [reference], criteria: [reclaim ? 'After the actual escrow expiry, only the payer may reclaim exactly 1 test USDC without a fulfilment or collection.' : disputed
       ? 'Two overlapping submissions with the same idempotency key and payload must persist exactly one row and return the same order ID.'
       : 'Provide the exact immutable test source and retain its verified content hash.'],
     evidenceRequirements: 'Supply the agreed immutable GitHub evidence and retain its verified content hash.',
     disputeProcedure: 'Send disputed work to Counsel for adjudication.',
     ...(disputed && { settlementMode: 'rejection-refund' }),
-    deadline: new Date(tomorrow).toISOString(), expiry: new Date(tomorrow + 6 * 86400000).toISOString() };
+    deadline: new Date(tomorrow).toISOString(), expiry: new Date(tomorrow + (reclaim ? 40 * 60_000 : 6 * 86400000)).toISOString() };
   await writeFile(planPath, JSON.stringify(terms, null, 2) + '\n', { flag: 'wx', flush: true });
 }
 assert.equal(terms.deliverables[0], reference, 'The supplied evidence commit must match the saved signed plan.');
@@ -168,6 +169,24 @@ if ((await current()).agreement.state === 'accepted') {
   await payment('approve', 'payer');
 }
 if ((await current()).agreement.state === 'token_approved') await payment('fund', 'payer');
+if (reclaim) {
+  let snapshot = await current();
+  if (snapshot.agreement.state === 'funded') {
+    assert(!snapshot.agreement.fulfilment && !snapshot.agreement.settlement);
+    while (Date.now() < Date.parse(snapshot.agreement.version.terms.expiry)) {
+      console.log(JSON.stringify({ id, state: snapshot.agreement.state, waitingForExpiry: snapshot.agreement.version.terms.expiry }));
+      await delay(Math.min(30_000, Date.parse(snapshot.agreement.version.terms.expiry) - Date.now()));
+      snapshot = await current();
+    }
+    await payment('refund', 'payer');
+  }
+  const final = await current();
+  assert.equal(final.agreement.state, 'refunded');
+  assert.equal(final.events.filter(event => event.action === 'verified:payment:refund').length, 1);
+  assert.equal(final.agreement.fulfilment, undefined);
+  console.log(JSON.stringify({ id, state: final.agreement.state, settlement: final.agreement.settlement, expiry: final.agreement.version.terms.expiry }));
+  process.exit(0);
+}
 if ((await current()).agreement.state === 'funded') {
   await api(`${path}/fulfil`, 'fulfiller', { statement: disputed
     ? 'The submitted implementation deduplicates sequential repeats. I am submitting the pinned test report for review.'
