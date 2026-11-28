@@ -109,7 +109,7 @@ async function payment(step, role) {
   const operator = fileURLToPath(new URL('./agent-payment.mjs', import.meta.url));
   const journal = join(vault, `${runLabel}-${step}.json`);
   for (let attempt = 0; attempt < 45; attempt++) {
-    const result = spawnSync(process.execPath, [operator, endpoint, id, step, journal], { encoding: 'utf8', timeout: 100_000,
+    const result = spawnSync(process.execPath, ['--use-system-ca', operator, endpoint, id, step, journal], { encoding: 'utf8', timeout: 100_000,
       env: { ...process.env, SEPOLIA_OPERATOR_KEY: keys[role], SEPOLIA_MAX_GAS_WEI: '100000000000000',
         SEPOLIA_RPC_URL: 'https://ethereum-sepolia-rpc.publicnode.com', SEPOLIA_VERIFY_RPC_URL: 'https://sepolia.gateway.tenderly.co' } });
     if (result.stdout) process.stdout.write(result.stdout);
