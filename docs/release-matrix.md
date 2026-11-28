@@ -2,7 +2,7 @@
 
 ## Current finalisation
 
-The latest release and verification work is recorded in [handover finalisation](finalization-progress.md) and the [v2 readiness review](handover-v2-readiness-review.md). As of 28 November, Pages deployment `1a2c799c` serves the dashboard and Worker version `e75d8b3e-b6c9-42b5-b6dd-b8d10ab90f32` enables the signed rejection-refund policy with explicit funded assessment authority. Hosted browser run `46134840694` passed all 135 cases. The three full dependency audits report zero vulnerabilities. The separate live expiry and new hosted rejection cases are still undergoing verification; this is not final sign-off.
+The latest release and verification work is recorded in [handover finalisation](finalization-progress.md) and the [v2 readiness review](handover-v2-readiness-review.md). Pages deployment `c52c03b6` serves the dashboard and corrected wallet modal. Worker version `e75d8b3e-b6c9-42b5-b6dd-b8d10ab90f32` enables the signed rejection-refund policy with explicit funded assessment authority. Hosted browser run `46137434850` passed all 144 cases without skips or flaky results. The three full dependency audits report zero vulnerabilities. The distinct live expiry reclaim passed independent verification. The new hosted rejection case has a finalized `NOT_FULFILLED` decision and is completing its authorised refund; final sign-off remains pending.
 
 ## Historical release record
 
