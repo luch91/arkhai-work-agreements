@@ -1,0 +1,14 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "thesmia-reference-orders",
+  "account_id": "0a8fd0acd086e68c9b558159fac0d7a8",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-03",
+  "observability": { "enabled": true, "traces": { "enabled": true } },
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "thesmia-reference-orders",
+    "database_id": "b14aa69d-9ae3-4615-b2ec-5761c9f9ad1d",
+    "migrations_dir": "migrations"
+  }]
+}

@@ -1,0 +1,6 @@
+﻿CREATE TABLE IF NOT EXISTS orders (
+  id TEXT PRIMARY KEY NOT NULL,
+  idempotency_key TEXT NOT NULL UNIQUE,
+  product TEXT NOT NULL,
+  quantity INTEGER NOT NULL CHECK (quantity > 0)
+) STRICT;

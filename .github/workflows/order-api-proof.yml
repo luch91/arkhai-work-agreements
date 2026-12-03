@@ -1,0 +1,31 @@
+name: Hosted order concurrency proof
+
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ORDER_API_BASE_URL: ${{ vars.ORDER_API_BASE_URL }}
+      ORDER_API_TOKEN: ${{ secrets.ORDER_API_TOKEN }}
+      ORDER_API_ROUNDS: '5'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Require configured target and credential
+        run: test -n "$ORDER_API_BASE_URL" && test -n "$ORDER_API_TOKEN"
+      - name: Probe deployed order API
+        run: node scripts/probe-order-api.mjs order-api-proof.json
+      - name: Retain exact result
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: order-api-proof-${{ github.sha }}
+          path: order-api-proof.json
+          if-no-files-found: ignore

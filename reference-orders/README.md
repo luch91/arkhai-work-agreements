@@ -1,0 +1,13 @@
+# Hosted reference order service
+
+This is a separately deployed reference order API. It does not claim to test an unrelated production order service. Its Worker uses Cloudflare D1, and a unique database constraint enforces one row per idempotency key across Worker instances. The existing agreement Worker and database are separate.
+
+The accepted behavior is: the first valid POST for a key creates one order; an identical retry returns that order; a changed payload with the same key returns 409; and two simultaneous identical POSTs leave one persisted row. Keys have no automatic expiration in this reference service. The protected GET `/orders/by-key?key=...` reads the same D1 database as the writer. It is a test-only inspection endpoint; the bearer token is held as a Worker secret and GitHub Actions secret.
+
+`reference-orders/wrangler.jsonc` fixes the Cloudflare account and D1 binding identifiers for this deployed service. These are infrastructure identities, not case outcomes. The Worker contains no preselected order ID, key, outcome, or report. The historical adjudication scripts and old evidence retain their original commit and transaction pins as immutable provenance.
+
+To redeploy this service from a committed source revision, apply migrations with Wrangler, then deploy with `--var SOURCE_COMMIT:<full-commit-sha>`. Set `ORDER_API_TOKEN` with `wrangler secret put` through protected input; never commit it. The read-only health response exposes the deployed source commit. The GitHub workflow checks that it matches the workflow commit before testing.
+
+The dispatch-only workflow `Hosted order concurrency proof` reads the target from repository variable `ORDER_API_BASE_URL` and the credential from repository secret `ORDER_API_TOKEN`. It writes an artifact containing its exact commit, run URL, responses, fresh random keys, and D1-backed lookups. The probe can also run locally with `ORDER_API_BASE_URL` and `ORDER_API_TOKEN` set: `node scripts/probe-order-api.mjs report.json`. Five rounds keep the JSON within the assessment evidence size limit. The resulting report must be published at an immutable public URL and verified by content hash before GenLayer uses it; a CI artifact alone is not the evidence intake reference.
+
+Client-side simultaneous dispatch does not prove that both server executions overlap. The HTTP result and direct D1 cardinality establish that the hosted service persisted one order for each tested key. Stronger failure testing requires a separately controlled deployment that pauses between lookup and insert. This reference service has a database uniqueness constraint, so an application-level race cannot create two rows.
