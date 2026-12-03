@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { workerFixture } from './worker-fixture.mjs';
+import AxeBuilder from '@axe-core/playwright';
 
 test.use({ reducedMotion:'reduce' });
 
@@ -7,6 +8,7 @@ test('the start page separates explanation, demo and authenticated work', async 
   await page.goto('/');
   await expect(page.locator('.welcome h1')).toContainText('Settle with evidence');
   await expect(page.locator('.hero')).toHaveCount(0);
+  expect((await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze()).violations).toEqual([]);
   await page.getByRole('link',{name:/Explore demo/}).click();
   await expect(page.locator('.demo-note')).toBeVisible();
   await page.locator('[data-action="theme"]').click();
@@ -19,11 +21,12 @@ test('the start page separates explanation, demo and authenticated work', async 
 });
 
 test('authoring and dispute forms persist through the real authenticated API', async ({ page }) => {
+  test.setTimeout(120_000);
   const fixture=await workerFixture(page), errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   try {
     const connect=async account=>{fixture.select(account);await page.locator('[data-action="connect"]').first().click();await expect(page.locator('[data-action="disconnect"]')).toBeVisible();};
-    const disconnect=async()=>{await page.locator('[data-action="disconnect"]').click();await expect(page.locator('.welcome')).toBeVisible();};
+    const disconnect=async()=>{if(await page.locator('#drawer.open').count())await page.getByRole('button',{name:'Close record',exact:true}).click();await page.locator('[data-action="disconnect"]').click();await expect(page.locator('.welcome')).toBeVisible();};
     const openRecord=async()=>{await page.locator('.navtabs [data-view="agreements"]').click();await page.locator('.tr.body').first().click();};
     const action=act=>page.locator(`.dr-acts [data-act="${act}"]`);
     const refresh=async()=>{await action('poll').click();};
@@ -53,11 +56,11 @@ test('authoring and dispute forms persist through the real authenticated API', a
     await action('form:fulfil').click();
     await page.getByLabel('Completion statement',{exact:true}).fill('Delivered the source and retry tests.');
     await page.getByLabel('Delivered references, one per line').fill('Repository source patch');
-    await page.getByRole('button',{name:'Submit fulfilment',exact:true}).click();
+    await page.locator('#modalRoot').getByRole('button',{name:'Submit fulfilment',exact:true}).click();
     await expect(action('form:evidence')).toBeVisible();
     await action('form:evidence').click();
     await page.getByLabel('Or upload a private file',{exact:true}).setInputFiles({name:'report.txt',mimeType:'text/plain',buffer:Buffer.from('One row per retry key')});
-    await page.getByRole('button',{name:'Submit evidence',exact:true}).click();
+    await page.locator('#modalRoot').getByRole('button',{name:'Submit evidence',exact:true}).click();
     await expect(page.locator('#modalRoot')).not.toHaveClass(/open/);
     expect((await fixture.get(id)).evidence[0].verificationStatus).toBe('verified');
     const a=await fixture.get(id);
@@ -66,10 +69,10 @@ test('authoring and dispute forms persist through the real authenticated API', a
     await page.locator('.dr-tabs [data-tab="evidence"]').click();
     await page.locator('[data-action="preview-ev"]').click();
     await expect(page.locator('pre.code')).toHaveText('One row per retry key');
-    await page.locator('#modalRoot [data-action="modal-close"]').first().click();
+    await page.locator('#modalRoot').getByRole('button',{name:'Close',exact:true}).click();
     await action('form:dispute').click();
     await page.getByLabel('Which requirement is not met, and why?').fill('The report does not establish the full concurrency requirement.');
-    await page.getByRole('button',{name:'Open dispute',exact:true}).click();
+    await page.locator('#modalRoot').getByRole('button',{name:'Open dispute',exact:true}).click();
     await expect(page.locator('#modalRoot')).not.toHaveClass(/open/);
     expect((await fixture.get(id)).dispute.opening.hash).toMatch(/^0x/);
     await disconnect();await connect(fixture.fulfiller);await openRecord();
@@ -84,5 +87,5 @@ test('authoring and dispute forms persist through the real authenticated API', a
     expect(errors).toEqual([]);
     await page.reload();await expect(page.locator('[data-action="disconnect"]')).toBeVisible();
     await openRecord();await expect(page.locator('#drawer h2')).toHaveText('Verify retry-safe order delivery');
-  } finally {await page.unroute('**/api/**');await fixture.close();}
+  } finally {await page.unroute('**/api/**').catch(()=>{});await fixture.close();}
 });

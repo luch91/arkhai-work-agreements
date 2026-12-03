@@ -99,9 +99,9 @@ test('installed wallet authenticates with the Worker and replaces demonstration 
   await expect(page.getByRole('button', { name: 'Disconnect wallet', exact: true })).toBeVisible();
   expect(seen.filter(p => p === '/api/auth/verify').length).toBe(signatures);
   await page.locator('[data-action="disconnect"]').click();
-  await expect(page.locator('[data-action="connect"]')).toBeVisible();
+  await expect(page.locator('#topbar [data-action="connect"]')).toBeVisible();
   await page.reload();
-  await expect(page.locator('[data-action="connect"]')).toBeVisible();
+  await expect(page.locator('#topbar [data-action="connect"]')).toBeVisible();
   await expect(page.locator('[data-action="disconnect"]')).toHaveCount(0);
 });
 
