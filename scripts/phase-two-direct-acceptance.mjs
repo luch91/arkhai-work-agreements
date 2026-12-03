@@ -12,14 +12,18 @@ import { sha256 } from '../src/evidence.mjs';
 
 const [vault, caseLabel = 'a', stage = 'execute', evidenceCommit] = process.argv.slice(2);
 assert(vault, 'Pass the protected Windows testnet vault directory.');
-assert(['a', 'c', 'expiry'].includes(caseLabel) && ['prepare', 'execute'].includes(stage));
+assert(['a', 'c', 'expiry', 'hosted'].includes(caseLabel) && ['prepare', 'execute'].includes(stage));
 const disputed = caseLabel === 'c';
+const hosted = caseLabel === 'hosted';
+const reviewDispute = disputed || hosted;
 const reclaim = caseLabel === 'expiry';
 const runId = process.env.THESMIA_LIVE_RUN;
 assert(!runId || /^[a-z0-9-]{1,64}$/.test(runId), 'Use a stable lowercase run ID for journal recovery.');
+assert(!hosted || (/^\d{1,16}$/.test(runId ?? '') && /^[a-f0-9]{40}$/.test(evidenceCommit ?? '')),
+  'Hosted case requires the numeric GitHub proof run ID and published evidence commit.');
 const runLabel = runId ?? `phase-two-case-${caseLabel}`;
-const origin = disputed && !runId ? 'http://127.0.0.1:8796' : 'https://arkhai-work-agreements.uhlor-metreome.workers.dev';
-const endpoint = disputed && !runId ? origin : 'https://thesmia.pages.dev';
+const origin = hosted ? 'http://127.0.0.1:8797' : disputed && !runId ? 'http://127.0.0.1:8796' : 'https://arkhai-work-agreements.uhlor-metreome.workers.dev';
+const endpoint = hosted || disputed && !runId ? origin : 'https://thesmia.pages.dev';
 const roles = JSON.parse(await readFile(join(vault, 'wallets.json'), 'utf8'));
 const signers = {};
 const keys = {};
@@ -31,10 +35,12 @@ for (const role of ['payer', 'fulfiller', 'oracle']) {
 }
 const planPath = join(vault, `${runLabel}-plan.json`);
 const tag = runId ? `thesmia-${runId}` : `thesmia-v3-case-${caseLabel}`;
-const pin = disputed ? evidenceCommit : '5235c378384190aa600f35dfa229345b4b1bee12';
+const pin = reviewDispute ? evidenceCommit : '5235c378384190aa600f35dfa229345b4b1bee12';
 assert(/^[a-f0-9]{40}$/.test(pin ?? ''), 'Pass the full published commit for the Case C evidence report.');
-const evidence = { type: disputed ? 'test-report' : 'source', repository: 'luch91/arkhai-work-agreements', commitSha: pin,
-  path: disputed ? runId ? 'app/public/evidence/idempotency-check.json' : 'compat/studio-next/evidence/phase-two-deficient-order-report.json' : 'test/order-service.test.mjs' };
+const evidence = { type: reviewDispute ? 'test-report' : 'source', repository: 'luch91/arkhai-work-agreements', commitSha: pin,
+  path: hosted ? `evidence/reference-orders/${runId}-probe.json` : disputed
+    ? runId ? 'app/public/evidence/idempotency-check.json' : 'compat/studio-next/evidence/phase-two-deficient-order-report.json'
+    : 'test/order-service.test.mjs' };
 const reference = `https://raw.githubusercontent.com/${evidence.repository}/${pin}/${evidence.path}`;
 const source = await fetch(reference, { signal: AbortSignal.timeout(20_000) });
 assert.equal(source.status, 200, 'The contracted deliverable must be accessible before funding.');
@@ -48,14 +54,17 @@ catch (error) {
   if (error.code !== 'ENOENT') throw error;
   const tomorrow = Math.ceil(Date.now() / 1000) * 1000 + (reclaim ? 5 * 60_000 : 86400000);
   terms = { fulfiller: roles.fulfiller,
-    task: reclaim ? `Thesmia expiry reclaim: ${runId}` : disputed ? runId ? `Thesmia hosted rejection: ${runId}` : 'Thesmia v3 Case C: deduplicate simultaneous retry requests in the order-service fixture.'
+    task: reclaim ? `Thesmia expiry reclaim: ${runId}` : hosted ? `Thesmia hosted reference order review: ${runId}` : disputed ? runId ? `Thesmia hosted rejection: ${runId}` : 'Thesmia v3 Case C: deduplicate simultaneous retry requests in the order-service fixture.'
       : runId ? `Thesmia settlement console live check: ${runId}` : 'Thesmia v3 Case A: deliver the commit-pinned order-service regression test.',
-    deliverables: [reference], criteria: [reclaim ? 'After the actual escrow expiry, only the payer may reclaim exactly 1 test USDC without a fulfilment or collection.' : disputed
+    deliverables: [reference], criteria: hosted ? [
+      'For the deployed reference orders API, simultaneous requests with the same idempotency key and payload must return one order ID and leave exactly one persisted order.',
+      'The submitted evidence must identify the tested deployment and demonstrate that the result came from the hosted API and its authoritative D1 store rather than a local SQLite fixture.',
+    ] : [reclaim ? 'After the actual escrow expiry, only the payer may reclaim exactly 1 test USDC without a fulfilment or collection.' : disputed
       ? 'Two overlapping submissions with the same idempotency key and payload must persist exactly one row and return the same order ID.'
       : 'Provide the exact immutable test source and retain its verified content hash.'],
     evidenceRequirements: 'Supply the agreed immutable GitHub evidence and retain its verified content hash.',
     disputeProcedure: 'Send disputed work to Counsel for adjudication.',
-    ...(disputed && { settlementMode: 'rejection-refund' }),
+    ...(reviewDispute && { settlementMode: 'rejection-refund' }),
     deadline: new Date(tomorrow).toISOString(), expiry: new Date(tomorrow + (reclaim ? 40 * 60_000 : 6 * 86400000)).toISOString() };
   await writeFile(planPath, JSON.stringify(terms, null, 2) + '\n', { flag: 'wx', flush: true });
 }
@@ -63,11 +72,21 @@ assert.equal(terms.deliverables[0], reference, 'The supplied evidence commit mus
 
 const sessions = {};
 async function api(path, role, input, action, refresh = true) {
-  const response = await fetch(`${endpoint}/api/${path}`, { redirect: 'error', signal: AbortSignal.timeout(30_000),
-    method: input === undefined ? 'GET' : 'POST',
-    headers: { ...(sessions[role] && { authorization: `Bearer ${sessions[role]}` }),
-      ...(input !== undefined && { 'content-type': 'application/json', 'idempotency-key': `${tag}-${action}` }) },
-    ...(input !== undefined && { body: JSON.stringify(input) }) });
+  let response;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      response = await fetch(`${endpoint}/api/${path}`, { redirect: 'error', signal: AbortSignal.timeout(45_000),
+        method: input === undefined ? 'GET' : 'POST',
+        headers: { ...(sessions[role] && { authorization: `Bearer ${sessions[role]}` }),
+          ...(input !== undefined && { 'content-type': 'application/json', 'idempotency-key': `${tag}-${action}` }) },
+        ...(input !== undefined && { body: JSON.stringify(input) }) });
+      break;
+    } catch (error) {
+      if (attempt === 2 || !['ECONNRESET', 'UND_ERR_CONNECT_TIMEOUT', 'ETIMEDOUT', 'TimeoutError']
+        .includes(error.cause?.code ?? error.name)) throw error;
+      await delay((attempt + 1) * 1000);
+    }
+  }
   const result = await response.json();
   if (response.status === 401 && refresh && !path.startsWith('auth/')) {
     await signIn(role);
@@ -121,7 +140,7 @@ async function payment(step, role) {
     });
     const transient = /TimeoutError|UND_ERR_CONNECT_TIMEOUT|HTTP 5(?:02|03|04)/.test(result.stderr ?? '');
     assert(result.status === 2 || result.stderr?.includes('Independent finality verification is pending') || (hasJournal && transient),
-      `Stop automatic retries for ${step}. Reconcile the payment journal.`);
+      `Stop automatic retries for ${step} (exit ${result.status}): ${(result.stderr ?? '').slice(-1200)} Reconcile the payment journal.`);
     await delay(30_000);
   }
   throw new Error(`Finality wait ended for ${step}. Resume with the same journal.`);
@@ -177,7 +196,7 @@ if (stage === 'prepare') {
   process.exit(0);
 }
 if ((await current()).agreement.state === 'accepted') {
-  if (disputed) await awaitCaseAFunding();
+  if (reviewDispute) await awaitCaseAFunding();
   await payment('approve', 'payer');
 }
 if ((await current()).agreement.state === 'token_approved') await payment('fund', 'payer');
@@ -200,8 +219,9 @@ if (reclaim) {
   process.exit(0);
 }
 if ((await current()).agreement.state === 'funded') {
-  await api(`${path}/fulfil`, 'fulfiller', { statement: disputed
-    ? 'The submitted implementation deduplicates sequential repeats. I am submitting the pinned test report for review.'
+  await api(`${path}/fulfil`, 'fulfiller', { statement: hosted
+    ? 'I submit the hosted retry report for this deployed reference service and claim that its source and observed persisted counts meet the agreed criteria.'
+    : disputed ? 'The submitted implementation deduplicates sequential repeats. I am submitting the pinned test report for review.'
     : 'Delivered the agreed immutable order-service regression test source.',
     deliverables: [reference] }, 'fulfil');
 }
@@ -209,13 +229,16 @@ if ((await current()).agreement.state === 'fulfilment_pending') await payment('f
 ({ agreement } = await current());
 if (agreement.state === 'under_review') {
   if (!agreement.evidence.some(item => item.reference === reference)) await api(`${path}/evidence`, 'fulfiller', evidence, 'evidence');
-  if (disputed && runId) {
+  if (reviewDispute && runId) {
     const report = JSON.parse(new TextDecoder().decode(sourceBytes));
     assert(/^[a-f0-9]{40}$/.test(report.sourceCommit ?? ''), 'The retained report must bind a full implementation commit.');
-    for (const [label, item] of [
+    for (const [label, item] of (hosted ? [
+      ['d1-audit', { type: 'source', repository: evidence.repository, commitSha: pin, path: `evidence/reference-orders/${runId}-d1-audit.json` }],
+      ['implementation', { type: 'source', repository: evidence.repository, commitSha: report.sourceCommit, path: 'reference-orders/worker.mjs' }],
+    ] : [
       ['review', { type: 'source', repository: evidence.repository, commitSha: pin, path: 'app/public/evidence/review-and-ci.json' }],
       ['implementation', { type: 'source', repository: evidence.repository, commitSha: report.sourceCommit, path: 'fixtures/order-service/deficient-orders.mjs' }],
-    ]) {
+    ])) {
       const itemReference = `https://raw.githubusercontent.com/${item.repository}/${item.commitSha}/${item.path}`;
       const snapshot = await current();
       if (!snapshot.agreement.evidence.some(record => record.reference === itemReference)) {
@@ -227,13 +250,17 @@ if (agreement.state === 'under_review') {
   assert(agreement.evidence.some(item => item.reference === reference && item.verificationStatus === 'verified'
     && item.submittedBy === agreement.fulfiller && item.fulfilmentHash === agreement.fulfilment.hash && item.contentHash === sourceHash),
   'Payer acceptance requires the independently matched deliverable and verified evidence.');
-  if (disputed) {
-    await api(`${path}/dispute`, 'payer', { objection: 'The pinned report shows two 201 responses, different order IDs and two persisted rows for overlapping same-key requests in the submitted deficient implementation. The positive tests concern a different, corrected implementation. They do not prove the deficient submission satisfies the only acceptance criterion.' }, 'dispute');
+  if (reviewDispute) {
+    await api(`${path}/dispute`, 'payer', { objection: hosted
+      ? 'Simultaneous client dispatch alone does not prove server execution overlapped. Judge whether the hosted responses, source constraint and independent D1 row counts satisfy the exact signed agreement.'
+      : 'The pinned report shows two 201 responses, different order IDs and two persisted rows for overlapping same-key requests in the submitted deficient implementation. The positive tests concern a different, corrected implementation. They do not prove the deficient submission satisfies the only acceptance criterion.' }, 'dispute');
   } else await acceptAction('payer', 'accept-work', reviewMessage(origin, agreement));
 }
-if (disputed) {
+if (reviewDispute) {
   if ((await current()).agreement.state === 'disputed') {
-    await api(`${path}/respond`, 'fulfiller', { response: 'Sequential repeats returned one order ID. The overlapping result in the same immutable report is 2 persisted orders and remains unfixed.' }, 'respond');
+    await api(`${path}/respond`, 'fulfiller', { response: hosted
+      ? 'The pinned hosted report records same-key requests and returned IDs; the independent D1 audit records persisted counts. The source and report identify the deployment, and the report states the timing limitation.'
+      : 'Sequential repeats returned one order ID. The overlapping result in the same immutable report is 2 persisted orders and remains unfixed.' }, 'respond');
   }
   for (let attempt = 0; attempt < 100; attempt++) {
     const snapshot = await current();
@@ -244,16 +271,23 @@ if (disputed) {
     await delay(30_000);
   }
   const snapshot = await current();
-  assert.equal(snapshot.agreement.decision?.outcome, 'NOT_FULFILLED', 'Stop if a verified rejection has not been recorded.');
-  if (snapshot.agreement.state === 'refund_ready') await payment('refund-claim', 'payer');
-  if ((await current()).agreement.state === 'refund_claimed') await payment('authorise-refund', 'oracle');
-  if ((await current()).agreement.state === 'refund_authorised') await payment('refund-on-rejection', 'payer');
+  assert.equal(snapshot.agreement.decision?.outcome, hosted ? 'FULFILLED' : 'NOT_FULFILLED',
+    'Stop if the expected independently verified decision has not been recorded.');
+  if (hosted) {
+    if (snapshot.agreement.state === 'release_ready') await payment('arbitrate', 'oracle');
+    if ((await current()).agreement.state === 'arbitrated') await payment('collect', 'fulfiller');
+  } else {
+    if (snapshot.agreement.state === 'refund_ready') await payment('refund-claim', 'payer');
+    if ((await current()).agreement.state === 'refund_claimed') await payment('authorise-refund', 'oracle');
+    if ((await current()).agreement.state === 'refund_authorised') await payment('refund-on-rejection', 'payer');
+  }
 } else {
   if ((await current()).agreement.state === 'release_ready') await payment('arbitrate', 'oracle');
   if ((await current()).agreement.state === 'arbitrated') await payment('collect', 'fulfiller');
 }
 const final = await current();
 assert.equal(final.agreement.state, disputed ? 'refunded' : 'settled');
-const checkedActions = disputed ? ['verified:assessment', 'verified:payment:refund-on-rejection'] : ['accept-work', 'verified:payment:collect'];
+const checkedActions = disputed ? ['verified:assessment', 'verified:payment:refund-on-rejection']
+  : hosted ? ['verified:assessment', 'verified:payment:collect'] : ['accept-work', 'verified:payment:collect'];
 for (const action of checkedActions) assert.equal(final.events.filter(event => event.action === action).length, 1, action);
 console.log(JSON.stringify({ id, agreement: final.agreement, events: final.events.map(({ action, revision }) => ({ action, revision })) }, null, 2));

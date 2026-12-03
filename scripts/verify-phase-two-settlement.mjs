@@ -15,17 +15,20 @@ import { readAdjudication } from '../compat/studio-next/read-adjudication.mjs';
 import { createClient, isSuccessful, studioDevnet } from '../compat/studio-next/worker-sdk.mjs';
 
 const [scenario, id, outputPath] = process.argv.slice(2);
-assert(['a', 'c', 'expiry'].includes(scenario) && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id ?? ''),
-  'Usage: node scripts/verify-phase-two-settlement.mjs <a|c|expiry> <agreement-id> [output.json]');
+assert(['a', 'c', 'expiry', 'hosted'].includes(scenario) && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id ?? ''),
+  'Usage: node scripts/verify-phase-two-settlement.mjs <a|c|expiry|hosted> <agreement-id> [output.json]');
 assert.notEqual(id, '6f61265a-56d1-4988-942b-ce976c56cba0');
 const refund = scenario === 'c';
+const hosted = scenario === 'hosted';
+const adjudicated = refund || hosted;
 const expired = scenario === 'expiry';
 const localRefund = refund && process.env.THESMIA_VERIFY_HOSTED !== '1';
-const signatureOrigin = localRefund ? 'http://127.0.0.1:8796' : 'https://arkhai-work-agreements.uhlor-metreome.workers.dev';
+const signatureOrigin = hosted ? 'http://127.0.0.1:8797' : localRefund ? 'http://127.0.0.1:8796' : 'https://arkhai-work-agreements.uhlor-metreome.workers.dev';
 const workdir = fileURLToPath(new URL('../', import.meta.url));
 const wrangler = join(workdir, 'node_modules', 'wrangler', 'bin', 'wrangler.js');
 const vault = join(process.env.LOCALAPPDATA, 'ArkhaiWorkAgreements-Testnet');
-const storage = localRefund ? ['--local', '--config', join(vault, 'phase-two-case-c-wrangler.json'),
+const storage = hosted ? ['--local', '--config', join(vault, 'phase-two-hosted-wrangler.json'),
+  '--persist-to', join(vault, 'phase-two-hosted-worker')] : localRefund ? ['--local', '--config', join(vault, 'phase-two-case-c-wrangler.json'),
   '--persist-to', join(vault, 'phase-two-case-c-worker')] : ['--remote'];
 const sql = `SELECT revision,action,actor,request_key,snapshot FROM agreement_events WHERE agreement_id='${id}' ORDER BY revision;
   SELECT id,kind,intent,receipt,status,tx_hash FROM jobs WHERE agreement_id='${id}' ORDER BY rowid;`;
@@ -66,9 +69,10 @@ assert.equal(after - before, BigInt(AMOUNT));
 const evidence = { verifiedAt: new Date().toISOString(), runtime: process.version,
   sourceCommit: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: workdir, encoding: 'utf8' }).trim(),
   scenario, id, revision: agreement.revision, state: agreement.state, termsHash: agreement.version.hash,
+  ...(hosted && { terms: agreement.version.terms, termsSignatures: agreement.signatures }),
   termsSignaturesVerified: true, escrowUid: agreement.escrow.uid, fulfilmentUid: agreement.fulfilment?.uid ?? null, evidence: agreement.evidence,
   receipts, balance: { beneficiary, before, after, amount: after - before }, events: timeline.map(({ revision, action, actor }) => ({ revision, action, actor })) };
-if (refund) {
+if (adjudicated) {
   const assessments = jobs.results.filter(job => job.kind === 'assessment');
   assert.equal(assessments.length, 1);
   assert.equal(assessments[0].status, 'verified');
@@ -109,8 +113,8 @@ if (refund) {
     evidence.evidenceRetrievals.push({ id: item.id, originalReference: item.reference, originalStatus,
       retrievedFrom, matchedContentHash: item.contentHash });
   }
-  assert.equal(proof.decision.verdict, 'reject');
-  assert.equal(mapDecision(proof.decision, agreement, evidenceManifest).outcome, 'NOT_FULFILLED');
+  assert.equal(proof.decision.verdict, hosted ? 'approve' : 'reject');
+  assert.equal(mapDecision(proof.decision, agreement, evidenceManifest).outcome, hosted ? 'FULFILLED' : 'NOT_FULFILLED');
   assert.equal(timeline.filter(event => event.action === 'verified:assessment').length, 1);
   assert.equal(await reader.getChainId(), deployments.chainId);
   const question = JSON.stringify({ agreement: agreement.id, snapshot: agreement.dispute.frozen.hash,
