@@ -1,18 +1,14 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { test } from 'node:test';
-
-const workspace = readFileSync(new URL('../app/public/workspace.mjs', import.meta.url), 'utf8');
-
-test('workspace exposes every required persisted lifecycle area', () => {
-  for (const label of ['Overview', 'Agreement details', 'Agent activity', 'Evidence submission', 'Dispute centre',
-    'Settlement', 'Audit history']) assert.match(workspace, new RegExp(`'${label}'`));
+const html = readFileSync(new URL('../app/public/index.html', import.meta.url), 'utf8');
+test('replacement console is the sole workspace document', () => {
+  assert.match(html, /id="thesmia-css"/);
+  for (const file of ['style.css', 'console.css', 'workspace.mjs']) {
+    assert.equal(existsSync(new URL(`../app/public/${file}`, import.meta.url)), false);
+    assert.equal(html.includes(`/${file}`), false);
+  }
 });
-
-test('workspace provides copy and network explorer controls for persisted identifiers', () => {
-  assert.match(workspace, /navigator\.clipboard\.writeText/);
-  assert.match(workspace, /https:\/\/sepolia\.etherscan\.io\/tx\//);
-  assert.match(workspace, /https:\/\/explorer-studio-dev\.genlayer\.com\/tx\//);
-  for (const label of ['Escrow UID', 'Fulfilment UID', 'Evidence ID', 'Content hash', 'Counsel transaction',
-    'Settlement transaction']) assert.match(workspace, new RegExp(`'${label}'`));
+test('replacement retains the complete console surfaces', () => {
+  for (const name of ['renderDashboard', 'renderAgreements', 'renderEvidence', 'renderSettlements', 'renderActivity', 'renderDrawer', 'wizardModalHTML', 'renderPal', 'flowChartSVG', 'donutSVG']) assert.ok(html.includes(`function ${name}(`));
 });

@@ -21,7 +21,7 @@ test('preview forwards wallet challenge and session headers through the API prox
     assert.deepEqual(observed.body, { wallet: '0xfixture' });
     assert(observed.url.endsWith('/api/auth/challenge'));
     assert.equal((await fetch(`${base}/`)).status, 200);
-    assert.equal((await fetch(`${base}/style.css?v=1`)).status, 200);
+    assert.equal((await fetch(`${base}/style.css?v=1`)).status, 404);
   } finally {
     await new Promise(resolve => server.close(resolve));
   }

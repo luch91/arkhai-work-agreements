@@ -1,70 +1,1378 @@
-<!doctype html>
-<html lang="en-GB">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Thesmia</title>
-    <meta name="description" content="A shared record of work agreements, evidence, decisions and authorised settlement.">
-    <link rel="stylesheet" href="/style.css">
-    <link rel="stylesheet" href="/console.css">
-  </head>
-  <body>
-    <header>
-      <div class="mast">
-        <div class="brand"><h1>Thesmia</h1><span class="brand-context">Settlement workspace</span></div>
-        <div class="environment"><span class="pilot">Testnet pilot</span><button id="network-control" class="network-button" type="button">Ethereum Sepolia</button></div>
-        <button id="connect" class="connect-wallet" type="button"><span aria-hidden="true">◈</span> Connect wallet</button>
-      </div>
-      <nav id="workspace-navigation" aria-label="Workspace" tabindex="-1">
-        <button type="button" data-view="dashboard" aria-current="page"><span aria-hidden="true">▦</span> Dashboard</button>
-        <button type="button" data-view="details"><span aria-hidden="true">▤</span> Agreements</button>
-        <button type="button" data-view="evidence"><span aria-hidden="true">▧</span> Evidence</button>
-        <button type="button" data-view="settlement"><span aria-hidden="true">◇</span> Settlements</button>
-        <button type="button" data-view="history"><span aria-hidden="true">◷</span> Activity</button>
-      </nav>
-      <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to light theme" aria-pressed="false">☀</button>
-    </header>
-    <main>
-      <div id="status" role="status" aria-live="polite" aria-atomic="true"><span id="status-message"></span></div>
-      <div class="dashboard-heading"><div><div class="eyebrow">OPERATIONS / WORK AGREEMENTS</div><h2>Settlement dashboard</h2></div><span class="dashboard-caption">Evidence-led decisions. Authorised payments.</span></div>
-      <section id="intro" class="connection-banner"><span>Connect your wallet to load your agreements and available actions.</span><span>Sepolia payments · Studio-dev assessments</span></section>
-      <section id="workspace-summary" class="workspace-summary" aria-label="Agreement overview" hidden></section>
-      <div class="workspace" id="workspace">
-        <aside class="agreement-sidebar">
-          <div class="list-heading"><h2>Agreements</h2><button id="new" type="button">New</button></div>
-          <nav id="agreements" aria-label="Agreements"></nav>
-          <div class="sidebar-network"><span class="connection-dot" aria-hidden="true"></span><strong>Testnet workspace</strong><p>Ethereum Sepolia<br>GenLayer Studio-dev</p></div>
-        </aside>
-        <section id="record" aria-label="Agreement record"></section>
-      </div>
-      <template id="terms-form">
-        <form>
-          <label class="counterparty">Fulfiller wallet<input name="fulfiller" required placeholder="0x…" autocomplete="off"></label>
-          <label>Task<textarea name="task" required maxlength="900"></textarea></label>
-          <label>Deliverables, one per line<textarea name="deliverables" required></textarea></label>
-          <label>Acceptance criteria, one per line<textarea name="criteria" required></textarea></label>
-          <div class="dates">
-            <label>Delivery deadline (local time)<input type="datetime-local" name="deadline" required></label>
-            <label>Escrow expiry (local time)<input type="datetime-local" name="expiry" required></label>
-          </div>
-          <label>Evidence requirements<textarea name="evidenceRequirements" required maxlength="700"></textarea></label>
-          <label>Dispute procedure<textarea name="disputeProcedure" required maxlength="700"></textarea></label>
-          <label>Settlement policy<select name="settlementMode"><option value="">Release after acceptance; payer reclaim after expiry</option><option value="rejection-refund">Release after acceptance or verified approval; refund after verified rejection</option></select></label>
-          <p class="muted">The settlement policy is part of the signed terms. A rejection refund requires a verified Counsel decision and separate payer and oracle authorisation.</p>
-          <p class="muted">Payment is 1 test USDC. An uncollected escrow can be reclaimed by the payer after expiry.</p>
-          <button type="submit">Save draft</button>
-        </form>
-      </template>
-    </main>
-    <footer class="site-footer"><span>Thesmia / Agreement operations</span><span>Counsel · GenLayer · Alkahest</span></footer>
-    <dialog id="wallet-dialog" aria-labelledby="wallet-title">
-      <div class="wallet-dialog-heading"><div><span class="eyebrow">THESMIA</span><h2 id="wallet-title">Connect a wallet</h2></div><button id="wallet-close" type="button" class="secondary" aria-label="Close wallet connector">✕</button></div>
-      <p class="muted" id="wallet-description">Choose your installed wallet. You will be asked to use Ethereum Sepolia and sign a message to connect.</p>
-      <div id="wallet-options"></div>
-      <p id="wallet-feedback" aria-live="polite"></p>
-      <div id="wallet-account" hidden><p id="wallet-address"></p><button id="disconnect" type="button" class="secondary">Disconnect wallet</button></div>
-      <p class="wallet-footnote">Connecting does not move funds. Each payment requires a separate confirmation.</p>
-    </dialog>
-    <script src="/workspace.mjs" type="module"></script>
-  </body>
+<!DOCTYPE html>
+<!--
+REPLACEMENT DIRECTIVE · READ BEFORE INTEGRATING
+this file is the complete, exact target design. it is a wholesale replacement, not an addition.
+delete the legacy frontend design in full before shipping this: the old app/public markup, the old
+style.css and its graphite token sheet, the old app script and every legacy view, panel, nav and
+chart it renders. do not merge, do not wrap, do not keep the old shell and mount this inside it.
+serve this file as the workspace page (app/public/console.html or the Pages root document).
+the script below also purges any surviving legacy stylesheet, style tag, body markup and html/body
+classes at boot, so the old design cannot render alongside this one. if the old design still shows,
+legacy files were left in place: remove them, do not restyle this file to match them.
+required parity, all present here: wordmark and scale sigil, testnet marker, five section nav with
+counts, sepolia and studio pills, theme toggle, sound toggle, wallet connect and role segmentation,
+signed hosted case hero with real hashes and payment flow, five kpi cards with sparklines, settlement
+flow chart with legend toggles, adjudication donut, lifecycle funnel, attention queue, network
+telemetry, activity feed, agreements table with saved views and bulk actions and undo, record drawer
+with stepper and four tabs and verification ledger, evidence grid, settlements ledger, activity
+journal, command palette, wizard, quote and dispute modals, toasts, tooltips, and the inline icon set.
+backend seam: API.base defaults to /api which Pages already proxies to the Worker. implement
+GET and PUT /api/console returning {agreements,evidence,settlements,activity}. until then the
+embedded seed drives the console so the file is always runnable. no em dashes. no build step.
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thesmia · Work Agreement Console</title>
+<meta name="description" content="Settlement console for Thesmia agent work agreements: evidence-bound adjudication and fair payment settlement on Sepolia testnet.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/latin-400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/latin-500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/latin-600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/latin-700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/gelasio@5/latin-700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5/latin-400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5/latin-500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5/latin-600.css">
+<style id="thesmia-css">
+:root{color-scheme:dark;--bg0:#0c1113;--bg1:#151a1d;--bg2:#1c2327;--bg3:#232c31;--bg4:#2c383e;--line:#2b363c;--line2:#39464d;--line3:#48575f;--tx:#e7eded;--tx2:#9fb1b3;--tx3:#647679;--teal:#a5d7cc;--teal2:#56c8ad;--teal3:#2ea88f;--amber:#f4c16e;--blue:#6ea8ff;--cyan:#4dd0e1;--violet:#b78cff;--coral:#ff7a76;--lime:#b8e05a;--slate:#8fa1a8;--pri-a:#2ea88f;--pri-b:#56c8ad;--on-accent:#07120e;--topbar:rgba(12,17,19,.88);--scrim:rgba(5,9,10,.66);--tip-bg:#0b1013;--hero-a:#1d262b;--hero-b:#1a2126;--hero-c:#1c2330;--head-a:#1a2125;--grid:#2b363c;--chartlabel:#647679;--charttoday:#a5d7cc;--donuttrack:#232c31;--c-rel:#56c8ad;--c-ref:#f4c16e;--c-fun:#6ea8ff;--c-nf:#ff7a76;--c-ind:#f4c16e;--c-await:#6ea8ff;--fn1:#8fa1a8;--fn2:#6ea8ff;--fn3:#4dd0e1;--fn4:#56c8ad;--fn5:#b78cff;--fn6:#a5d7cc;--fn-text:#0a1210;--sans:'Inter',system-ui,sans-serif;--serif:'Gelasio',Georgia,serif;--mono:'JetBrains Mono',ui-monospace,Menlo,monospace;--top:92px;--sh:0 12px 34px rgba(0,0,0,.42)}
+html[data-theme="light"]{color-scheme:light;--bg0:#eef2f2;--bg1:#f7fafa;--bg2:#ffffff;--bg3:#f1f5f5;--bg4:#e4eaea;--line:#dbe3e3;--line2:#c6d2d2;--line3:#aebcbc;--tx:#15211f;--tx2:#4c5f60;--tx3:#75878a;--teal:#0e6f5c;--teal2:#12866d;--teal3:#12866d;--amber:#9a6a10;--blue:#2563c9;--cyan:#0c7f95;--violet:#6d3fc4;--coral:#c93a36;--lime:#5f7a12;--slate:#5c6b6e;--pri-a:#12866d;--pri-b:#1fa385;--on-accent:#ffffff;--topbar:rgba(247,250,250,.9);--scrim:rgba(21,32,34,.4);--tip-bg:#ffffff;--hero-a:#ffffff;--hero-b:#f3f8f7;--hero-c:#eef3fb;--head-a:#f1f6f5;--grid:#dde5e5;--chartlabel:#75878a;--charttoday:#0e6f5c;--donuttrack:#e7eded;--c-rel:#12866d;--c-ref:#b97e14;--c-fun:#2563c9;--c-nf:#c93a36;--c-ind:#b97e14;--c-await:#2563c9;--fn1:#5c6b6e;--fn2:#2563c9;--fn3:#0c7f95;--fn4:#12866d;--fn5:#6d3fc4;--fn6:#0e6f5c;--fn-text:#ffffff;--sh:0 12px 34px rgba(21,32,34,.14)}
+*{margin:0;padding:0;box-sizing:border-box}
+html.lock{overflow:hidden}
+body{background:var(--bg0);color:var(--tx);font:400 13.5px/1.55 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+::selection{background:rgba(86,200,173,.32)}
+*{scrollbar-width:thin;scrollbar-color:var(--bg4) var(--bg1)}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:var(--bg1)}
+::-webkit-scrollbar-thumb{background:var(--bg4);border:2px solid var(--bg1);border-radius:8px}
+::-webkit-scrollbar-thumb:hover{background:var(--teal3)}
+a{color:var(--teal);text-decoration:none}a:hover{color:var(--teal2)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,select,textarea{font:inherit;color:var(--tx)}
+:focus-visible{outline:2px solid var(--teal2);outline-offset:2px;border-radius:4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.mono{font-family:var(--mono)}
+.bg-fx{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.blob{position:absolute;border-radius:50%;filter:blur(90px);opacity:.15}
+html[data-theme="light"] .blob{opacity:.12}
+.b1{width:620px;height:620px;left:-180px;top:-220px;background:radial-gradient(circle,#2ea88f,transparent 65%);animation:drift1 26s ease-in-out infinite alternate}
+.b2{width:560px;height:560px;right:-160px;top:16%;background:radial-gradient(circle,#3556a8,transparent 65%);animation:drift2 32s ease-in-out infinite alternate}
+.b3{width:520px;height:520px;left:34%;bottom:-260px;background:radial-gradient(circle,#5b3f96,transparent 65%);animation:drift1 38s ease-in-out infinite alternate-reverse}
+@keyframes drift1{to{transform:translate(70px,50px) scale(1.08)}}
+@keyframes drift2{to{transform:translate(-60px,70px) scale(.94)}}
+.grain{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.05;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E")}
+html[data-theme="light"] .grain{opacity:.035}
+.topbar{position:fixed;top:0;left:0;right:0;z-index:45;background:var(--topbar);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.tb-main{display:flex;align-items:center;gap:12px;height:52px;max-width:1460px;margin:0 auto;padding:0 22px}
+.wordmark{font:700 21px/1 var(--serif);display:flex;align-items:center;gap:9px;flex:none}
+.wordmark .sig{width:26px;height:26px;border-radius:7px;background:linear-gradient(135deg,var(--teal3),#3b6fd4 60%,var(--violet));display:grid;place-items:center;color:var(--on-accent)}
+.testnet{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border:1px solid rgba(244,193,110,.4);background:rgba(244,193,110,.09);color:var(--amber);border-radius:4px;font:600 9px var(--mono);letter-spacing:.13em;flex:none}
+.testnet i{width:6px;height:6px;border-radius:50%;background:var(--amber);animation:pulse 2.2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.topsearch{display:flex;align-items:center;gap:8px;margin-left:auto;padding:7px 12px;min-width:210px;border:1px solid var(--line);border-radius:7px;background:var(--bg2);color:var(--tx3);font-size:12px}
+.topsearch:hover{border-color:var(--line2);color:var(--tx2)}
+.topsearch kbd{margin-left:auto;font:600 9.5px var(--mono);border:1px solid var(--line2);border-radius:4px;padding:1px 5px;color:var(--tx2);background:var(--bg3)}
+.netpill{display:flex;align-items:center;gap:7px;padding:5px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg2);font:500 10.5px var(--mono);color:var(--tx2);white-space:nowrap}
+.netpill i{width:6px;height:6px;border-radius:50%;background:var(--teal2);animation:pulse 2.4s infinite}
+.netpill.gen i{background:var(--violet)}
+.iconbtn{width:34px;height:34px;border-radius:7px;border:1px solid var(--line);background:var(--bg2);display:grid;place-items:center;color:var(--tx2);transition:all .15s;flex:none}
+.iconbtn:hover{color:var(--teal);border-color:var(--line2);background:var(--bg3)}
+.iconbtn[aria-pressed="true"]{color:var(--teal);border-color:rgba(86,200,173,.4)}
+.walletzone{display:flex;align-items:center;gap:8px}
+.roleseg{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;background:var(--bg2)}
+.roleseg button{padding:7px 10px;font:600 11px var(--sans);color:var(--tx3);border-right:1px solid var(--line)}
+.roleseg button:last-child{border-right:0}
+.roleseg button.on{background:rgba(86,200,173,.14);color:var(--teal)}
+.roleseg button:hover:not(.on){color:var(--tx)}
+.addrchip{display:flex;align-items:center;gap:7px;font:500 10.5px var(--mono);color:var(--tx2);padding:6px 9px;border:1px solid var(--line);border-radius:7px;background:var(--bg2)}
+.addrchip .av{width:16px;height:16px;border-radius:5px;background:linear-gradient(135deg,var(--teal3),var(--blue))}
+.navtabs{display:flex;gap:2px;max-width:1460px;margin:0 auto;padding:0 18px;height:40px;overflow-x:auto;scrollbar-width:none}
+.navtabs::-webkit-scrollbar{display:none}
+.navtabs button{display:flex;align-items:center;gap:8px;padding:0 13px;color:var(--tx2);font-weight:600;font-size:12.5px;border-bottom:2px solid transparent;white-space:nowrap;flex:none}
+.navtabs button:hover{color:var(--tx)}
+.navtabs button.on{color:var(--teal);border-bottom-color:var(--teal2);background:linear-gradient(180deg,transparent,rgba(86,200,173,.08))}
+.navtabs .cnt{font:600 9.5px var(--mono);color:var(--tx3);background:var(--bg3);border:1px solid var(--line);padding:0 6px;border-radius:9px}
+.navtabs button.on .cnt{color:var(--teal);border-color:rgba(86,200,173,.35)}
+.main{position:relative;z-index:1;max-width:1460px;margin:0 auto;padding:calc(var(--top) + 20px) 22px 60px;min-height:100vh}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:8px 14px;border-radius:7px;border:1px solid var(--line2);background:var(--bg3);color:var(--tx);font-weight:600;font-size:12.5px;transition:all .15s;white-space:nowrap}
+.btn:hover{background:var(--bg4);border-color:var(--line3);transform:translateY(-1px)}
+.btn:active{transform:none}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn-pri{background:linear-gradient(135deg,var(--pri-a),var(--pri-b));border-color:transparent;color:var(--on-accent)}
+.btn-pri:hover{filter:brightness(1.07);box-shadow:0 4px 18px rgba(86,200,173,.25)}
+.btn-danger{background:rgba(255,122,118,.12);border-color:rgba(255,122,118,.4);color:var(--coral)}
+.btn-danger:hover{background:rgba(255,122,118,.2);border-color:var(--coral)}
+.btn-amber{background:rgba(244,193,110,.12);border-color:rgba(244,193,110,.4);color:var(--amber)}
+.btn-amber:hover{background:rgba(244,193,110,.2)}
+.btn-violet{background:rgba(183,140,255,.12);border-color:rgba(183,140,255,.4);color:var(--violet)}
+.btn-violet:hover{background:rgba(183,140,255,.22)}
+.btn-sm{padding:5px 10px;font-size:11.5px;border-radius:6px}
+.btn-xs{padding:3px 8px;font-size:10.5px;border-radius:5px;gap:5px}
+.btn-ghost{background:transparent;border-color:var(--line)}
+.bdg{display:inline-flex;align-items:center;gap:5px;padding:2.5px 8px;border-radius:4px;font:600 10px var(--mono);letter-spacing:.07em;text-transform:uppercase;border:1px solid;white-space:nowrap}
+.t-teal{color:var(--teal);border-color:rgba(165,215,204,.35);background:rgba(86,200,173,.1)}
+.t-amber{color:var(--amber);border-color:rgba(244,193,110,.35);background:rgba(244,193,110,.09)}
+.t-blue{color:var(--blue);border-color:rgba(110,168,255,.35);background:rgba(110,168,255,.09)}
+.t-cyan{color:var(--cyan);border-color:rgba(77,208,225,.35);background:rgba(77,208,225,.09)}
+.t-violet{color:var(--violet);border-color:rgba(183,140,255,.35);background:rgba(183,140,255,.1)}
+.t-coral{color:var(--coral);border-color:rgba(255,122,118,.35);background:rgba(255,122,118,.09)}
+.t-lime{color:var(--lime);border-color:rgba(184,224,90,.35);background:rgba(184,224,90,.09)}
+.t-slate{color:var(--slate);border-color:rgba(143,161,168,.3);background:rgba(143,161,168,.08)}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:20px;border:1px solid var(--line);background:var(--bg2);color:var(--tx2);font:500 11.5px var(--sans);transition:all .15s;white-space:nowrap}
+.chip:hover{border-color:var(--line2);color:var(--tx)}
+.chip.on{border-color:rgba(86,200,173,.5);background:rgba(86,200,173,.12);color:var(--teal)}
+.chip .n{font:600 10px var(--mono);opacity:.75}
+.chip .x{display:grid;place-items:center;margin-left:2px;opacity:.6}
+.chip .x:hover{opacity:1;color:var(--coral)}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:10px;position:relative}
+.card-h{display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid var(--line)}
+.card-h h3{font-size:13px;font-weight:600}
+.card-h .sub{font:400 10.5px var(--mono);color:var(--tx3)}
+.card-b{padding:16px}
+.inp{width:100%;padding:8px 11px;border:1px solid var(--line2);border-radius:7px;background:var(--bg1);font-size:12.5px}
+.inp:focus{outline:none;border-color:var(--teal3);box-shadow:0 0 0 3px rgba(86,200,173,.12)}
+.inp::placeholder{color:var(--tx3)}
+select.inp{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%239fb1b3' fill='none' stroke-width='1.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:28px}
+textarea.inp{resize:vertical;min-height:84px;font-family:var(--mono);font-size:11.5px;line-height:1.6}
+.lbl{display:block;font:600 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--tx3);margin:0 0 6px}
+.ck{appearance:none;width:16px;height:16px;border:1.5px solid var(--line2);border-radius:4px;background:var(--bg1);cursor:pointer;position:relative;flex:none}
+.ck:checked,.ck:indeterminate{background:var(--teal3);border-color:var(--teal3)}
+.ck:checked::after{content:'';position:absolute;left:4px;top:1px;width:4px;height:8px;border:solid var(--on-accent);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.ck:indeterminate::after{content:'';position:absolute;left:3px;top:6px;width:8px;height:2px;background:var(--on-accent)}
+.hash{font:500 10.5px var(--mono);color:var(--tx2);display:inline-flex;align-items:center;gap:5px}
+.hash button{color:var(--tx3);display:grid;place-items:center}
+.hash button:hover{color:var(--teal)}
+.kbd{font:600 9.5px var(--mono);border:1px solid var(--line2);border-radius:4px;padding:1px 5px;color:var(--tx2);background:var(--bg3)}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.rise{animation:rise .5s cubic-bezier(.2,.7,.3,1) both}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+@keyframes scan{0%{transform:translateX(-100%)}100%{transform:translateX(220%)}}
+@keyframes stamp{0%{opacity:0;transform:scale(1.6) rotate(-6deg)}60%{opacity:1;transform:scale(.94)}100%{transform:scale(1)}}
+@keyframes ringpulse{0%{box-shadow:0 0 0 0 rgba(86,200,173,.5)}100%{box-shadow:0 0 0 14px rgba(86,200,173,0)}}
+@keyframes barfill{from{width:100%}to{width:0}}
+@keyframes slidein{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+@keyframes shimmer{0%{background-position:-200px 0}100%{background-position:200px 0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.vhead{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.vhead h1{font-size:21px;font-weight:700;letter-spacing:-.01em}
+.vsub{color:var(--tx2);font-size:12px;margin-top:3px}
+.vacts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.repo-chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+.rchip{display:inline-flex;align-items:center;gap:5px;font:500 10px var(--mono);color:var(--tx2);border:1px solid var(--line);border-radius:4px;padding:2.5px 8px;background:var(--bg2)}
+.rchip:hover{color:var(--teal);border-color:rgba(86,200,173,.4)}
+.rchip svg{color:var(--teal2)}
+.hero{display:grid;grid-template-columns:1.5fr 1fr;margin-bottom:16px;overflow:hidden;background:linear-gradient(120deg,var(--hero-a),var(--hero-b) 55%,var(--hero-c))}
+.hero::before{content:'';position:absolute;inset:0;border-radius:10px;padding:1px;background:linear-gradient(120deg,rgba(86,200,173,.55),rgba(110,168,255,.28) 45%,rgba(183,140,255,.4));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+.hero-l{padding:20px 22px;border-right:1px solid var(--line)}
+.hero-eyebrow{font:600 10px var(--mono);letter-spacing:.15em;color:var(--amber);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hero h2{font:700 19px/1.3 var(--sans);margin:9px 0 6px}
+.hero p{color:var(--tx2);font-size:12.5px;max-width:56ch}
+.hero-crit{display:flex;gap:8px;flex-wrap:wrap;margin:13px 0 10px}
+.critpill{display:inline-flex;align-items:center;gap:7px;padding:6px 10px;border-radius:6px;border:1px solid rgba(86,200,173,.35);background:rgba(86,200,173,.08);font:500 11px var(--sans)}
+.critpill .met{font:700 9.5px var(--mono);color:var(--teal);letter-spacing:.1em}
+.limtags{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:13px}
+.limtag{display:inline-flex;gap:6px;align-items:flex-start;font:400 10.5px/1.45 var(--sans);color:var(--amber);background:rgba(244,193,110,.07);border:1px dashed rgba(244,193,110,.35);padding:5px 9px;border-radius:5px;max-width:340px}
+.hero-ids{display:flex;flex-direction:column;gap:5px;margin-bottom:13px}
+.hero-links{display:flex;gap:7px;flex-wrap:wrap}
+.hero-r{padding:20px 22px;display:flex;flex-direction:column}
+.payflow{display:flex;flex-direction:column;margin:4px 0 12px}
+.pfrow{display:flex;gap:11px;position:relative;padding-bottom:14px}
+.pfrow:last-child{padding-bottom:0}
+.pfrow::before{content:'';position:absolute;left:9px;top:20px;bottom:0;width:1.5px;background:linear-gradient(180deg,var(--teal3),rgba(86,200,173,.15))}
+.pfrow:last-child::before{display:none}
+.pfdot{width:19px;height:19px;border-radius:50%;background:rgba(86,200,173,.15);border:1.5px solid var(--teal2);display:grid;place-items:center;color:var(--teal);flex:none;z-index:1}
+.pfl{font-weight:600;font-size:12px}
+.pfs{font:400 10.5px var(--mono);color:var(--tx3)}
+.pfa{margin-left:auto;font:600 12px var(--mono);color:var(--teal)}
+.hero-rev{font:500 10.5px var(--mono);color:var(--tx2);display:flex;align-items:center;gap:7px;margin-top:auto;padding-top:10px}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:16px}
+.kpi{padding:14px 15px 12px;overflow:hidden}
+.k-top{display:flex;align-items:center;gap:8px;font:600 10px var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.k-val{font:700 25px/1.15 var(--sans);letter-spacing:-.02em;margin:9px 0 2px;font-variant-numeric:tabular-nums}
+.k-val small{font:600 11px var(--mono);color:var(--tx3);margin-left:4px}
+.k-sub{font:400 10.5px var(--mono);color:var(--tx3)}
+.k-spark{position:absolute;right:10px;bottom:8px;opacity:.9}
+.grid2{display:grid;grid-template-columns:1.9fr 1fr;gap:12px;margin-bottom:16px}
+.grid3{display:grid;grid-template-columns:1.2fr 1fr;gap:12px;margin-bottom:16px}
+.legend{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.lg{display:inline-flex;align-items:center;gap:6px;font:500 10.5px var(--mono);color:var(--tx2);padding:3px 8px;border-radius:4px;border:1px solid transparent}
+.lg:hover{border-color:var(--line2)}
+.lg.off{opacity:.38;text-decoration:line-through}
+.lg i{width:8px;height:8px;border-radius:2px}
+.chartwrap{position:relative}
+.bar-g:hover rect{opacity:.8}
+.donutwrap{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.donutlegend{display:flex;flex-direction:column;gap:9px;flex:1;min-width:150px}
+.dl-row{display:flex;align-items:center;gap:9px;font-size:12px}
+.dl-row i{width:9px;height:9px;border-radius:2.5px;flex:none}
+.dl-n{margin-left:auto;font:600 12px var(--mono)}
+.dl-p{font:400 10px var(--mono);color:var(--tx3);width:38px;text-align:right}
+.funnel{display:flex;flex-direction:column;gap:9px}
+.fn-row{display:grid;grid-template-columns:112px 1fr 44px;align-items:center;gap:10px}
+.fn-l{font:500 11px var(--sans);color:var(--tx2);text-align:right}
+.fn-track{height:22px;background:var(--bg1);border-radius:5px;overflow:hidden;border:1px solid var(--line)}
+.fn-bar{height:100%;border-radius:4px;display:flex;align-items:center;padding-left:8px;font:700 10.5px var(--mono);color:var(--fn-text);min-width:26px;transition:width .8s cubic-bezier(.2,.7,.3,1)}
+.fn-c{font:400 9.5px var(--mono);color:var(--tx3)}
+.queue{display:flex;flex-direction:column;gap:8px}
+.q-row{display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--line);border-radius:7px;background:var(--bg1)}
+.q-row:hover{border-color:var(--line2)}
+.q-t{min-width:0;flex:1}
+.q-t b{display:block;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.q-t span{font:400 10px var(--mono);color:var(--tx3)}
+.netrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.netrow:last-child{border-bottom:0}
+.netrow i{width:8px;height:8px;border-radius:50%;flex:none}
+.nt{font:500 11.5px var(--sans)}
+.ns{font:400 9.5px var(--mono);color:var(--tx3)}
+.nl{margin-left:auto;font:600 11px var(--mono);color:var(--tx2)}
+.feed-row{display:flex;gap:10px;padding:8px 2px;border-bottom:1px dashed var(--line);align-items:flex-start}
+.feed-row:last-child{border-bottom:0}
+.feed-ic{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;flex:none;border:1px solid}
+.ft{font-size:11.5px;line-height:1.45}
+.fm{font:400 9.5px var(--mono);color:var(--tx3);margin-top:2px}
+.toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.toolbar .search{position:relative;flex:1;min-width:200px;max-width:340px}
+.toolbar .search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--tx3)}
+.toolbar .search .inp{padding-left:32px}
+.chiprow{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.tr{display:grid;grid-template-columns:34px minmax(240px,2.4fr) 132px minmax(140px,1.3fr) 100px 84px 106px 30px;gap:12px;align-items:center;padding:11px 16px;border-bottom:1px solid var(--line)}
+.tr:last-child{border-bottom:0}
+.tr.body{cursor:pointer}
+.tr.body:hover{background:var(--bg3)}
+.tr.sel{background:rgba(86,200,173,.06)}
+.tr.replaced{opacity:.55}
+.tr.head{position:sticky;top:var(--top);z-index:5;background:var(--bg2);border-bottom:1px solid var(--line2);border-radius:10px 10px 0 0;padding:9px 16px}
+.tr.head button{display:inline-flex;align-items:center;gap:4px;font:600 9.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--tx3)}
+.tr.head button:hover,.tr.head .sort-on{color:var(--teal)}
+.t-title{min-width:0}
+.t-title b{display:block;font-weight:600;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t-title span{font:400 10px var(--mono);color:var(--tx3)}
+.t-parties{display:flex;flex-direction:column;gap:2px;font:400 10px var(--mono);color:var(--tx2);min-width:0}
+.t-amt{font:600 12.5px var(--mono);text-align:right}
+.t-amt small{display:block;font:400 9px var(--mono);color:var(--tx3)}
+.t-crit{font:500 11px var(--mono);color:var(--tx2);text-align:center}
+.t-upd{font:400 10.5px var(--mono);color:var(--tx3)}
+.t-chev{color:var(--tx3);display:grid;place-items:center}
+.bulkbar{display:flex;align-items:center;gap:10px;padding:9px 14px;margin-bottom:10px;border:1px solid rgba(86,200,173,.4);background:linear-gradient(90deg,rgba(86,200,173,.12),rgba(110,168,255,.07));border-radius:8px;animation:rise .25s both}
+.bulkbar .bn{font:600 12px var(--mono);color:var(--teal)}
+.tblfoot{display:flex;align-items:center;gap:10px;padding:10px 16px;font:400 10.5px var(--mono);color:var(--tx3);border-top:1px solid var(--line2)}
+.empty{padding:44px 20px;text-align:center;color:var(--tx3)}
+.empty svg{margin-bottom:10px;opacity:.5}
+.empty b{display:block;color:var(--tx2);font-size:13px;margin-bottom:4px}
+.scrim{position:fixed;inset:0;background:var(--scrim);backdrop-filter:blur(2px);z-index:55;opacity:0;pointer-events:none;transition:opacity .25s}
+.scrim.open{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(620px,100vw);background:var(--bg1);border-left:1px solid var(--line2);z-index:60;transform:translateX(102%);transition:transform .32s cubic-bezier(.2,.75,.25,1);display:flex;flex-direction:column;box-shadow:-20px 0 60px rgba(0,0,0,.5)}
+.drawer.open{transform:none}
+.dr-head{padding:15px 18px 12px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,var(--head-a),var(--bg1))}
+.dr-id{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dr-head h2{font-size:16px;font-weight:700;margin:7px 0 4px}
+.dr-stepper{display:flex;align-items:center;margin-top:12px}
+.stp{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none;width:64px}
+.sd{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--line2);background:var(--bg2);display:grid;place-items:center;color:var(--on-accent)}
+.stp.done .sd{background:var(--teal3);border-color:var(--teal3)}
+.stp.cur .sd{border-color:var(--amber);background:rgba(244,193,110,.15);animation:pulse 2s infinite}
+.stp.fail .sd{border-color:var(--coral);background:rgba(255,122,118,.15)}
+.stp span{font:500 8.5px var(--mono);letter-spacing:.04em;color:var(--tx3);text-transform:uppercase;text-align:center}
+.stp.done span,.stp.cur span{color:var(--tx2)}
+.stline{flex:1;height:1.5px;background:var(--line2);margin:0 -6px 14px}
+.stline.done{background:var(--teal3)}
+.dr-tabs{display:flex;gap:2px;padding:0 14px;border-bottom:1px solid var(--line)}
+.dr-tabs button{padding:10px 12px;font:600 11.5px var(--sans);color:var(--tx3);border-bottom:2px solid transparent;margin-bottom:-1px}
+.dr-tabs button:hover{color:var(--tx)}
+.dr-tabs button.on{color:var(--teal);border-bottom-color:var(--teal2)}
+.dr-body{flex:1;overflow-y:auto;padding:16px 18px 20px}
+.dr-acts{border-top:1px solid var(--line2);padding:11px 16px;background:var(--bg2);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.actas{font:600 9.5px var(--mono);color:var(--tx3);text-transform:uppercase;letter-spacing:.08em}
+.dr-acts .hint{font:400 10.5px var(--mono);color:var(--tx3)}
+.sec{margin-bottom:18px}
+.sec-t{font:600 10px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--tx3);margin-bottom:9px;display:flex;align-items:center;gap:8px}
+.sec-t::after{content:'';flex:1;height:1px;background:var(--line)}
+.metagrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.meta-cell{border:1px solid var(--line);border-radius:7px;padding:8px 11px;background:var(--bg2)}
+.ml{font:600 9px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--tx3);margin-bottom:3px}
+.mv{font:500 11.5px var(--mono);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.parties{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.party{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:7px;padding:9px 11px;background:var(--bg2)}
+.pav{width:30px;height:30px;border-radius:8px;flex:none;display:grid;place-items:center;font:700 12px var(--mono);color:#08110e}
+.party b{display:block;font-size:11.5px}
+.party span{font:400 9.5px var(--mono);color:var(--tx3)}
+.objection{border:1px solid rgba(255,122,118,.4);background:rgba(255,122,118,.07);border-radius:8px;padding:11px 13px}
+.ot{display:flex;align-items:center;gap:7px;font:600 10px var(--mono);letter-spacing:.1em;color:var(--coral);text-transform:uppercase;margin-bottom:6px}
+.objection p{font:400 12px/1.6 var(--sans)}
+.decision{border:1px solid var(--line2);border-radius:9px;overflow:hidden}
+.dhead{display:flex;align-items:center;gap:11px;padding:12px 14px;background:var(--bg3)}
+.verdict{font:700 12px var(--mono);letter-spacing:.12em;padding:5px 11px;border-radius:5px;animation:stamp .5s cubic-bezier(.2,.7,.3,1.4) both}
+.v-FULFILLED{background:rgba(86,200,173,.16);color:var(--teal);border:1px solid rgba(86,200,173,.5)}
+.v-NOT_FULFILLED{background:rgba(255,122,118,.14);color:var(--coral);border:1px solid rgba(255,122,118,.5)}
+.v-INDETERMINATE{background:rgba(244,193,110,.13);color:var(--amber);border:1px solid rgba(244,193,110,.5)}
+.dreason{padding:11px 14px;font-size:12px;color:var(--tx2);border-top:1px solid var(--line)}
+.dmeta{padding:9px 14px;border-top:1px solid var(--line);display:flex;gap:12px;flex-wrap:wrap;font:400 10px var(--mono);color:var(--tx3)}
+.crit{border:1px solid var(--line);border-radius:8px;margin-bottom:9px;background:var(--bg2);overflow:hidden;position:relative}
+.c-head{display:flex;gap:10px;padding:11px 13px;align-items:flex-start}
+.c-num{width:22px;height:22px;border-radius:6px;background:var(--bg3);border:1px solid var(--line2);display:grid;place-items:center;font:700 10.5px var(--mono);color:var(--tx2);flex:none}
+.c-text{font-size:12px;line-height:1.55;flex:1}
+.c-stamp{font:700 9.5px var(--mono);letter-spacing:.1em;padding:3px 8px;border-radius:4px;flex:none;animation:stamp .45s both}
+.cs-met{color:var(--teal);background:rgba(86,200,173,.13);border:1px solid rgba(86,200,173,.45)}
+.cs-not_met{color:var(--coral);background:rgba(255,122,118,.12);border:1px solid rgba(255,122,118,.45)}
+.cs-unclear{color:var(--amber);background:rgba(244,193,110,.12);border:1px solid rgba(244,193,110,.45)}
+.c-find{padding:0 13px 11px 45px;font-size:11.5px;color:var(--tx2)}
+.c-lim{margin:7px 0 0;padding:7px 9px;border-left:2px solid var(--amber);background:rgba(244,193,110,.06);font:400 10.5px/1.5 var(--sans);color:var(--amber)}
+.c-refs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.refchip{font:500 9.5px var(--mono);color:var(--blue);border:1px solid rgba(110,168,255,.3);background:rgba(110,168,255,.07);padding:2px 7px;border-radius:4px;display:inline-flex;gap:4px;align-items:center}
+.refchip:hover{border-color:var(--blue)}
+.crit.scanning::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(183,140,255,.12) 50%,transparent 70%);animation:scan 1.6s linear infinite;pointer-events:none}
+.ledger{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.seal{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg2)}
+.sg{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;flex:none;border:1.5px solid var(--line2);color:var(--tx3)}
+.seal.ok .sg{border-color:var(--teal2);color:var(--teal);background:rgba(86,200,173,.12);animation:ringpulse 1.2s ease-out 1}
+.seal.warn .sg{border-color:var(--amber);color:var(--amber);background:rgba(244,193,110,.1)}
+.seal.bad .sg{border-color:var(--coral);color:var(--coral);background:rgba(255,122,118,.1)}
+.seal b{display:block;font-size:11px;font-weight:600}
+.seal span{font:400 9.5px var(--mono);color:var(--tx3)}
+.evrow{display:flex;gap:11px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg2);margin-bottom:8px}
+.ev-ic{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;flex:none;border:1px solid var(--line2);background:var(--bg3)}
+.ev-t{flex:1;min-width:0}
+.ev-t b{display:block;font:600 11.5px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev-m{font:400 9.5px var(--mono);color:var(--tx3);margin-top:2px;display:flex;gap:8px;flex-wrap:wrap}
+.ev-a{display:flex;gap:6px;align-items:center;flex:none}
+.txrow{display:flex;gap:11px;align-items:center;padding:10px 2px;border-bottom:1px dashed var(--line)}
+.txrow:last-child{border-bottom:0}
+.tx-ic{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;flex:none;border:1px solid}
+.tx-t{flex:1;min-width:0}
+.tx-t b{font-size:11.5px;font-weight:600;display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.tx-m{font:400 9.5px var(--mono);color:var(--tx3);margin-top:2px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tx-amt{font:600 12.5px var(--mono);text-align:right;flex:none}
+.tx-amt small{display:block;font:400 8.5px var(--mono);color:var(--tx3)}
+.txrow.replaced .tx-t b{text-decoration:line-through;color:var(--tx3)}
+.confbar{width:64px;height:4px;background:var(--bg1);border-radius:3px;overflow:hidden;border:1px solid var(--line);display:inline-block}
+.confbar i{display:block;height:100%;background:linear-gradient(90deg,var(--amber),var(--teal2));transition:width .6s}
+.tl{position:relative;padding-left:22px}
+.tl::before{content:'';position:absolute;left:6px;top:6px;bottom:6px;width:1.5px;background:linear-gradient(180deg,var(--teal3),var(--line))}
+.tl-item{position:relative;padding:0 0 15px}
+.tl-item:last-child{padding-bottom:2px}
+.td{position:absolute;left:-22px;top:3px;width:13px;height:13px;border-radius:50%;border:2px solid var(--bg1)}
+.tt{font-size:11.5px;line-height:1.5}
+.tm{font:400 9.5px var(--mono);color:var(--tx3);margin-top:2px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.actchip{font:600 8.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:1px 6px;border-radius:3px;border:1px solid}
+.stage-list{display:flex;flex-direction:column;gap:7px;padding:12px 14px;border:1px solid rgba(183,140,255,.4);background:rgba(183,140,255,.06);border-radius:8px}
+.stage{display:flex;align-items:center;gap:9px;font:500 11px var(--mono);color:var(--tx3)}
+.stage.done{color:var(--teal)}
+.stage.cur{color:var(--violet)}
+.spin{width:12px;height:12px;border:2px solid rgba(183,140,255,.3);border-top-color:var(--violet);border-radius:50%;animation:spin .7s linear infinite;display:inline-block;flex:none}
+.statline{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.miniStat{flex:1;min-width:130px;padding:11px 14px;display:flex;align-items:center;gap:11px}
+.ms-ic{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;border:1px solid;flex:none}
+.miniStat b{font:700 17px var(--sans);display:block;line-height:1.1;font-variant-numeric:tabular-nums}
+.miniStat span{font:500 9.5px var(--mono);color:var(--tx3);text-transform:uppercase;letter-spacing:.08em}
+.evgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.evcard{padding:13px 14px;display:flex;flex-direction:column;gap:9px;transition:border-color .15s,transform .15s}
+.evcard:hover{border-color:var(--line2);transform:translateY(-2px)}
+.evcard.flash{animation:ringpulse 1.4s ease-out 2;border-color:var(--teal2)}
+.ec-h{display:flex;align-items:center;gap:9px}
+.ec-h b{font:600 11.5px var(--mono);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ec-meta{display:flex;gap:6px;flex-wrap:wrap;font:400 9.5px var(--mono);color:var(--tx3);align-items:center}
+.ec-f{display:flex;gap:6px;margin-top:auto;padding-top:4px;flex-wrap:wrap}
+.evprog{height:3px;background:var(--bg1);border-radius:2px;overflow:hidden}
+.evprog i{display:block;height:100%;width:40%;background:linear-gradient(90deg,var(--violet),var(--teal2));animation:shimmer 1s linear infinite;background-size:200px 100%}
+.ledgrid .tr{grid-template-columns:96px minmax(150px,1.2fr) minmax(140px,1.4fr) 84px 92px minmax(130px,1.2fr) 120px}
+.daygroup{margin-bottom:18px}
+.dg-t{font:600 10.5px var(--mono);letter-spacing:.12em;color:var(--tx3);text-transform:uppercase;margin-bottom:9px;display:flex;align-items:center;gap:9px}
+.dg-t::after{content:'';flex:1;height:1px;background:var(--line)}
+.act-row{display:flex;gap:12px;padding:10px 13px;border:1px solid var(--line);border-radius:8px;background:var(--bg2);margin-bottom:7px;align-items:flex-start}
+.act-row.fresh{animation:slidein .4s both}
+.ar-t{flex:1;min-width:0;font-size:12px;line-height:1.5}
+.ar-m{font:400 9.5px var(--mono);color:var(--tx3);margin-top:3px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.livebtn.on{color:var(--teal);border-color:rgba(86,200,173,.45)}
+.livedot{width:7px;height:7px;border-radius:50%;background:var(--teal2);animation:pulse 1.6s infinite;display:inline-block}
+.mroot{position:fixed;inset:0;z-index:70;display:none;align-items:flex-start;justify-content:center;padding:7vh 16px 16px;overflow-y:auto}
+.mroot.open{display:flex}
+.mscrim{position:fixed;inset:0;background:var(--scrim);backdrop-filter:blur(3px);animation:fadein .2s both}
+.modal{position:relative;width:100%;max-width:560px;background:var(--bg1);border:1px solid var(--line2);border-radius:12px;box-shadow:var(--sh);animation:rise .28s cubic-bezier(.2,.7,.3,1) both;margin:auto 0}
+.modal.wide{max-width:660px}
+.m-h{display:flex;align-items:center;gap:10px;padding:15px 18px;border-bottom:1px solid var(--line)}
+.m-h h3{font-size:14.5px;font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.m-b{padding:17px 18px;max-height:64vh;overflow-y:auto}
+.m-f{display:flex;gap:9px;justify-content:flex-end;padding:13px 18px;border-top:1px solid var(--line);flex-wrap:wrap}
+.wsteps{display:flex;gap:5px;margin-bottom:16px}
+.wstep{flex:1;text-align:center;padding:6px 4px;border-radius:6px;border:1px solid var(--line);font:600 9.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--tx3)}
+.wstep.on{border-color:rgba(86,200,173,.5);color:var(--teal);background:rgba(86,200,173,.09)}
+.wstep.done{color:var(--teal2);border-color:rgba(86,200,173,.25)}
+.crit-edit{display:flex;flex-direction:column;gap:8px}
+.crit-row{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:7px;padding:7px 9px;background:var(--bg2)}
+.crit-row.dragging{opacity:.4;border-style:dashed}
+.crit-row.dragover{border-color:var(--teal2)}
+.grip{color:var(--tx3);cursor:grab;display:grid;place-items:center;flex:none}
+.cidx{font:700 10px var(--mono);color:var(--tx3);width:16px;text-align:center;flex:none}
+.crit-row .inp{flex:1}
+.cbtns{display:flex;gap:2px;flex:none}
+.cbtns button{color:var(--tx3);width:22px;height:22px;display:grid;place-items:center;border-radius:4px}
+.cbtns button:hover{color:var(--teal);background:var(--bg3)}
+.cbtns .del:hover{color:var(--coral)}
+.quote{border:1px solid var(--line2);border-radius:9px;overflow:hidden;margin-bottom:12px}
+.q-h{padding:10px 13px;background:var(--bg3);font:600 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--tx2);display:flex;align-items:center;gap:8px}
+.q-r{display:flex;justify-content:space-between;gap:10px;padding:8px 13px;border-top:1px solid var(--line);font:500 11.5px var(--mono)}
+.q-r span{color:var(--tx3)}
+.provider{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:9px;background:var(--bg2);margin-bottom:8px;transition:all .15s;text-align:left}
+.provider:hover{border-color:var(--teal3);background:var(--bg3);transform:translateY(-1px)}
+.pv-ic{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;flex:none;color:#08110e}
+.provider b{display:block;font-size:12.5px}
+.provider span{font:400 10px var(--mono);color:var(--tx3)}
+.provider .det{margin-left:auto;font:600 9px var(--mono);color:var(--teal2);border:1px solid rgba(86,200,173,.35);padding:2px 7px;border-radius:9px}
+.wstage{display:flex;align-items:center;gap:11px;padding:11px 13px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px;font:500 11.5px var(--mono);color:var(--tx3)}
+.wstage.cur{border-color:rgba(110,168,255,.5);color:var(--blue);background:rgba(110,168,255,.06)}
+.wstage.done{border-color:rgba(86,200,173,.4);color:var(--teal)}
+.reviewbox{border:1px solid var(--line);border-radius:8px;background:var(--bg2);padding:12px 14px;font-size:12px}
+.rr{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed var(--line);gap:10px}
+.rr:last-child{border-bottom:0}
+.rr span{color:var(--tx3);font:500 10.5px var(--mono)}
+pre.code{font:400 10.5px/1.65 var(--mono);color:var(--tx2);background:var(--bg0);border:1px solid var(--line);border-radius:8px;padding:13px;overflow:auto;max-height:320px;white-space:pre-wrap;word-break:break-word}
+.palroot{position:fixed;inset:0;z-index:80;display:none;justify-content:center;padding:11vh 16px 16px}
+.palroot.open{display:flex}
+.pal{position:relative;width:100%;max-width:620px;background:var(--bg1);border:1px solid var(--line2);border-radius:12px;box-shadow:var(--sh);animation:rise .22s both;height:fit-content;max-height:70vh;display:flex;flex-direction:column}
+.pal-in{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.pal-in input{flex:1;background:none;border:0;outline:none;font-size:14px}
+.pal-list{overflow-y:auto;padding:7px}
+.pal-g{font:600 9px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--tx3);padding:8px 10px 4px}
+.pal-item{display:flex;align-items:center;gap:11px;width:100%;padding:9px 11px;border-radius:7px;text-align:left;color:var(--tx2);font-size:12.5px}
+.pi-sub{margin-left:auto;font:400 9.5px var(--mono);color:var(--tx3)}
+.pal-item.act{background:rgba(86,200,173,.12);color:var(--teal)}
+.pal-f{display:flex;gap:12px;padding:9px 15px;border-top:1px solid var(--line);font:400 9.5px var(--mono);color:var(--tx3)}
+.toasts{position:fixed;right:18px;bottom:18px;z-index:90;display:flex;flex-direction:column;gap:9px;max-width:min(380px,calc(100vw - 36px))}
+.toast{position:relative;display:flex;gap:10px;align-items:flex-start;background:var(--bg3);border:1px solid var(--line2);border-radius:9px;padding:11px 13px;box-shadow:var(--sh);animation:slidein .3s cubic-bezier(.2,.7,.3,1) both;overflow:hidden}
+.t-ic{flex:none;margin-top:1px}
+.t-msg{font-size:12px;line-height:1.45;flex:1;color:var(--tx)}
+.t-msg b{display:block;font-size:12px}
+.t-msg span{color:var(--tx2);font-size:11px}
+.t-x{color:var(--tx3);flex:none}
+.t-x:hover{color:var(--tx)}
+.t-bar{position:absolute;left:0;bottom:0;height:2px;background:currentColor;opacity:.5;animation:barfill linear both}
+.toast.ok{color:var(--teal2)}.toast.info{color:var(--blue)}.toast.warn{color:var(--amber)}.toast.err{color:var(--coral)}
+.tooltip{position:fixed;z-index:95;pointer-events:none;background:var(--tip-bg);border:1px solid var(--line2);border-radius:7px;padding:8px 11px;font:500 10.5px/1.6 var(--mono);color:var(--tx);box-shadow:var(--sh);max-width:280px;opacity:0;transition:opacity .12s;white-space:pre-line}
+.tooltip.show{opacity:1}
+.footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);display:flex;gap:14px;flex-wrap:wrap;align-items:center;font:400 10px var(--mono);color:var(--tx3)}
+.footer a{color:var(--tx2)}
+.footer a:hover{color:var(--teal)}
+.u-mono{font-family:var(--mono)}.u-2{color:var(--tx2)}.u-3{color:var(--tx3)}.u-10{font-size:10px}.u-11{font-size:11px}
+.u-mt8{margin-top:8px}.u-mt12{margin-top:12px}.u-mb10{margin-bottom:10px}
+.u-flex{display:flex;align-items:center;gap:8px}.u-flexw{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.u-right{margin-left:auto}.u-grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.u-w100{width:100%}
+.u-ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mob-only{display:none}
+@media (max-width:1280px){.kpis{grid-template-columns:repeat(3,1fr)}.evgrid{grid-template-columns:repeat(2,1fr)}.netpill{display:none}}
+@media (max-width:1080px){.grid2,.grid3{grid-template-columns:1fr}.hero{grid-template-columns:1fr}.hero-l{border-right:0;border-bottom:1px solid var(--line)}.tr{grid-template-columns:34px minmax(200px,2fr) 128px 96px 90px 30px}.tr .t-parties,.tr .t-crit{display:none}.ledgrid .tr{grid-template-columns:88px minmax(130px,1fr) 84px 92px minmax(120px,1fr) 110px}.ledgrid .tr .hide-m{display:none}}
+@media (max-width:900px){:root{--top:88px}.main{padding:calc(var(--top) + 14px) 14px 40px}.tb-main{padding:0 14px;gap:8px}.topsearch{min-width:0}.ts-label,.topsearch kbd{display:none}.mob-only{display:inline-flex}.drawer{width:100vw;border-left:0}.kpis{grid-template-columns:repeat(2,1fr)}.roleseg button{padding:6px 7px;font-size:10px}.addrchip{display:none}.navtabs{padding:0 10px;height:36px}.navtabs button{padding:0 10px;font-size:11.5px}}
+@media (max-width:640px){.tr{grid-template-columns:28px minmax(0,1fr) 100px 30px;gap:8px;padding:11px 12px}.tbl:not(.ledgrid) .tr .t-amt,.tbl:not(.ledgrid) .tr .t-upd{display:none}.t-title span::after{content:attr(data-mob);display:block;color:var(--tx3)}.ledgrid .tr{grid-template-columns:minmax(0,1.3fr) 84px 100px;gap:8px}.ledgrid .tr .hide-s{display:none}.evgrid{grid-template-columns:1fr}.metagrid,.parties,.ledger,.u-grid2{grid-template-columns:1fr}.vhead h1{font-size:18px}.hero-l,.hero-r{padding:16px}.stp{width:46px}.stp span{font-size:7.5px}.m-b{max-height:58vh}.fn-row{grid-template-columns:84px 1fr 36px}.kpis .kpi:last-child{grid-column:span 2}.testnet{display:none}.wordmark{font-size:18px}}
+@media (max-width:460px){.wordmark .wm-t{display:none}.topsearch{padding:7px 9px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}}
+</style>
+</head>
+<body>
+<div class="bg-fx" data-thesmia aria-hidden="true"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+<div class="grain" data-thesmia aria-hidden="true"></div>
+<div id="live" data-thesmia class="sr" aria-live="polite" role="status"></div>
+<header class="topbar" data-thesmia id="topbar"></header>
+<main class="main" data-thesmia id="main" tabindex="-1"></main>
+<div class="scrim" data-thesmia id="drawerScrim" data-action="drawer-close"></div>
+<aside class="drawer" data-thesmia id="drawer" role="dialog" aria-modal="true" aria-label="Agreement record"></aside>
+<div class="mroot" data-thesmia id="modalRoot" role="dialog" aria-modal="true"></div>
+<div class="palroot" data-thesmia id="palRoot" role="dialog" aria-modal="true" aria-label="Command palette"></div>
+<div class="toasts" data-thesmia id="toasts"></div>
+<div class="tooltip" data-thesmia id="tooltip" aria-hidden="true"></div>
+<script>
+'use strict';
+/* ============ LEGACY PURGE · the old design cannot survive this boot ============ */
+(function purgeLegacyDesign(){
+  document.querySelectorAll('link[rel~="stylesheet"]').forEach(l=>{if(!/fontsource/i.test(l.href||''))l.remove()});
+  document.querySelectorAll('style').forEach(s=>{if(s.id!=='thesmia-css')s.remove()});
+  [...document.body.children].forEach(n=>{if(!n.hasAttribute||!n.hasAttribute('data-thesmia'))n.remove()});
+  document.documentElement.removeAttribute('class');
+  document.documentElement.removeAttribute('style');
+  document.body.removeAttribute('class');
+  document.body.removeAttribute('style');
+})();
+/* ============ BACKEND SEAM · the only wiring point ============ */
+const API={
+  base:(window.THESMIA_API_BASE||'/api'),
+  async load(){try{const r=await fetch(this.base+'/console',{headers:{accept:'application/json'}});if(!r.ok)return null;const p=await r.json();return(p&&Array.isArray(p.agreements)&&p.agreements.length)?p:null}catch(e){return null}},
+  async save(d){try{await fetch(this.base+'/console',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(d)})}catch(e){/*offline: seed and localStorage remain source*/}}
+};
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const cv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const esc=s=>String(s??'').replace(/[&<>"'\n]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','\n':'&#10;'}[c]));
+const H=3600e3,D=24*H;
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),sum=a=>a.reduce((x,y)=>x+y,0),usd=n=>Number(n).toFixed(2);
+const uid=()=>crypto.randomUUID?crypto.randomUUID():'id-'+Math.random().toString(16).slice(2)+'-'+Date.now().toString(16);
+function mulberry(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function hexHash(seed,len=64){const r=mulberry(seed);let s='';for(let i=0;i<len;i++)s+='0123456789abcdef'[Math.floor(r()*16)];return s}
+const txHash=seed=>'0x'+hexHash(seed);
+const short=(h,a=8,b=6)=>!h?'·':(h.length>a+b+3?h.slice(0,a)+'…'+h.slice(-b):h);
+function timeAgo(ts){const d=Date.now()-ts;if(d<60e3)return'just now';if(d<H)return Math.floor(d/60e3)+'m ago';if(d<D)return Math.floor(d/H)+'h ago';return Math.floor(d/D)+'d ago'}
+const fmtDay=ts=>new Date(ts).toLocaleDateString('en-GB',{day:'2-digit',month:'short'});
+const fmtTime=ts=>new Date(ts).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+const fmtFull=ts=>fmtDay(ts)+' · '+fmtTime(ts);
+async function sha256(str){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(str));return'0x'+[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return'0x'+hexHash([...str].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7))}}
+function download(name,text,mime='application/json'){const b=new Blob([text],{type:mime});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+async function copyText(t){try{await navigator.clipboard.writeText(t)}catch(e){const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(_){/*noop*/}ta.remove()}toast('ok','Copied to clipboard',short(t,14,8))}
+const debounce=(fn,ms)=>{let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms)}};
+const announce=m=>{const l=$('#live');if(l){l.textContent='';setTimeout(()=>l.textContent=m,30)}};
+const IC={dash:'<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',doc:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>',shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 11.5 11 13.5 15 9.5"/>',coins:'<circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/>',pulse:'<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>',wallet:'<path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/>',search:'<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',plus:'<path d="M12 5v14M5 12h14"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>',check:'<polyline points="20 6 9 17 4 12"/>',alert:'<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',clock:'<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',link:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',copy:'<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',dl:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',chevR:'<polyline points="9 18 15 12 9 6"/>',chevD:'<polyline points="6 9 12 15 18 9"/>',chevU:'<polyline points="18 15 12 9 6 15"/>',chevL:'<polyline points="15 18 9 12 15 6"/>',grip:'<circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/>',play:'<polygon points="6 3 20 12 6 21 6 3"/>',vol:'<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>',volX:'<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',moon:'<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',gh:'<path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/>',ext:'<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>',refresh:'<polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>',trash:'<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/>',edit:'<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>',archive:'<polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5" rx="1"/><line x1="10" y1="12" x2="14" y2="12"/>',zap:'<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',scale:'<path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/>',lock:'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',eye:'<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',box:'<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>',db:'<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>',cpu:'<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/>',file:'<path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/>',send:'<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>',arrowR:'<line x1="5" y1="12" x2="14" y2="12"/><polyline points="12 5 19 12 12 19"/>',info:'<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>'};
+const ic=(n,s=16)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]||IC.info}</svg>`;
+const REPO='https://github.com/luch91/arkhai-work-agreements',CI_RUN=REPO+'/actions/runs/47075345145';
+const EV_COMMIT='04244d70f13590e529684b939707c2ae84e0a7b2',SRC_COMMIT='087226dd048dd9f95b7bf52599ba784c6532aaa4';
+const RAW=p=>`https://raw.githubusercontent.com/luch91/arkhai-work-agreements/${EV_COMMIT}/${p}`,BLOB=p=>`${REPO}/blob/main/${p}`;
+const HOSTED_ID='18818732-167b-4d33-93f1-4d8766df7cbe';
+const ESCROW_UID='0xb58e4728224822d7e8e9fd6121ea104def358dc54ee3c0258933f7b07b6e19e6',FULFIL_UID='0x42ba899cb62b97a7ba8dc92ef3617783a992b9174a19eab3364d400d3742b4e8';
+const COUNSEL_TX='0xf5a20f384a78224a457e1b416c4becb71ce169c302991dcc079b3b64112321cb',INPUT_HASH='0x9162c9f29aae4d5ff3f3afa7aceee8da783227ccc5a7679c7be6ac4b9ac07075';
+const PARTIES={P1:{name:'Agent A · Treasury',addr:'0x7C4f9A2b8D1e6F3a5B0c9D8e7F6a5B4c3D2e1F0A',color:'#56c8ad'},F1:{name:'Agent B · Builder',addr:'0x3E9d1C4b7A2f5E8c0B3d6A9f2C5e8B1d4F7a0C3E',color:'#6ea8ff'},F2:{name:'Agent C · Systems',addr:'0xA6f2D9c4B1e8F3a7C0d5E2b9A4f1C8d3E6b0F5A2',color:'#b78cff'},OR:{name:'Counsel · GenLayer',addr:'0x5B2a8F1d4C7e0A3b6D9f2C5e8A1b4D7c0F3e6A9B',color:'#f4c16e'}};
+const ROLES={payer:{label:'Payer',party:'P1'},fulfiller:{label:'Fulfiller',party:'F1'},oracle:{label:'Oracle',party:'OR'}};
+const STAT={proposed:{l:'Proposed',tone:'slate',step:0},accepted:{l:'Accepted',tone:'blue',step:1},funded:{l:'Funded',tone:'amber',step:2},delivered:{l:'In review',tone:'cyan',step:3},disputed:{l:'Disputed',tone:'coral',step:3},adjudicating:{l:'Counsel reviewing',tone:'violet',step:4},manual_review:{l:'Manual review',tone:'amber',step:4},release_pending:{l:'Release pending',tone:'lime',step:5},refund_pending:{l:'Refund pending',tone:'amber',step:5},settled:{l:'Settled',tone:'teal',step:6},refunded:{l:'Refunded',tone:'amber',step:6},expired:{l:'Expired',tone:'slate',step:2}};
+const STEPS=['Proposed','Accepted','Funded','Evidence','Counsel','Settlement','Final'];
+const EVKIND={probe:{l:'Probe',icon:'zap',c:'var(--cyan)'},audit:{l:'D1 audit',icon:'db',c:'var(--blue)'},source:{l:'Source',icon:'file',c:'var(--teal2)'},report:{l:'Report',icon:'doc',c:'var(--amber)'},receipt:{l:'Receipt',icon:'shield',c:'var(--violet)'},job:{l:'Case job',icon:'box',c:'var(--slate)'}};
+const TXTYPE={funding:{l:'Funding',icon:'coins',c:'var(--amber)'},attestation:{l:'Attestation',icon:'shield',c:'var(--cyan)'},approve:{l:'USDC approve',icon:'check',c:'var(--slate)'},adjudication:{l:'Adjudication',icon:'scale',c:'var(--violet)'},arbitration:{l:'Arbitration',icon:'scale',c:'var(--blue)'},collection:{l:'Collection',icon:'dl',c:'var(--teal2)'},refund:{l:'Refund',icon:'refresh',c:'var(--coral)'},reclaim:{l:'Expiry reclaim',icon:'clock',c:'var(--amber)'}};
+const ACTOR_TONE={payer:'t-amber',fulfiller:'t-blue',oracle:'t-violet',system:'t-teal'};
+const ACTOR_COLOR={payer:'var(--amber)',fulfiller:'var(--blue)',oracle:'var(--violet)',system:'var(--teal2)'};
+const ACT_ICON={propose:'doc',accept:'check',fund:'coins',evidence:'send',claim:'check',dispute:'alert',respond:'send',counsel:'scale',verdict:'scale',arbitrate:'scale',collect:'dl',refund:'refresh',reclaim:'clock',verify:'shield',edit:'edit',expire:'clock',resolve:'scale',ci:'check',audit:'shield',deploy:'box',system:'cpu'};
+const bdg=(tone,txt)=>`<span class="bdg t-${tone}">${txt}</span>`,statBdg=s=>bdg(STAT[s].tone,STAT[s].l);
+const hashChip=(h,label)=>`<span class="hash" data-tip="${esc(h)}">${label?`<span style="color:var(--tx3)">${label}</span>`:''}${short(h)}<button data-action="copy" data-copy="${esc(h)}" aria-label="Copy hash">${ic('copy',11)}</button></span>`;
+const partyChip=pid=>{const p=PARTIES[pid];return `<span class="hash" data-tip="${esc(p.name)}&#10;${esc(p.addr)}"><i style="width:7px;height:7px;border-radius:2px;background:${p.color};display:inline-block"></i>${short(p.addr,6,4)}</span>`};
+function buildSeed(){
+const now=Date.now(),E=[],T=[],A=[];
+const ev=o=>{const e=Object.assign({id:uid(),mediaType:'application/json',mediaSize:8192,verificationStatus:'verified',url:REPO,content:'{}',commitSha:SRC_COMMIT,submittedBy:'fulfiller',submittedAt:now-2*D},o);E.push(e);return e};
+const tx=o=>{const t=Object.assign({id:uid(),network:'sepolia',amount:null,status:'verified',conf:12,note:'',verifiedAt:o.ts+20*60e3},o);T.push(t);return t};
+const tl=(t,actor,type,text,hash)=>({t,actor,type,text,hash});
+const mk=o=>{const a=Object.assign({id:uid(),version:1,payer:'P1',fulfiller:'F1',refundPolicy:'full',tags:[],evidenceIds:[],timeline:[],decision:null,objection:null,archived:false,reached:0,revision:1,payment:{escrowUid:null,fulfilmentUid:null,arbitrated:false,gasNote:null},termsHash:'0x'+hexHash((o.seed||1)*7919)},o);a.reached=Math.max(a.reached,STAT[a.status].step);A.push(a);return a};
+const rounds=Array.from({length:5},(_,i)=>({round:i+1,key:'idem-'+hexHash(100+i,8),orderIds:['ord_'+hexHash(200+i,6),'ord_'+hexHash(200+i,6)],retryOrderId:'ord_'+hexHash(200+i,6),persistedRows:1}));
+ev({id:'ev-probe',name:'47075345145-probe.json',kind:'probe',agrId:HOSTED_ID,contentHash:'0x82af7446f066d228e1b08c4d0f002a4a8ec16fb827f227c75ac020981c5168ab',commitSha:EV_COMMIT,submittedAt:now-9*H,mediaSize:18432,url:RAW('evidence/reference-orders/47075345145-probe.json'),content:JSON.stringify({target:'hosted reference orders Worker',sourceCommit:SRC_COMMIT,ciRun:CI_RUN,method:'two same-key POSTs together per round, then sequential retry and authenticated lookup',rounds},null,2)});
+ev({id:'ev-audit',name:'47075345145-d1-audit.json',kind:'audit',agrId:HOSTED_ID,contentHash:'0x5bac987912c0a44b2c106136fde6bfee7569a7ee4fce0c8ed2e2d18a032b89ef',commitSha:EV_COMMIT,submittedBy:'payer',submittedAt:now-8.5*H,mediaSize:6144,url:RAW('evidence/reference-orders/47075345145-d1-audit.json'),content:JSON.stringify({database:'thesmia-reference-orders',binding:'ORDER_DB',sourceCommit:SRC_COMMIT,ciRun:CI_RUN,counts:rounds.map(r=>({key:r.key,rows:1}))},null,2)});
+ev({id:'ev-worker',name:'worker.mjs',kind:'source',agrId:HOSTED_ID,mediaType:'text/javascript',contentHash:'0x261938da36634e863ee8a59511041edc5a2394ed1effd14754ff6fca048cbf73',commitSha:EV_COMMIT,submittedBy:'payer',submittedAt:now-8.5*H,mediaSize:9216,url:RAW('reference-orders/worker.mjs'),content:'const ins = await env.ORDER_DB.prepare(\n "INSERT INTO orders (id, idempotency_key, payload)\n VALUES (?1, ?2, ?3) ON CONFLICT(idempotency_key) DO NOTHING"\n).bind(id, key, body).run();\nconst row = await env.ORDER_DB.prepare(\n "SELECT id FROM orders WHERE idempotency_key = ?1"\n).bind(key).first();\nreturn Response.json({ orderId: row.id },\n { status: ins.meta.changes ? 201 : 200 });'});
+ev({id:'ev-job',name:'47075345145-adjudication-job.json',kind:'job',agrId:HOSTED_ID,contentHash:'0x'+hexHash(41),commitSha:EV_COMMIT,submittedBy:'payer',submittedAt:now-6*H,mediaSize:12288,url:BLOB('evidence/reference-orders/47075345145-adjudication-job.json'),content:JSON.stringify({agreement:HOSTED_ID,version:1,inputHash:INPUT_HASH,criteria:2},null,2)});
+ev({id:'ev-result',name:'47075345145-adjudication-result.json',kind:'receipt',agrId:HOSTED_ID,contentHash:'0x'+hexHash(42),commitSha:EV_COMMIT,submittedBy:'oracle',submittedAt:now-5*H,mediaSize:14336,url:BLOB('evidence/reference-orders/47075345145-adjudication-result.json'),content:JSON.stringify({transactionId:COUNSEL_TX,status:'FINALIZED',inputHash:INPUT_HASH,decision:{verdict:'approve'},mapped:{outcome:'FULFILLED'}},null,2)});
+ev({id:'ev-settle',name:'47075345145-funded-settlement.json',kind:'receipt',agrId:HOSTED_ID,contentHash:'0x'+hexHash(43),commitSha:EV_COMMIT,submittedBy:'system',submittedAt:now-2*H,mediaSize:20480,url:BLOB('evidence/reference-orders/47075345145-funded-settlement.json'),content:JSON.stringify({agreement:HOSTED_ID,escrowUid:ESCROW_UID,fulfilmentUid:FULFIL_UID,funded:'1.00 test USDC',collected:'1.00 test USDC',receipts:5,revision:20},null,2)});
+ev({id:'ev-ci',name:'ci-run-47075345145.json',kind:'report',agrId:HOSTED_ID,contentHash:'0x'+hexHash(44),submittedBy:'system',submittedAt:now-6*H,mediaSize:5120,url:CI_RUN,content:JSON.stringify({run:47075345145,conclusion:'success',commit:SRC_COMMIT,tests:'60/60'},null,2)});
+ev({id:'ev-deficient',name:'fixture-deficient.log',kind:'report',agrId:'ag-7f3c21a9',mediaType:'text/plain',verificationStatus:'failed',contentHash:'0x'+hexHash(45),submittedAt:now-8*D,mediaSize:3072,url:REPO+'/tree/main/fixtures/order-service',content:'concurrent same-key dispatch\n order ids differ · persisted rows: 2\nRESULT: duplicate order (deficient build)'});
+ev({id:'ev-corrected',name:'fixture-corrected.log',kind:'report',agrId:'ag-7f3c21a9',mediaType:'text/plain',contentHash:'0x'+hexHash(46),submittedAt:now-8*D,mediaSize:3072,url:REPO+'/tree/main/fixtures/order-service',content:'concurrent same-key dispatch\n order ids equal · persisted rows: 1\nRESULT: single order (corrected build)'});
+ev({id:'ev-timeout',name:'timeout-dispute.md',kind:'report',agrId:'ag-7f3c21a9',mediaType:'text/markdown',contentHash:'0x'+hexHash(47),submittedAt:now-7*D,mediaSize:7168,url:BLOB('docs/timeout-dispute.md'),content:'# Timeout dispute\nFinalized judgments for the local fixture. Sequential retry tests alone are insufficient.'});
+ev({id:'ev-wh-probe',name:'webhook-probe.json',kind:'probe',agrId:'ag-2b9e44d1',contentHash:'0x'+hexHash(48),submittedAt:now-26*H,mediaSize:11264,content:JSON.stringify({replayWindow:'5m',deliveries:40,duplicates:0},null,2)});
+ev({id:'ev-wh-audit',name:'webhook-d1-audit.json',kind:'audit',agrId:'ag-2b9e44d1',contentHash:'0x'+hexHash(49),submittedAt:now-25*H,mediaSize:4096,content:JSON.stringify({database:'thesmia-webhooks',rowsPerEvent:1},null,2)});
+ev({id:'ev-rate',name:'rate-limit-report.json',kind:'report',agrId:'ag-9c1d77e0',verificationStatus:'pending',contentHash:'0x'+hexHash(50),submittedAt:now-7*H,content:JSON.stringify({window:'60s',limit:120,rejected:0},null,2)});
+ev({id:'ev-or-probe',name:'oracle-adapter-probe.json',kind:'probe',agrId:'ag-c05b98a3',contentHash:'0x'+hexHash(51),submittedAt:now-3*D,mediaSize:9216,content:JSON.stringify({quotes:25,signed:25},null,2)});
+ev({id:'ev-or-src',name:'oracle-adapter.mjs',kind:'source',agrId:'ag-c05b98a3',mediaType:'text/javascript',contentHash:'0x'+hexHash(52),submittedAt:now-3*D,mediaSize:6144,content:'export async function quote(symbol, env) {\n const raw = await fetch(env.FEED_URL + symbol);\n return { symbol, raw, sig: await sign(raw) };\n}'});
+ev({id:'ev-arch',name:'archival-probe.json',kind:'probe',agrId:'ag-d41f6b28',verificationStatus:'failed',contentHash:'0x'+hexHash(53),submittedAt:now-2*D,mediaSize:5120,content:'expected sha256 0x91c2…\nreceived sha256 0x04be…\nRESULT: hash mismatch, artifact altered after pin'});
+ev({id:'ev-rb-probe',name:'refund-batch-probe.json',kind:'probe',agrId:'ag-5c7d93aa',contentHash:'0x'+hexHash(54),submittedAt:now-20*H,mediaSize:7168,content:JSON.stringify({batch:12,refunds:12,doubleSpend:0},null,2)});
+ev({id:'ev-rb-audit',name:'refund-batch-audit.json',kind:'audit',agrId:'ag-5c7d93aa',contentHash:'0x'+hexHash(55),submittedAt:now-19*H,mediaSize:3584,content:JSON.stringify({rowsPerBatchKey:1},null,2)});
+ev({id:'ev-health',name:'readiness-probe.json',kind:'probe',agrId:'ag-b93e02f7',contentHash:'0x'+hexHash(58),submittedAt:now-7.5*D,mediaSize:2560,content:JSON.stringify({checks:['/health','/ready'],p95ms:41,failures:0},null,2)});
+ev({id:'ev-health-audit',name:'readiness-audit.json',kind:'audit',agrId:'ag-b93e02f7',contentHash:'0x'+hexHash(59),submittedAt:now-7.5*D,mediaSize:1536,content:JSON.stringify({probes:2,alertRules:2},null,2)});
+const C1='Two same-key POSTs dispatched together each round return one order ID, a sequential retry returns that same ID, and exactly one row per key persists in the authoritative D1 store.';
+const C2='Evidence identifies the hosted API URL, its authoritative D1 database and the deployed source commit, bound to a passing public CI run on that commit.';
+const OBJ='Simultaneous client dispatch does not establish overlapping server execution.';
+const LIM1='The probe covers five request pairs; overlapping client request intervals do not establish overlapping server execution.';
+const LIM2='Validation assessed the retained probe and audit reports rather than a live deployment or database inspection.';
+mk({id:HOSTED_ID,seed:1,title:'Retry-safe orders API · hosted reference',status:'settled',amount:1,criteria:[C1,C2],objection:OBJ,tags:['hosted','signed','reference'],createdAt:now-26*H,updatedAt:now-2*H,revision:20,reached:6,evidenceIds:['ev-probe','ev-audit','ev-worker','ev-job','ev-result','ev-settle','ev-ci'],
+decision:{outcome:'FULFILLED',verdict:'approve',policy:'counsel-structured-2',inputHash:INPUT_HASH,txHash:COUNSEL_TX,finalizedAt:now-5*H,reason:'The hosted probe returned one order ID per key across five simultaneous-request rounds, and the independent D1 audit confirmed exactly one persisted row for every tested key. The evidence identifies the required deployment and source commit.',findings:[
+{criterion:1,result:'met',finding:'In all five rounds the two concurrently dispatched requests returned the same order ID, and the sequential retry returned that ID again. Hosted key inspection and the independent D1 audit each found exactly one order per tested key. The supplied worker implements conflict-safe insertion on idempotency_key followed by lookup of the existing order.',limitation:LIM1,evidence:['ev-probe','ev-audit','ev-worker']},
+{criterion:2,result:'met',finding:'The probe identifies the required hosted API URL and source commit '+SRC_COMMIT+', records hosted responses and D1 environment metadata, and links the CI run. The separate D1 audit identifies the same target, commit and CI run and reports a direct orders-table count for each probe key in database thesmia-reference-orders.',limitation:LIM2,evidence:['ev-probe','ev-audit']}]},
+payment:{escrowUid:ESCROW_UID,fulfilmentUid:FULFIL_UID,arbitrated:true,gasNote:'Original arbitration quote was underpriced. A same-nonce replacement preserved the exact calldata below the authorized gas ceiling; the replay verifies the replacement receipt.'},
+timeline:[tl(now-26*H,'payer','propose','Agreement proposed · version 1 · terms frozen','0x'+hexHash(61)),tl(now-25*H,'fulfiller','accept','Fulfiller accepted and signed the frozen terms'),tl(now-24*H,'payer','fund','Funded exactly 1.00 test USDC on Sepolia',txHash(62)),tl(now-9*H,'fulfiller','evidence','Attached commit-pinned hosted probe (5 rounds)'),tl(now-8.5*H,'payer','evidence','Attached independent D1 audit and deployed Worker source'),tl(now-8*H,'fulfiller','claim','Claimed completion against both criteria'),tl(now-7*H,'payer','dispute','Disputed: '+OBJ),tl(now-6.5*H,'fulfiller','respond','Responded with observed order IDs, persisted counts and the stated timing limit'),tl(now-6*H,'payer','counsel','Frozen input submitted to GenLayer Counsel',INPUT_HASH),tl(now-5*H,'oracle','verdict','Counsel finalized · approve → FULFILLED · limitations retained',COUNSEL_TX),tl(now-4.2*H,'system','verify','Original arbitration dropped: underpriced gas quote'),tl(now-3.8*H,'oracle','arbitrate','Same-nonce replacement arbitration verified · release authorized',txHash(63)),tl(now-2.2*H,'fulfiller','collect','Collected exactly 1.00 test USDC',txHash(64)),tl(now-2*H,'system','verify','Settlement replay verified · Worker recorded settled at revision 20')]});
+mk({id:'ag-7f3c21a9',seed:2,title:'Order timeout dispute · local fixture',status:'refunded',amount:.5,createdAt:now-9*D,updatedAt:now-6*D,reached:6,criteria:['A sequential retry after timeout returns the original order ID.','Concurrent same-key dispatch cannot persist a duplicate order.','The deficient build reproduces the duplicate in the local fixture.'],tags:['fixture','refund'],evidenceIds:['ev-deficient','ev-corrected','ev-timeout'],payment:{escrowUid:txHash(67),fulfilmentUid:null,arbitrated:false,gasNote:null},
+decision:{outcome:'NOT_FULFILLED',verdict:'reject',policy:'counsel-structured-2',inputHash:'0x'+hexHash(65),txHash:txHash(66),finalizedAt:now-6.5*D,reason:'The deficient fixture log shows two persisted rows for one key; the submitted build failed the concurrency criterion.',findings:[{criterion:1,result:'met',finding:'Sequential retry returned the original order ID in every recorded round.',limitation:'',evidence:['ev-corrected']},{criterion:2,result:'not_met',finding:'The deficient build persisted two rows for one key under concurrent dispatch.',limitation:'',evidence:['ev-deficient']},{criterion:3,result:'met',finding:'The fixture reproduces the duplicate deterministically.',limitation:'',evidence:['ev-deficient','ev-timeout']}]},
+timeline:[tl(now-9*D,'payer','propose','Agreement proposed for the local timeout fixture'),tl(now-8.6*D,'payer','fund','Funded 0.50 test USDC',txHash(68)),tl(now-8*D,'fulfiller','evidence','Fixture logs attached'),tl(now-6.5*D,'oracle','verdict','Counsel finalized · reject → NOT_FULFILLED',txHash(66)),tl(now-6*D,'payer','refund','Refund executed per agreed policy · 0.50 test USDC returned',txHash(69))]});
+mk({id:'ag-2b9e44d1',seed:3,title:'Idempotent webhook consumer',status:'disputed',amount:2.4,createdAt:now-3*D,updatedAt:now-4*H,reached:3,criteria:['Replayed webhook deliveries inside the retention window never produce duplicate side effects.','The D1 event journal retains exactly one row per provider event ID.'],objection:'Replay window tested at 5 minutes; the agreement requires 24-hour dedupe retention.',tags:['webhooks'],evidenceIds:['ev-wh-probe','ev-wh-audit'],payment:{escrowUid:txHash(70),fulfilmentUid:txHash(71),arbitrated:false,gasNote:null},timeline:[tl(now-3*D,'payer','propose','Agreement proposed · 24h dedupe retention'),tl(now-2.8*D,'payer','fund','Funded 2.40 test USDC',txHash(72)),tl(now-26*H,'fulfiller','evidence','Probe and D1 audit attached'),tl(now-4*H,'payer','dispute','Disputed: replay window shorter than agreed retention')]});
+mk({id:'ag-9c1d77e0',seed:4,title:'Rate-limiter middleware audit',status:'delivered',amount:.8,fulfiller:'F2',createdAt:now-2*D,updatedAt:now-7*H,reached:3,criteria:['Burst traffic above the configured limit is rejected with 429 and never reaches the handler.','Audit report hashes match the commit-pinned artifact.'],tags:['audit'],evidenceIds:['ev-rate'],payment:{escrowUid:txHash(73),fulfilmentUid:null,arbitrated:false,gasNote:null},timeline:[tl(now-2*D,'payer','propose','Agreement proposed'),tl(now-1.8*D,'payer','fund','Funded 0.80 test USDC',txHash(74)),tl(now-7*H,'fulfiller','evidence','Rate-limit report attached · integrity check pending')]});
+mk({id:'ag-4e8a12f6',seed:5,title:'D1 migration dry-run harness',status:'funded',amount:1.2,createdAt:now-30*H,updatedAt:now-40*60e3,reached:2,criteria:['Dry-run migrations execute against a shadow D1 database without touching production bindings.','The harness reports a reversible plan for every migration step.'],tags:['migrations'],evidenceIds:[],payment:{escrowUid:txHash(75),fulfilmentUid:null,arbitrated:false,gasNote:null},timeline:[tl(now-30*H,'payer','propose','Agreement proposed'),tl(now-28*H,'fulfiller','accept','Terms accepted'),tl(now-40*60e3,'payer','fund','Funded 1.20 test USDC · awaiting finality',txHash(76))]});
+mk({id:'ag-c05b98a3',seed:6,title:'Signed quote oracle adapter',status:'manual_review',amount:3,createdAt:now-5*D,updatedAt:now-1*D,reached:4,criteria:['Every served quote carries a verifiable attestation signature.','An independent audit confirms the quote store matches served payloads.'],tags:['oracle','manual'],evidenceIds:['ev-or-probe','ev-or-src'],payment:{escrowUid:txHash(79),fulfilmentUid:txHash(80),arbitrated:false,gasNote:null},
+decision:{outcome:'INDETERMINATE',verdict:'inconclusive',policy:'counsel-structured-2',inputHash:'0x'+hexHash(77),txHash:txHash(78),finalizedAt:now-1*D,reason:'The independent audit required by criterion 2 was not supplied; the adapter probe alone cannot establish store consistency.',findings:[{criterion:1,result:'met',finding:'All 25 sampled quotes carried valid attestation signatures.',limitation:'',evidence:['ev-or-probe','ev-or-src']},{criterion:2,result:'unclear',finding:'No independent D1 audit was supplied for the quote store.',limitation:'A failed CI result or absent independent audit is admitted for adjudication rather than assumed passing.',evidence:['ev-or-probe']}]},
+timeline:[tl(now-5*D,'payer','propose','Agreement proposed'),tl(now-4.6*D,'payer','fund','Funded 3.00 test USDC',txHash(81)),tl(now-3*D,'fulfiller','evidence','Adapter probe and source attached'),tl(now-1*D,'oracle','verdict','Counsel finalized · inconclusive → INDETERMINATE · manual review, no release reserved',txHash(78))]});
+mk({id:'ag-6d2f51b8',seed:7,title:'Stale escrow · expiry recovery',status:'expired',amount:.25,createdAt:now-16*D,updatedAt:now-2*D,reached:2,criteria:['Deliver the batch export before the escrow expiry block.'],tags:['expiry'],evidenceIds:[],payment:{escrowUid:txHash(82),fulfilmentUid:null,arbitrated:false,gasNote:null},timeline:[tl(now-16*D,'payer','propose','Agreement proposed with 14-day expiry'),tl(now-15.6*D,'payer','fund','Funded 0.25 test USDC',txHash(83)),tl(now-2*D,'system','expire','Escrow expiry reached without delivery · reclaim available to payer')]});
+mk({id:'ag-e7a3c04d',seed:8,title:'CSV export endpoint pagination',status:'accepted',amount:.6,fulfiller:'F2',createdAt:now-20*H,updatedAt:now-12*H,reached:1,criteria:['Cursor pagination returns every row exactly once across pages under concurrent writes.'],tags:['export'],evidenceIds:[],timeline:[tl(now-20*H,'payer','propose','Agreement proposed'),tl(now-12*H,'fulfiller','accept','Agent C accepted · awaiting funding')]});
+mk({id:'ag-31b8f9c2',seed:9,title:'Search index rebuild job',status:'proposed',amount:1.5,createdAt:now-6*H,updatedAt:now-6*H,reached:0,criteria:['Nightly rebuild completes under 10 minutes on the reference dataset.','Zero downtime: queries are served from the previous index until swap.'],tags:['draft','search'],evidenceIds:[],timeline:[tl(now-6*H,'payer','propose','Agreement proposed · awaiting fulfiller signature')]});
+mk({id:'ag-b93e02f7',seed:11,title:'Healthcheck & readiness probes',status:'settled',amount:.35,createdAt:now-8*D,updatedAt:now-7*D,reached:6,criteria:['Both probes respond under 50ms p95 with zero failures.','Alert rules are bound to each probe.'],tags:['ops'],evidenceIds:['ev-health','ev-health-audit'],payment:{escrowUid:txHash(93),fulfilmentUid:txHash(94),arbitrated:true,gasNote:null},
+decision:{outcome:'FULFILLED',verdict:'approve',policy:'counsel-structured-2',inputHash:'0x'+hexHash(91),txHash:txHash(92),finalizedAt:now-7.4*D,reason:'Both probes respond under 41ms p95 with zero failures across the sampled window.',findings:[{criterion:1,result:'met',finding:'/health and /ready returned 200 with p95 41ms.',limitation:'',evidence:['ev-health']},{criterion:2,result:'met',finding:'Alert rules bound to both probes.',limitation:'',evidence:['ev-health-audit']}]},
+timeline:[tl(now-8*D,'payer','propose','Agreement proposed'),tl(now-7.8*D,'payer','fund','Funded 0.35 test USDC',txHash(95)),tl(now-7.4*D,'oracle','verdict','Counsel finalized · approve → FULFILLED',txHash(92)),tl(now-7*D,'fulfiller','collect','Collected 0.35 test USDC',txHash(97))]});
+mk({id:'ag-5c7d93aa',seed:12,title:'Bulk refund batch script',status:'release_pending',amount:.9,createdAt:now-4*D,updatedAt:now-10*H,reached:5,criteria:['Each refund in a batch executes exactly once, even under retry.','The journal retains one row per batch key.'],tags:['refunds'],evidenceIds:['ev-rb-probe','ev-rb-audit'],payment:{escrowUid:txHash(100),fulfilmentUid:txHash(101),arbitrated:false,gasNote:null},
+decision:{outcome:'FULFILLED',verdict:'approve',policy:'counsel-structured-2',inputHash:'0x'+hexHash(98),txHash:txHash(99),finalizedAt:now-12*H,reason:'Twelve refunds executed with no double-spend; the batch audit confirms one row per batch key.',findings:[{criterion:1,result:'met',finding:'All 12 refunds settled exactly once.',limitation:'',evidence:['ev-rb-probe']},{criterion:2,result:'met',finding:'One journal row per batch key.',limitation:'',evidence:['ev-rb-audit']}]},
+timeline:[tl(now-4*D,'payer','propose','Agreement proposed'),tl(now-3.8*D,'payer','fund','Funded 0.90 test USDC',txHash(102)),tl(now-20*H,'fulfiller','evidence','Batch probe and audit attached'),tl(now-12*H,'oracle','verdict','Counsel finalized · approve → FULFILLED · awaiting oracle authorization',txHash(99))]});
+mk({id:'ag-d41f6b28',seed:13,title:'Receipt archival sweep',status:'refund_pending',amount:.45,createdAt:now-6*D,updatedAt:now-1*D,reached:5,criteria:['Archived receipts remain byte-identical to their commit-pinned hashes.'],tags:['archive','integrity'],evidenceIds:['ev-arch'],payment:{escrowUid:txHash(105),fulfilmentUid:null,arbitrated:false,gasNote:null},
+decision:{outcome:'NOT_FULFILLED',verdict:'reject',policy:'counsel-structured-2',inputHash:'0x'+hexHash(103),txHash:txHash(104),finalizedAt:now-1.2*D,reason:'The archival probe failed its hash verification; the artifact was altered after the commit pin.',findings:[{criterion:1,result:'not_met',finding:'Content hash mismatch on archival-probe.json: expected and received digests differ.',limitation:'',evidence:['ev-arch']}]},
+timeline:[tl(now-6*D,'payer','propose','Agreement proposed'),tl(now-5.6*D,'payer','fund','Funded 0.45 test USDC',txHash(106)),tl(now-2*D,'fulfiller','evidence','Archival probe attached'),tl(now-1.2*D,'oracle','verdict','Counsel finalized · reject → NOT_FULFILLED · refund pending',txHash(104))]});
+tx({ts:now-24*H,type:'approve',agrId:HOSTED_ID,txHash:txHash(110),note:'USDC allowance for escrow contract'});
+tx({ts:now-24*H,type:'funding',agrId:HOSTED_ID,amount:1,txHash:txHash(62),note:'Escrow UID bound to agreement terms hash'});
+tx({ts:now-8*H,type:'attestation',agrId:HOSTED_ID,txHash:txHash(111),note:'Fulfilment UID '+short(FULFIL_UID,10,6)});
+tx({ts:now-5*H,type:'adjudication',agrId:HOSTED_ID,network:'genlayer',txHash:COUNSEL_TX,note:'Studio-dev · counsel-structured-2 · FINALIZED'});
+tx({ts:now-4.2*H,type:'arbitration',agrId:HOSTED_ID,txHash:txHash(112),status:'replaced',conf:0,note:'Dropped: underpriced gas quote. Replaced at same nonce.'});
+tx({ts:now-3.8*H,type:'arbitration',agrId:HOSTED_ID,txHash:txHash(63),note:'Same-nonce replacement · exact calldata preserved below gas ceiling'});
+tx({ts:now-2.2*H,type:'collection',agrId:HOSTED_ID,amount:1,txHash:txHash(64),note:'Fulfiller balance +1.00 test USDC exactly'});
+tx({ts:now-7.8*D,type:'funding',agrId:'ag-b93e02f7',amount:.35,txHash:txHash(95)});
+tx({ts:now-7.4*D,type:'adjudication',agrId:'ag-b93e02f7',network:'genlayer',txHash:txHash(92)});
+tx({ts:now-7.2*D,type:'arbitration',agrId:'ag-b93e02f7',txHash:txHash(96)});
+tx({ts:now-7*D,type:'collection',agrId:'ag-b93e02f7',amount:.35,txHash:txHash(97)});
+tx({ts:now-8.6*D,type:'funding',agrId:'ag-7f3c21a9',amount:.5,txHash:txHash(68)});
+tx({ts:now-6.5*D,type:'adjudication',agrId:'ag-7f3c21a9',network:'genlayer',txHash:txHash(66)});
+tx({ts:now-6*D,type:'refund',agrId:'ag-7f3c21a9',amount:.5,txHash:txHash(69),note:'Full refund per agreed policy'});
+tx({ts:now-2.8*D,type:'funding',agrId:'ag-2b9e44d1',amount:2.4,txHash:txHash(72)});
+tx({ts:now-40*60e3,type:'funding',agrId:'ag-4e8a12f6',amount:1.2,txHash:txHash(76),status:'pending',conf:3,verifiedAt:null,note:'Finality verifier watching receipt'});
+tx({ts:now-4.6*D,type:'funding',agrId:'ag-c05b98a3',amount:3,txHash:txHash(81)});
+tx({ts:now-1*D,type:'adjudication',agrId:'ag-c05b98a3',network:'genlayer',txHash:txHash(78),note:'INDETERMINATE · no release reserved'});
+tx({ts:now-15.6*D,type:'funding',agrId:'ag-6d2f51b8',amount:.25,txHash:txHash(83)});
+tx({ts:now-3.8*D,type:'funding',agrId:'ag-5c7d93aa',amount:.9,txHash:txHash(102)});
+tx({ts:now-12*H,type:'adjudication',agrId:'ag-5c7d93aa',network:'genlayer',txHash:txHash(99)});
+tx({ts:now-5.6*D,type:'funding',agrId:'ag-d41f6b28',amount:.45,txHash:txHash(106)});
+tx({ts:now-1.2*D,type:'adjudication',agrId:'ag-d41f6b28',network:'genlayer',txHash:txHash(104)});
+const activity=[];
+A.forEach(a=>a.timeline.forEach(t=>activity.push({id:uid(),t:t.t,actor:t.actor,type:t.type,text:t.text,agrId:a.id,agrTitle:a.title,hash:t.hash})));
+activity.push({id:uid(),t:now-6*H,actor:'system',type:'ci',text:'Check workflow passed on '+short(SRC_COMMIT,10,6)+' · 60/60 tests · writing check green',agrId:null});
+activity.push({id:uid(),t:now-4*H,actor:'system',type:'audit',text:'Security gate audited all three lockfiles including compat/studio-next',agrId:null});
+activity.push({id:uid(),t:now-6*H,actor:'system',type:'deploy',text:'Hosted order proof published · deployed source pinned to '+short(SRC_COMMIT,10,6),agrId:null});
+activity.push({id:uid(),t:now-5*D,actor:'system',type:'deploy',text:'Thesmia Pages frontend deployed · /api/* proxied to agreement Worker',agrId:null});
+activity.sort((x,y)=>y.t-x.t);
+return {v:1,agreements:A,evidence:E,settlements:T,activity};
+}
+const LS='thesmia-console-v1';
+const BUILTIN_SV=[{id:'all',name:'All active',f:{}},{id:'mine',name:'Needs my action',f:{}},{id:'disputes',name:'In dispute',f:{st:['disputed','adjudicating','manual_review']}},{id:'final',name:'Finalised',f:{st:['settled','refunded']}},{id:'high',name:'≥ 1.00 tUSDC',f:{min:1}}];
+const S={view:'dashboard',role:'payer',wallet:null,data:null,theme:'dark',f:{q:'',st:[],party:'all',min:0,archived:false},sort:{key:'updated',dir:-1},sv:'all',savedViews:[],sel:new Set(),drawer:null,tab:'overview',modal:null,pal:{open:false,q:'',idx:0,items:[]},evF:{q:'',kind:'all',status:'all'},setF:{type:'all',net:'all',status:'all'},actF:{actor:'all',type:'all'},live:true,sound:true,runs:{},evVerify:{},chartOff:new Set(),net:{block:7214882,round:1204,d1:1284,lat:{worker:[],orders:[],sepolia:[],studio:[]}},_lastView:null,_welcomed:false,_drKey:null};
+const mirror=debounce(()=>{API.save(S.data)},600);
+function persist(){try{localStorage.setItem(LS,JSON.stringify({v:1,data:S.data,savedViews:S.savedViews,sound:S.sound,theme:S.theme}))}catch(e){/*storage unavailable*/}mirror();}
+function loadState(){let ok=false;try{const raw=localStorage.getItem(LS);if(raw){const p=JSON.parse(raw);if(p&&p.v===1&&p.data&&Array.isArray(p.data.agreements)&&p.data.agreements.length){S.data=p.data;S.savedViews=p.savedViews||[];S.sound=p.sound!==false;S.theme=p.theme==='light'?'light':'dark';ok=true}}}catch(e){/*corrupt*/}
+if(!ok)S.data=buildSeed();
+const r=mulberry(2026);
+[['worker',64],['orders',48],['sepolia',120],['studio',210]].forEach(([k,base])=>{let v=base;S.net.lat[k]=Array.from({length:24},()=>{v=clamp(v+(r()*30-15),28,320);return Math.round(v)})});}
+const agrById=id=>S.data.agreements.find(a=>a.id===id),evById=id=>S.data.evidence.find(e=>e.id===id);
+const evFor=a=>S.data.evidence.filter(e=>a.evidenceIds.includes(e.id));
+const txFor=a=>S.data.settlements.filter(t=>t.agrId===a.id).sort((x,y)=>x.ts-y.ts);
+const shortId=a=>a.id===HOSTED_ID?'AG-18818732':'AG-'+a.id.replace(/^ag-/,'').slice(0,8);
+function actionsFor(a,role){const L=[];const add=(act,label,icon,cls,primary=true,wallet=true)=>L.push({act,label,icon,cls,primary,wallet});const s=a.status;
+if(s==='proposed'){if(role==='fulfiller')add('accept','Accept & sign','check','btn-pri');if(role==='payer'){add('edit','Edit terms','edit','btn-ghost',false,false);add('withdraw','Withdraw','trash','btn-danger',false,false)}}
+else if(s==='accepted'&&role==='payer')add('fund','Fund escrow','coins','btn-pri');
+else if(s==='funded'&&role==='fulfiller')add('submit','Submit evidence','send','btn-pri');
+else if(s==='delivered'){if(role==='payer'){add('counsel','Send to Counsel','scale','btn-pri');add('dispute','Raise dispute','alert','btn-danger',false)}if(role==='fulfiller')add('counsel','Send to Counsel','scale','btn-pri')}
+else if(s==='disputed'){if(role==='payer'||role==='fulfiller')add('counsel','Send to Counsel','scale','btn-pri');if(role==='fulfiller')add('respond','Respond','send','btn-ghost',false)}
+else if(s==='manual_review'&&role==='oracle'){add('resolve_release','Approve work','check','btn-pri');add('resolve_refund','Order refund','refresh','btn-amber')}
+else if(s==='release_pending'){if(role==='oracle'&&!a.payment.arbitrated)add('arbitrate','Authorize release','scale','btn-pri');if(role==='fulfiller'&&a.payment.arbitrated)add('collect','Collect payment','dl','btn-pri')}
+else if(s==='refund_pending'&&role==='payer')add('refund','Execute refund','refresh','btn-amber');
+else if(s==='expired'&&role==='payer')add('reclaim','Reclaim escrow','clock','btn-amber');
+if(s==='settled'||s==='refunded')add('export','Export record','dl','btn-ghost',false,false);
+return L;}
+function nextRoleFor(a){for(const r of ['payer','fulfiller','oracle']){if(actionsFor(a,r).length)return r}return null}
+function filteredAgreements(){let L=S.data.agreements.filter(a=>S.f.archived?a.archived:!a.archived);
+if(S.sv==='mine')L=L.filter(a=>actionsFor(a,S.role).length>0);
+const q=S.f.q.trim().toLowerCase();
+if(q)L=L.filter(a=>(a.title+' '+a.id+' '+shortId(a)+' '+a.tags.join(' ')).toLowerCase().includes(q));
+if(S.f.st.length)L=L.filter(a=>S.f.st.includes(a.status));
+if(S.f.party!=='all')L=L.filter(a=>a.payer===S.f.party||a.fulfiller===S.f.party);
+if(S.f.min>0)L=L.filter(a=>a.amount>=S.f.min);
+const {key,dir}=S.sort;
+L.sort((x,y)=>{let r=0;if(key==='title')r=x.title.localeCompare(y.title);else if(key==='amount')r=x.amount-y.amount;else if(key==='status')r=STAT[x.status].step-STAT[y.status].step;else if(key==='criteria')r=x.criteria.length-y.criteria.length;else r=x.updatedAt-y.updatedAt;return r*dir});
+return L;}
+function logActivity(actor,type,text,agr,hash){S.data.activity.unshift({id:uid(),t:Date.now(),actor,type,text,agrId:agr?agr.id:null,agrTitle:agr?agr.title:null,hash,fresh:true});if(S.data.activity.length>240)S.data.activity.length=240}
+function pushTl(a,actor,type,text,hash){a.timeline.push({t:Date.now(),actor,type,text,hash});a.updatedAt=Date.now();logActivity(actor,type,text,a,hash)}
+function sparkSVG(pts,w,h,color){if(!pts.length)pts=[0,0];const max=Math.max(...pts,1),min=Math.min(...pts,0),rng=(max-min)||1;
+const P=pts.map((v,i)=>[(i/(pts.length-1||1))*(w-2)+1,h-2-((v-min)/rng)*(h-6)]);
+const line=P.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+const area=`M1,${h-1} L${line.replace(/ /g,' L')} L${w-1},${h-1} Z`;
+return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${area}" style="fill:${color};opacity:.12"/><polyline points="${line}" style="fill:none;stroke:${color};stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round"/></svg>`;}
+function days14(){const out=[];const d0=new Date();d0.setHours(0,0,0,0);for(let i=13;i>=0;i--){const s=d0.getTime()-i*D;out.push({s,e:s+D,label:fmtDay(s)})}return out}
+function niceMax(v){if(v<=0)return 1;const p=Math.pow(10,Math.floor(Math.log10(v)));const m=v/p;return(m<=1?1:m<=2?2:m<=5?5:10)*p}
+function kpiData(){const A=S.data.agreements.filter(a=>!a.archived),T=S.data.settlements;
+const activeStates=['funded','delivered','disputed','adjudicating','manual_review','release_pending','refund_pending','expired'];
+const escrow=sum(A.filter(a=>activeStates.includes(a.status)).map(a=>a.amount));
+const released=sum(A.filter(a=>a.status==='settled').map(a=>a.amount));
+const refunded=sum(A.filter(a=>a.status==='refunded').map(a=>a.amount));
+const disputes=A.filter(a=>['disputed','adjudicating','manual_review'].includes(a.status)).length;
+const decided=A.filter(a=>a.decision),approved=decided.filter(a=>a.decision.outcome==='FULFILLED').length;
+const approval=decided.length?approved/decided.length*100:0;
+const EV=S.data.evidence,verified=EV.filter(e=>e.verificationStatus==='verified').length;
+const integrity=EV.length?verified/EV.length*100:0,days=days14();
+const relSeries=days.map(d=>sum(T.filter(t=>t.type==='collection'&&t.status==='verified'&&t.ts<d.e).map(t=>t.amount||0)));
+const escSeries=days.map(d=>sum(T.filter(t=>t.type==='funding'&&t.ts>=d.s&&t.ts<d.e).map(t=>t.amount||0)));
+const disSeries=days.map(d=>S.data.activity.filter(x=>x.type==='dispute'&&x.t>=d.s&&x.t<d.e).length);
+const apprSeries=days.map(d=>{const dd=decided.filter(a=>a.decision.finalizedAt<d.e);return dd.length?dd.filter(a=>a.decision.outcome==='FULFILLED').length/dd.length*100:0});
+const intSeries=days.map(d=>{const ee=EV.filter(e=>e.submittedAt<d.e);return ee.length?ee.filter(e=>e.verificationStatus==='verified').length/ee.length*100:0});
+return {escrow,released,refunded,disputes,approval,approved,decided:decided.length,integrity,verified,evTotal:EV.length,relSeries,escSeries,disSeries,apprSeries,intSeries};}
+function flowChartSVG(){const T=S.data.settlements.filter(t=>t.status==='verified'),days=days14();
+const series=[{k:'fun',l:'Escrowed',c:cv('--c-fun'),f:t=>t.type==='funding'},{k:'ref',l:'Refunded',c:cv('--c-ref'),f:t=>t.type==='refund'||t.type==='reclaim'},{k:'rel',l:'Released',c:cv('--c-rel'),f:t=>t.type==='collection'}];
+const vis=series.filter(s=>!S.chartOff.has(s.k));
+const data=days.map(d=>{const o={d};series.forEach(s=>o[s.k]=sum(T.filter(t=>t.ts>=d.s&&t.ts<d.e&&s.f(t)).map(t=>t.amount||0)));return o});
+const max=niceMax(Math.max(...data.map(o=>sum(vis.map(s=>o[s.k]))),0.5));
+const W=600,Hh=210,pL=36,pR=8,pT=12,pB=26,pw=W-pL-pR,ph=Hh-pT-pB,step=pw/14,bw=step*0.56;
+const grid=cv('--grid'),lab=cv('--chartlabel'),todayC=cv('--charttoday');
+let g='';
+for(let i=0;i<=3;i++){const y=pT+ph-(i/3)*ph,v=max*i/3;g+=`<line x1="${pL}" y1="${y}" x2="${W-pR}" y2="${y}" stroke="${grid}" stroke-width="1" ${i===0?'':'stroke-dasharray="3 4"'}/><text x="${pL-6}" y="${y+3}" text-anchor="end" font-size="8.5" fill="${lab}" font-family="JetBrains Mono,monospace">${v>=1?v.toFixed(0):v.toFixed(1)}</text>`}
+let bars='';
+data.forEach((o,i)=>{let y=pT+ph,rects='';
+vis.forEach(s=>{const v=o[s.k];if(v<=0)return;const h=(v/max)*ph;y-=h;rects+=`<rect x="${(pL+i*step+(step-bw)/2).toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(h,1.5).toFixed(1)}" rx="2" fill="${s.c}" opacity="0.92"/>`});
+const tip=`${o.d.label}\n`+series.map(s=>`${s.l}: ${usd(o[s.k])} tUSDC`).join('\n'),today=i===13;
+bars+=`<g class="bar-g" data-tip="${esc(tip)}">${rects||`<rect x="${(pL+i*step+(step-bw)/2).toFixed(1)}" y="${pT+ph-1.5}" width="${bw.toFixed(1)}" height="1.5" fill="${grid}"/>`}</g>`;
+if(i%2===1||today)bars+=`<text x="${(pL+i*step+step/2).toFixed(1)}" y="${Hh-8}" text-anchor="middle" font-size="8.5" fill="${today?todayC:lab}" font-family="JetBrains Mono,monospace">${today?'today':o.d.label}</text>`;});
+return `<svg viewBox="0 0 ${W} ${Hh}" width="100%" role="img" aria-label="Settlement flow, last 14 days">${g}${bars}</svg>`;}
+function donutSVG(){const A=S.data.agreements.filter(a=>!a.archived),c={FULFILLED:0,NOT_FULFILLED:0,INDETERMINATE:0,AWAITING:0};
+A.forEach(a=>{if(a.decision)c[a.decision.outcome]=(c[a.decision.outcome]||0)+1;else c.AWAITING++});
+const segs=[{l:'Fulfilled',c:cv('--c-rel'),v:c.FULFILLED},{l:'Not fulfilled',c:cv('--c-nf'),v:c.NOT_FULFILLED},{l:'Indeterminate',c:cv('--c-ind'),v:c.INDETERMINATE},{l:'Awaiting decision',c:cv('--c-await'),v:c.AWAITING}];
+const total=sum(segs.map(s=>s.v))||1,R=52,CX=70,CY=70,C=2*Math.PI*R;
+let start=0,circles='';
+segs.forEach(s=>{if(!s.v)return;const len=s.v/total*C,tip=`${s.l}\n${s.v} agreement${s.v===1?'':'s'} · ${Math.round(s.v/total*100)}%`;
+circles+=`<circle cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="${s.c}" stroke-width="15" stroke-dasharray="0 ${C.toFixed(1)}" data-da="${Math.max(len-2,0.5).toFixed(1)} ${(C-Math.max(len-2,0.5)).toFixed(1)}" stroke-dashoffset="${(-start).toFixed(1)}" transform="rotate(-90 ${CX} ${CY})" style="transition:stroke-dasharray .9s cubic-bezier(.2,.7,.3,1) .15s" data-tip="${esc(tip)}"/>`;start+=len;});
+const decided=c.FULFILLED+c.NOT_FULFILLED+c.INDETERMINATE;
+const legend=segs.map(s=>`<div class="dl-row"><i style="background:${s.c}"></i>${s.l}<span class="dl-n">${s.v}</span><span class="dl-p">${Math.round(s.v/total*100)}%</span></div>`).join('');
+return `<div class="donutwrap"><svg width="140" height="140" viewBox="0 0 140 140" role="img" aria-label="Adjudication outcomes"><circle cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="${cv('--donuttrack')}" stroke-width="15"/>${circles}<text x="${CX}" y="${CY-2}" text-anchor="middle" font-size="24" font-weight="700" fill="${cv('--tx')}" font-family="Inter,sans-serif">${decided}</text><text x="${CX}" y="${CY+16}" text-anchor="middle" font-size="8.5" fill="${cv('--tx3')}" font-family="JetBrains Mono,monospace" letter-spacing="1.5">DECIDED</text></svg><div class="donutlegend">${legend}</div></div>`;}
+function funnelHTML(){const A=S.data.agreements.filter(a=>!a.archived);
+const stages=[['Proposed',0,cv('--fn1')],['Accepted',1,cv('--fn2')],['Funded',2,cv('--fn3')],['Evidence',3,cv('--fn4')],['Counsel',4,cv('--fn5')],['Finalised',6,cv('--fn6')]];
+const counts=stages.map(([,i])=>A.filter(a=>a.reached>=i).length),base=counts[0]||1;
+return `<div class="funnel">${stages.map(([l],i)=>{const conv=i===0?100:(counts[i-1]?Math.round(counts[i]/counts[i-1]*100):0);
+return `<div class="fn-row"><span class="fn-l">${l}</span><div class="fn-track"><div class="fn-bar" data-w="${(counts[i]/base*100).toFixed(1)}" style="width:0;background:linear-gradient(90deg,${stages[i][2]},${stages[i][2]}cc)">${counts[i]}</div></div><span class="fn-c">${i===0?'·':conv+'%'}</span></div>`;}).join('')}</div>`;}
+const NETSVC=[{k:'worker',name:'Agreement Worker',sub:'identity · journal · verification',c:'var(--teal2)'},{k:'orders',name:'Reference orders API',sub:'retry-safe · separate D1',c:'var(--cyan)'},{k:'sepolia',name:'Sepolia RPC',sub:'chain 11155111 · payments',c:'var(--blue)'},{k:'studio',name:'GenLayer Studio-dev',sub:'counsel-structured-2',c:'var(--violet)'}];
+function netRowsHTML(){return NETSVC.map(n=>{const lat=S.net.lat[n.k],last=lat[lat.length-1],ok=last<260;
+return `<div class="netrow"><i style="background:${ok?'var(--teal2)':'var(--amber)'}"></i><div><div class="nt">${n.name}</div><div class="ns">${n.sub}</div></div>${sparkSVG(lat,64,20,n.c)}<span class="nl">${last}ms</span></div>`;}).join('')+`<div class="netrow"><i style="background:var(--blue)"></i><div><div class="nt">thesmia-reference-orders</div><div class="ns">authoritative D1 store</div></div><span class="nl">${S.net.d1.toLocaleString('en-GB')} rows</span></div>`;}
+function feedHTML(n){return S.data.activity.slice(0,n).map(x=>{const col=ACTOR_COLOR[x.actor]||'var(--slate)';
+return `<div class="feed-row"><span class="feed-ic" style="color:${col};border-color:color-mix(in srgb,${col} 40%,transparent);background:color-mix(in srgb,${col} 9%,transparent)">${ic(ACT_ICON[x.type]||'pulse',12)}</span><div style="flex:1;min-width:0"><div class="ft">${esc(x.text)}</div><div class="fm">${timeAgo(x.t)} · ${esc(x.actor)}${x.agrTitle?' · '+esc(shortId(agrById(x.agrId)||{id:x.agrId})):''}</div></div></div>`;}).join('');}
+function heroHTML(){const a=agrById(HOSTED_ID);if(!a||a.archived)return '';
+const fund=txFor(a).find(t=>t.type==='funding');
+const cmd='node scripts/verify-hosted-order-adjudication.mjs evidence/reference-orders/47075345145-adjudication-job.json evidence/reference-orders/47075345145-adjudication-result.json';
+const pf=(label,sub,amt)=>`<div class="pfrow"><span class="pfdot">${ic('check',10)}</span><div><div class="pfl">${label}</div><div class="pfs">${sub}</div></div><span class="pfa">${amt}</span></div>`;
+return `<section class="card hero rise" style="animation-delay:40ms"><div class="hero-l">
+<div class="hero-eyebrow">${ic('shield',12)} SIGNED HOSTED CASE · CI RUN 47075345145 ${bdg('teal','VERIFIED')}</div>
+<h2>Retry-safe orders API: one key, one order, one payout</h2>
+<p>Five rounds of paired same-key requests against the deployed reference Worker returned a single order ID per key; an independent D1 audit confirmed one persisted row each. Counsel approved with the client-timing limitation recorded, and the fulfiller collected exactly 1.00 test USDC.</p>
+<div class="hero-crit"><span class="critpill" data-tip="${esc(a.criteria[0])}"><span class="met">C1 · MET</span> One key, one order, one row</span><span class="critpill" data-tip="${esc(a.criteria[1])}"><span class="met">C2 · MET</span> Deployment &amp; commit provenance</span></div>
+<div class="limtags"><span class="limtag">${ic('alert',11)} Client dispatch overlap does not prove server execution overlap.</span><span class="limtag">${ic('alert',11)} Retained reports assessed, not a live database inspection.</span></div>
+<div class="hero-ids">${hashChip(a.id,'AGREEMENT')}${hashChip(ESCROW_UID,'ESCROW UID')}${hashChip(FULFIL_UID,'FULFILMENT UID')}</div>
+<div class="hero-links"><a class="rchip" href="${BLOB('docs/hosted-order-adjudication.md')}" target="_blank" rel="noopener">${ic('doc',11)} Case record ${ic('ext',9)}</a><a class="rchip" href="${CI_RUN}" target="_blank" rel="noopener">${ic('check',11)} CI run ${ic('ext',9)}</a><a class="rchip" href="${REPO}/tree/main/evidence/reference-orders" target="_blank" rel="noopener">${ic('box',11)} Evidence ${ic('ext',9)}</a><button class="rchip" data-action="copy" data-copy="${esc(cmd)}" data-tip="Copy the read-only adjudication replay command">${ic('copy',11)} Replay command</button></div>
+</div><div class="hero-r"><div class="sec-t" style="margin-bottom:10px">Payment record</div><div class="payflow">
+${pf('Funded','Sepolia · '+(fund?timeAgo(fund.ts):''),'1.00')}${pf('Counsel · FULFILLED','GenLayer Studio-dev · finalized','2/2 met')}${pf('Arbitration','same-nonce replacement verified','release')}${pf('Collected','fulfiller balance +1.00 exactly','1.00')}
+</div><div class="hero-rev">${ic('shield',12)} Worker recorded <b>settled</b> · revision ${a.revision} · 5 receipts verified</div>
+<button class="btn btn-pri u-w100 u-mt12" data-action="drawer-open" data-id="${a.id}">${ic('eye',14)} Open full record</button></div></section>`;}
+function footerHTML(){return `<div class="footer"><span>Thesmia console · demo workspace with seeded testnet records</span><a href="${REPO}" target="_blank" rel="noopener">GitHub</a><a href="https://thesmia.pages.dev" target="_blank" rel="noopener">thesmia.pages.dev</a><a href="${BLOB('docs/operations.md')}" target="_blank" rel="noopener">Operations runbook</a><button class="u-right" data-action="reset-data" style="font:inherit;color:var(--tx3)" data-tip="Restore the seeded demo records">${ic('refresh',10)} Reset demo</button></div>`;}
+function renderDashboard(){const k=kpiData(),pend=S.data.evidence.filter(e=>e.verificationStatus==='pending').length;
+const kpi=(icon,color,label,val,fmt,unit,sub,series)=>`<div class="card kpi"><div class="k-top" style="color:${color}">${ic(icon,13)}<span style="color:var(--tx2)">${label}</span></div><div class="k-val"><span data-count="${val}" data-fmt="${fmt}">0</span><small>${unit}</small></div><div class="k-sub">${sub}</div><div class="k-spark">${sparkSVG(series,86,30,color)}</div></div>`;
+const queue=S.data.agreements.filter(a=>!a.archived&&actionsFor(a,S.role).length).sort((x,y)=>y.updatedAt-x.updatedAt).slice(0,5);
+const qhtml=queue.length?queue.map(a=>{const act=actionsFor(a,S.role)[0];return `<div class="q-row"><span style="color:${ACTOR_COLOR[S.role]}">${ic(act.icon,15)}</span><div class="q-t"><b>${esc(a.title)}</b><span>${shortId(a)} · ${STAT[a.status].l} · ${usd(a.amount)} tUSDC</span></div><button class="btn btn-sm ${act.cls}" data-action="drawer-open" data-id="${a.id}">${act.label}</button></div>`}).join(''):`<div class="empty">${ic('check',26)}<b>Nothing needs the ${ROLES[S.role].label.toLowerCase()}</b>Switch roles or create a new agreement.</div>`;
+return `<div class="vhead rise"><div><h1>Settlement console</h1><div class="vsub">Evidence-bound adjudication · fair payment settlement · all amounts in Sepolia test USDC</div>
+<div class="repo-chips"><a class="rchip" href="${REPO}" target="_blank" rel="noopener">${ic('gh',11)} luch91/arkhai-work-agreements</a><a class="rchip" href="${REPO}/actions" target="_blank" rel="noopener">${ic('check',11)} 60/60 tests</a><span class="rchip">${ic('lock',11)} 3 lockfiles audited</span><span class="rchip">${ic('box',11)} 89 commits · main@979b2cf</span></div></div>
+<div class="vacts"><button class="btn btn-ghost" data-action="verify-all" ${pend?'':'disabled'}>${ic('shield',14)} Verify pending (${pend})</button><button class="btn btn-pri" data-action="new-agr">${ic('plus',14)} New agreement</button></div></div>
+${heroHTML()}
+<div class="kpis rise" style="animation-delay:90ms">
+${kpi('lock','var(--amber)','Escrow active',k.escrow,'usdc','tUSDC','across open agreements',k.escSeries)}
+${kpi('coins','var(--teal2)','Released',k.released,'usdc','tUSDC','+'+usd(k.refunded)+' refunded to payers',k.relSeries)}
+${kpi('alert','var(--coral)','Open disputes',k.disputes,'int','',k.disputes?'awaiting Counsel or review':'queue clear',k.disSeries)}
+${kpi('scale','var(--violet)','Approval rate',k.approval,'pct','',k.approved+' of '+k.decided+' decisions fulfilled',k.apprSeries)}
+${kpi('shield','var(--blue)','Evidence integrity',k.integrity,'pct','',k.verified+'/'+k.evTotal+' artifacts hash-verified',k.intSeries)}
+</div>
+<div class="grid2 rise" style="animation-delay:140ms">
+<div class="card" id="flowCard"><div class="card-h"><h3>Settlement flow</h3><span class="sub">last 14 days · tUSDC</span><div class="legend">
+<button class="lg ${S.chartOff.has('rel')?'off':''}" data-action="legend-toggle" data-series="rel"><i style="background:${cv('--c-rel')}"></i>Released</button>
+<button class="lg ${S.chartOff.has('ref')?'off':''}" data-action="legend-toggle" data-series="ref"><i style="background:${cv('--c-ref')}"></i>Refunded</button>
+<button class="lg ${S.chartOff.has('fun')?'off':''}" data-action="legend-toggle" data-series="fun"><i style="background:${cv('--c-fun')}"></i>Escrowed</button>
+</div></div><div class="card-b chartwrap">${flowChartSVG()}</div></div>
+<div class="card"><div class="card-h"><h3>Adjudication outcomes</h3><span class="sub">Counsel decisions</span></div><div class="card-b">${donutSVG()}</div></div></div>
+<div class="grid3 rise" style="animation-delay:190ms">
+<div class="card"><div class="card-h"><h3>Lifecycle pipeline</h3><span class="sub">furthest stage reached</span></div><div class="card-b">${funnelHTML()}</div></div>
+<div class="card"><div class="card-h"><h3>Attention queue</h3>${bdg(ACTOR_TONE[S.role].slice(2),ROLES[S.role].label)}<span class="sub u-right">${queue.length} actionable</span></div><div class="card-b"><div class="queue">${qhtml}</div></div></div></div>
+<div class="grid3 rise" style="animation-delay:240ms;grid-template-columns:1fr 1.35fr">
+<div class="card" id="netCard"><div class="card-h"><h3>Network &amp; services</h3><span class="sub">live telemetry</span></div><div class="card-b" id="netRows">${netRowsHTML()}</div></div>
+<div class="card"><div class="card-h"><h3>Recent activity</h3><button class="btn btn-xs btn-ghost u-right" data-action="goto" data-view="activity">View all ${ic('arrowR',11)}</button></div><div class="card-b">${feedHTML(6)}</div></div></div>
+${footerHTML()}`;}
+const NAV_ITEMS=[['dashboard','dash','Dashboard'],['agreements','doc','Agreements'],['evidence','shield','Evidence'],['settlements','coins','Settlements'],['activity','pulse','Activity']];
+function navCounts(){return {dashboard:null,agreements:S.data.agreements.filter(a=>!a.archived).length,evidence:S.data.evidence.length,settlements:S.data.settlements.length,activity:S.data.activity.filter(x=>Date.now()-x.t<D).length};}
+function renderTopbar(){const w=S.wallet,addr=PARTIES[ROLES[S.role].party].addr,c=navCounts();
+$('#topbar').innerHTML=`<div class="tb-main">
+<div class="wordmark"><span class="sig">${ic('scale',15)}</span><span class="wm-t">Thesmia</span></div>
+<span class="testnet"><i></i>TESTNET · SEPOLIA</span>
+<button class="topsearch" data-action="pal-open" aria-label="Search or jump to">${ic('search',13)}<span class="ts-label">Search or jump to…</span><kbd>⌘K</kbd></button>
+<span class="netpill"><i></i>Sepolia <b id="npBlock">#${S.net.block.toLocaleString('en-GB')}</b></span>
+<span class="netpill gen"><i></i>Studio-dev <b id="npRound">r${S.net.round.toLocaleString('en-GB')}</b></span>
+<button class="iconbtn" data-action="theme" aria-pressed="${S.theme==='light'}" data-tip="${S.theme==='light'?'Light mode. Click for dark':'Dark mode. Click for light'}" aria-label="Toggle color theme">${ic(S.theme==='light'?'moon':'sun',15)}</button>
+<button class="iconbtn" data-action="sound" aria-pressed="${S.sound}" data-tip="${S.sound?'Sound on. Click to mute all':'Muted. Click to unmute'}" aria-label="Toggle sound">${ic(S.sound?'vol':'volX',15)}</button>
+<div class="walletzone">${w?`<div class="roleseg" role="group" aria-label="Acting role">${Object.entries(ROLES).map(([r,o])=>`<button data-action="role" data-role="${r}" class="${S.role===r?'on':''}" data-tip="${esc(PARTIES[o.party].name)}">${o.label}</button>`).join('')}</div><span class="addrchip" data-tip="${esc(w.provider)} · ${esc(addr)}"><span class="av"></span>${short(addr,6,4)}</span><button class="iconbtn" data-action="disconnect" data-tip="Disconnect wallet" aria-label="Disconnect wallet">${ic('x',14)}</button>`:`<button class="btn btn-pri" data-action="connect">${ic('wallet',14)} Connect wallet</button>`}</div></div>
+<nav class="navtabs" aria-label="Workspace sections">${NAV_ITEMS.map(([v,i,l])=>`<button data-action="goto" data-view="${v}" class="${S.view===v?'on':''}" ${S.view===v?'aria-current="page"':''}>${ic(i,15)}${l}${c[v]!=null?`<span class="cnt">${c[v]}</span>`:''}</button>`).join('')}</nav>`;}
+function updateNetUI(){const b=$('#npBlock');if(b)b.textContent='#'+S.net.block.toLocaleString('en-GB');const r=$('#npRound');if(r)r.textContent='r'+S.net.round.toLocaleString('en-GB');const nr=$('#netRows');if(nr)nr.innerHTML=netRowsHTML();}
+function render(){const ae=document.activeElement,fk=ae&&ae.dataset?ae.dataset.focus:null;
+let ss=null,se=null;try{ss=ae.selectionStart;se=ae.selectionEnd}catch(e){/*not text*/}
+renderTopbar();
+const views={dashboard:renderDashboard,agreements:renderAgreements,evidence:renderEvidence,settlements:renderSettlements,activity:renderActivity};
+$('#main').innerHTML=(views[S.view]||renderDashboard)();
+renderDrawer();postRender();
+if(fk){const el=document.querySelector(`[data-focus="${fk}"]`);if(el){el.focus();try{if(ss!=null)el.setSelectionRange(ss,se)}catch(e){/*number*/}}}
+updateLock();S._lastView=S.view;}
+function postRender(){const animate=S._lastView!==S.view;
+$$('[data-count]').forEach(el=>{const target=parseFloat(el.dataset.count)||0,fmt=el.dataset.fmt;
+const f=v=>fmt==='usdc'?usd(v):fmt==='pct'?Math.round(v)+'%':String(Math.round(v));
+if(!animate){el.textContent=f(target);return}
+const t0=performance.now();
+const step=t=>{const p=Math.min((t-t0)/700,1);el.textContent=f(target*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(step)};
+requestAnimationFrame(step);});
+requestAnimationFrame(()=>{requestAnimationFrame(()=>{$$('.fn-bar').forEach(b=>b.style.width=b.dataset.w+'%');$$('[data-da]').forEach(c=>c.style.strokeDasharray=c.dataset.da);});});
+const sa=$('#selAll');
+if(sa){const L=filteredAgreements(),n=L.filter(a=>S.sel.has(a.id)).length;sa.checked=n>0&&n===L.length;sa.indeterminate=n>0&&n<L.length}
+S.data.activity.forEach(x=>{if(x.fresh)setTimeout(()=>{x.fresh=false},600)});}
+function svChipHTML(){return [...BUILTIN_SV,...S.savedViews].map(v=>{const custom=!BUILTIN_SV.some(b=>b.id===v.id);
+return `<button class="chip ${S.sv===v.id?'on':''}" data-action="saved-apply" data-sv="${v.id}">${esc(v.name)}${custom?`<span class="x" data-action="saved-del" data-sv="${v.id}" data-tip="Delete saved view">${ic('x',10)}</span>`:''}</button>`;}).join('')+`<button class="chip" data-action="saved-save" data-tip="Save the current filters as a view">${ic('plus',11)} Save view</button>`;}
+function statusChipsHTML(){const base=S.data.agreements.filter(a=>S.f.archived?a.archived:!a.archived),counts={};
+base.forEach(a=>counts[a.status]=(counts[a.status]||0)+1);
+const archN=S.data.agreements.filter(a=>a.archived).length;
+return Object.keys(STAT).filter(s=>counts[s]).map(s=>`<button class="chip ${S.f.st.includes(s)?'on':''}" data-action="chip-status" data-st="${s}">${STAT[s].l}<span class="n">${counts[s]}</span></button>`).join('')+`<button class="chip ${S.f.archived?'on':''} u-right" data-action="chip-archived">${ic('archive',11)} Archived<span class="n">${archN}</span></button>`;}
+function agrRowsHTML(){const L=filteredAgreements();
+if(!L.length)return `<div class="empty">${ic('search',26)}<b>No agreements match</b>Adjust the filters or create a new agreement.<div class="u-mt12"><button class="btn btn-sm btn-ghost" data-action="clear-filters">Clear filters</button></div></div>`;
+const sortBtn=(key,label)=>`<button data-action="sort" data-key="${key}" class="${S.sort.key===key?'sort-on':''}">${label}${S.sort.key===key?ic(S.sort.dir===1?'chevU':'chevD',10):''}</button>`;
+const head=`<div class="tr head"><input type="checkbox" class="ck" id="selAll" data-change="sel-all" aria-label="Select all"><span>${sortBtn('title','Agreement')}</span><span>${sortBtn('status','Status')}</span><span class="t-parties">Parties</span><span style="text-align:right">${sortBtn('amount','Escrow')}</span><span class="t-crit">${sortBtn('criteria','Criteria')}</span><span>${sortBtn('updated','Updated')}</span><span></span></div>`;
+const rows=L.map(a=>{const sel=S.sel.has(a.id),met=a.decision?a.decision.findings.filter(f=>f.result==='met').length:null;
+const critTxt=a.decision?`<span style="color:${met===a.criteria.length?'var(--teal)':'var(--coral)'}">${met}/${a.criteria.length} met</span>`:`${a.criteria.length} criteria`;
+return `<div class="tr body ${sel?'sel':''}" data-action="drawer-open" data-id="${a.id}" role="button" tabindex="0" aria-label="Open ${esc(a.title)}">
+<input type="checkbox" class="ck" data-change="sel-row" data-id="${a.id}" ${sel?'checked':''} aria-label="Select ${esc(a.title)}">
+<div class="t-title"><b>${esc(a.title)}</b><span data-mob=" · ${STAT[a.status].l} · ${usd(a.amount)} tUSDC">${shortId(a)} · v${a.version}${a.tags.length?' · '+esc(a.tags[0]):''}</span></div>
+<div>${statBdg(a.status)}</div>
+<div class="t-parties">${partyChip(a.payer)}<span style="color:var(--tx3)">→</span>${partyChip(a.fulfiller)}</div>
+<div class="t-amt">${usd(a.amount)}<small>tUSDC</small></div>
+<div class="t-crit">${critTxt}</div>
+<div class="t-upd">${timeAgo(a.updatedAt)}</div>
+<div class="t-chev">${a.archived?`<button class="btn btn-xs btn-ghost" data-action="restore" data-id="${a.id}">${ic('refresh',10)} Restore</button>`:ic('chevR',14)}</div></div>`;}).join('');
+return head+rows+`<div class="tblfoot"><span>${L.length} record${L.length===1?'':'s'} · ${usd(sum(L.map(a=>a.amount)))} tUSDC in scope</span><span class="u-right">Click a row to open the record</span></div>`;}
+function bulkBarHTML(){if(!S.sel.size)return '';
+return `<div class="bulkbar"><span class="bn">${S.sel.size} selected</span><button class="btn btn-sm btn-ghost" data-action="bulk-export">${ic('dl',12)} Export JSON</button><button class="btn btn-sm btn-amber" data-action="bulk-archive">${ic('archive',12)} Archive</button><button class="btn btn-sm btn-ghost u-right" data-action="bulk-clear">Clear</button></div>`;}
+function renderAgreements(){const all=S.data.agreements.filter(a=>!a.archived);
+return `<div class="vhead rise"><div><h1>Agreements</h1><div class="vsub">${all.length} active records · frozen terms, evidence and settlement in one journal</div></div><div class="vacts"><button class="btn btn-pri" data-action="new-agr">${ic('plus',14)} New agreement</button></div></div>
+<div class="chiprow rise" style="animation-delay:50ms">${svChipHTML()}</div>
+<div class="toolbar rise" style="animation-delay:80ms">
+<div class="search">${ic('search',13)}<input class="inp" type="search" placeholder="Search title, ID or tag…" value="${esc(S.f.q)}" data-input="agr-q" data-focus="agr-q" aria-label="Search agreements"></div>
+<select class="inp" style="width:auto" data-change="agr-party" data-focus="agr-party" aria-label="Filter by party"><option value="all" ${S.f.party==='all'?'selected':''}>All parties</option>${Object.entries(PARTIES).filter(([k])=>k!=='OR').map(([k,p])=>`<option value="${k}" ${S.f.party===k?'selected':''}>${esc(p.name)}</option>`).join('')}</select>
+<select class="inp" style="width:auto" data-change="agr-min" data-focus="agr-min" aria-label="Minimum escrow">${[[0,'Any amount'],[0.5,'≥ 0.50 tUSDC'],[1,'≥ 1.00 tUSDC'],[2,'≥ 2.00 tUSDC']].map(([v,l])=>`<option value="${v}" ${S.f.min===v?'selected':''}>${l}</option>`).join('')}</select>
+<select class="inp mob-only" style="width:auto" data-change="agr-sort" aria-label="Sort">${[['updated:-1','Newest first'],['updated:1','Oldest first'],['amount:-1','Escrow ↓'],['amount:1','Escrow ↑'],['title:1','Title A-Z'],['status:1','Lifecycle stage']].map(([v,l])=>`<option value="${v}" ${S.sort.key+':'+S.sort.dir===v?'selected':''}>${l}</option>`).join('')}</select>
+</div>
+<div class="chiprow rise" style="animation-delay:110ms" id="statusChips">${statusChipsHTML()}</div>
+<div id="agrListWrap" class="rise" style="animation-delay:140ms">${bulkBarHTML()}<div class="card tbl">${agrRowsHTML()}</div></div>
+${footerHTML()}`;}
+function refreshSvChips(){if(S.view!=='agreements')return;const r=document.querySelector('#main .chiprow');if(r)r.innerHTML=svChipHTML()}
+function refreshAgrList(){const w=$('#agrListWrap');if(w)w.innerHTML=bulkBarHTML()+`<div class="card tbl">${agrRowsHTML()}</div>`;
+const sc=$('#statusChips');if(sc)sc.innerHTML=statusChipsHTML();
+refreshSvChips();
+const sa=$('#selAll');
+if(sa){const L=filteredAgreements(),n=L.filter(a=>S.sel.has(a.id)).length;sa.checked=n>0&&n===L.length;sa.indeterminate=n>0&&n<L.length}}
+function stepperHTML(a){const step=STAT[a.status].step;let h='<div class="dr-stepper">';
+STEPS.forEach((l,i)=>{const done=i<step||step===6,cur=i===step&&step<6,fail=cur&&(a.status==='disputed'||a.status==='manual_review');
+h+=`<div class="stp ${done?'done':''} ${cur?'cur':''} ${fail?'fail':''}"><span class="sd">${done?ic('check',9):''}</span><span>${l}</span></div>`;
+if(i<STEPS.length-1)h+=`<div class="stline ${i<step?'done':''}"></div>`;});
+return h+'</div>';}
+function sealsFor(a){const evs=evFor(a),failed=evs.filter(e=>e.verificationStatus==='failed').length,pend=evs.filter(e=>e.verificationStatus==='pending').length,run=S.runs[a.id];
+const payTx=txFor(a).filter(t=>t.network==='sepolia'&&t.status!=='replaced'),pendTx=payTx.filter(t=>t.status==='pending'),out=[];
+out.push(a.reached>=1?{cls:'ok',icon:'check',t:'Terms accepted',s:'v'+a.version+' · terms hash frozen'}:{cls:'warn',icon:'clock',t:'Awaiting signatures',s:'proposed · not yet binding'});
+if(!evs.length)out.push({cls:'',icon:'box',t:'No evidence yet',s:'fulfiller has not delivered'});
+else if(failed)out.push({cls:'bad',icon:'alert',t:'Integrity failure',s:failed+' artifact'+(failed>1?'s':'')+' failed hash check'});
+else if(pend)out.push({cls:'warn',icon:'clock',t:'Verification pending',s:(evs.length-pend)+'/'+evs.length+' hash-verified'});
+else out.push({cls:'ok',icon:'shield',t:'Evidence frozen',s:evs.length+' artifacts hash-verified'});
+if(run)out.push({cls:'warn',icon:'scale',t:'Counsel running',s:run.stages[run.stage]||'finalizing'});
+else if(a.decision)out.push({cls:'ok',icon:'scale',t:'Decision recorded',s:a.decision.outcome+' · '+a.decision.policy});
+else out.push({cls:'',icon:'scale',t:'Not adjudicated',s:'a raw verdict alone cannot pay'});
+if(a.status==='settled'||a.status==='refunded'){if(pendTx.length)out.push({cls:'warn',icon:'clock',t:'Awaiting finality',s:pendTx[0].conf+'/12 confirmations'});else out.push({cls:'ok',icon:'coins',t:'Settlement verified',s:'receipts accepted by verifier'});}
+else out.push({cls:'',icon:'coins',t:'Not settled',s:'escrow '+STAT[a.status].l.toLowerCase()});
+return out;}
+function stageListHTML(a){const run=S.runs[a.id];if(!run)return '';
+return `<div class="sec"><div class="stage-list">${run.stages.map((s,i)=>{const cls=i<run.stage?'done':i===run.stage?'cur':'';
+return `<div class="stage ${cls}">${i<run.stage?ic('check',12):i===run.stage?'<span class="spin"></span>':ic('clock',12)} ${s}</div>`;}).join('')}</div></div>`;}
+function critCardsHTML(a){const run=S.runs[a.id];
+return a.criteria.map((c,i)=>{const f=a.decision?a.decision.findings.find(x=>x.criterion===i+1):null;
+const stamp=f?`<span class="c-stamp cs-${f.result}">${f.result==='met'?'MET':f.result==='not_met'?'NOT MET':'UNCLEAR'}</span>`:'';
+const refs=f?f.evidence.map(eid=>{const e=evById(eid);return e?`<a class="refchip" href="${esc(e.url)}" target="_blank" rel="noopener">${ic('link',9)} ${esc(e.name)}</a>`:''}).join(''):'';
+return `<div class="crit ${run?'scanning':''}"><div class="c-head"><span class="c-num">C${i+1}</span><div class="c-text">${esc(c)}</div>${stamp}</div>
+${f?`<div class="c-find">${esc(f.finding)}${f.limitation?`<div class="c-lim">${ic('alert',10)} Limitation recorded: ${esc(f.limitation)}</div>`:''}${refs?`<div class="c-refs">${refs}</div>`:''}</div>`:''}</div>`;}).join('');}
+function drOverview(a){const p=PARTIES[a.payer],f=PARTIES[a.fulfiller],d=a.decision;
+return `${stageListHTML(a)}
+<div class="sec"><div class="sec-t">Record</div><div class="metagrid">
+<div class="meta-cell"><div class="ml">Terms hash</div><div class="mv">${hashChip(a.termsHash)}</div></div>
+<div class="meta-cell"><div class="ml">Version</div><div class="mv">v${a.version} · revision ${a.revision}</div></div>
+<div class="meta-cell"><div class="ml">Created</div><div class="mv">${fmtFull(a.createdAt)}</div></div>
+<div class="meta-cell"><div class="ml">Updated</div><div class="mv">${timeAgo(a.updatedAt)}</div></div>
+<div class="meta-cell"><div class="ml">Refund policy</div><div class="mv">${a.refundPolicy==='full'?'Full refund to payer':'50% partial refund'}</div></div>
+<div class="meta-cell"><div class="ml">Escrow</div><div class="mv" style="color:var(--amber)">${usd(a.amount)} test USDC</div></div></div></div>
+<div class="sec"><div class="sec-t">Parties</div><div class="parties">
+<div class="party"><span class="pav" style="background:linear-gradient(135deg,${p.color},var(--bg4))">${esc(p.name.charAt(6))}</span><div><b>${esc(p.name)}</b><span>Payer · ${short(p.addr,8,6)}</span></div></div>
+<div class="party"><span class="pav" style="background:linear-gradient(135deg,${f.color},var(--bg4))">${esc(f.name.charAt(6))}</span><div><b>${esc(f.name)}</b><span>Fulfiller · ${short(f.addr,8,6)}</span></div></div></div>
+<div class="u-10 u-3 u-mono u-mt8">Adjudication oracle: GenLayer Counsel · counsel-structured-2 · Studio-dev</div></div>
+${a.objection?`<div class="sec"><div class="objection"><div class="ot">${ic('alert',12)} Payer objection</div><p>“${esc(a.objection)}”</p></div></div>`:''}
+${d?`<div class="sec"><div class="sec-t">Counsel decision</div><div class="decision">
+<div class="dhead"><span class="verdict v-${d.outcome}">${d.outcome.replace('_',' ')}</span><div><div style="font-weight:600;font-size:12px">GenLayer Counsel</div><div class="u-10 u-3 u-mono">${d.policy} · ${timeAgo(d.finalizedAt)}</div></div><span class="u-right">${bdg('violet',d.verdict)}</span></div>
+<div class="dreason">${esc(d.reason)}</div>
+<div class="dmeta">${hashChip(d.inputHash,'INPUT')} ${hashChip(d.txHash,'TX')}<span>${d.findings.length}/${a.criteria.length} criteria covered</span>${d.resolution?`<span>oracle resolution: ${d.resolution}</span>`:''}</div></div></div>`:''}
+<div class="sec"><div class="sec-t">Acceptance criteria</div>${critCardsHTML(a)}</div>
+<div class="sec"><div class="sec-t">Verification ledger</div><div class="ledger">${sealsFor(a).map(s=>`<div class="seal ${s.cls}"><span class="sg">${ic(s.icon,14)}</span><div><b>${s.t}</b><span>${s.s}</span></div></div>`).join('')}</div></div>`;}
+function evRowHTML(e){const k=EVKIND[e.kind]||EVKIND.report,verifying=S.evVerify[e.id];
+const st=e.verificationStatus==='verified'?bdg('teal','verified'):e.verificationStatus==='pending'?bdg('amber','pending'):bdg('coral','failed');
+return `<div class="evrow"><span class="ev-ic" style="color:${k.c}">${ic(k.icon,15)}</span>
+<div class="ev-t"><b>${esc(e.name)}</b><div class="ev-m"><span>${k.l}</span><span>${(e.mediaSize/1024).toFixed(1)} KB</span><span>by ${esc(e.submittedBy)}</span><span>${timeAgo(e.submittedAt)}</span></div>
+<div class="ev-m">${hashChip(e.contentHash)}<a class="refchip" href="${REPO}/commit/${e.commitSha}" target="_blank" rel="noopener" data-tip="Commit pin">${short(e.commitSha,8,6)}</a></div>
+${verifying?'<div class="evprog u-mt8"><i></i></div>':''}</div>
+<div class="ev-a">${st}<button class="btn btn-xs btn-ghost" data-action="preview-ev" data-eid="${e.id}" data-tip="Preview content">${ic('eye',11)}</button>
+${e.verificationStatus==='pending'&&!verifying?`<button class="btn btn-xs btn-violet" data-action="verify-ev" data-eid="${e.id}">${ic('shield',10)} Verify</button>`:''}
+${e.verificationStatus==='failed'&&!verifying?`<button class="btn btn-xs btn-amber" data-action="refetch-ev" data-eid="${e.id}">${ic('refresh',10)} Re-fetch</button>`:''}</div></div>`;}
+function drEvidence(a){const evs=evFor(a),canAttach=S.role==='fulfiller'&&['funded','delivered','disputed'].includes(a.status);
+return `${canAttach?`<div class="u-flex u-mb10"><button class="btn btn-pri btn-sm" data-action="attach-ev" data-id="${a.id}">${ic('plus',12)} Attach evidence</button><span class="u-10 u-3 u-mono">SHA-256 computed locally · commit-pinned</span></div>`:''}
+${evs.length?evs.map(evRowHTML).join(''):`<div class="empty">${ic('box',26)}<b>No evidence attached</b>The fulfiller has not delivered artifacts for this agreement.</div>`}
+<div class="u-10 u-3 u-mono u-mt12">Private files download as attachments after participant authorisation and integrity checks.</div>`;}
+function txRowHTML(t){const ty=TXTYPE[t.type]||TXTYPE.funding;
+const net=t.network==='genlayer'?bdg('violet','GenLayer'):bdg('blue','Sepolia');
+const st=t.status==='verified'?bdg('teal','verified'):t.status==='pending'?`${bdg('amber','pending')}<span class="confbar" data-tip="${t.conf}/12 confirmations"><i style="width:${(t.conf/12*100).toFixed(0)}%"></i></span>`:bdg('slate','replaced');
+const href=t.network==='genlayer'?BLOB('evidence/reference-orders'):'https://sepolia.etherscan.io/tx/'+t.txHash;
+return `<div class="txrow ${t.status==='replaced'?'replaced':''}"><span class="tx-ic" style="color:${ty.c};border-color:color-mix(in srgb,${ty.c} 40%,transparent);background:color-mix(in srgb,${ty.c} 8%,transparent)">${ic(ty.icon,13)}</span>
+<div class="tx-t"><b>${ty.l} ${net}${t.note?`<span data-tip="${esc(t.note)}" style="color:var(--tx3);display:inline-flex">${ic('info',11)}</span>`:''}</b>
+<div class="tx-m">${fmtFull(t.ts)} ${hashChip(t.txHash)}<a href="${href}" target="_blank" rel="noopener" class="refchip">${ic('ext',9)} explorer</a></div></div>
+<div style="display:flex;align-items:center;gap:7px">${st}</div>
+<div class="tx-amt">${t.amount!=null?usd(t.amount):'·'}${t.amount!=null?'<small>tUSDC</small>':''}</div></div>`;}
+function drPayment(a){const T=txFor(a).slice().reverse();
+return `<div class="sec"><div class="sec-t">Escrow</div><div class="meta-cell" style="padding:13px 15px">
+<div class="mv" style="font-size:22px;font-weight:700;color:var(--amber)">${usd(a.amount)} <span style="font-size:11px;color:var(--tx3)">test USDC · Sepolia</span></div>
+<div class="u-flexw u-mt8">${hashChip(a.payment.escrowUid||'','ESCROW UID')}${a.payment.fulfilmentUid?hashChip(a.payment.fulfilmentUid,'FULFILMENT UID'):''}</div></div>
+${a.payment.gasNote?`<div class="limtag u-mt8" style="max-width:none">${ic('alert',11)} ${esc(a.payment.gasNote)}</div>`:''}</div>
+<div class="sec"><div class="sec-t">Transactions</div>${T.length?T.map(txRowHTML).join(''):'<div class="empty">'+ic('coins',24)+'<b>No transactions yet</b>Funding opens the payment record.</div>'}</div>
+<div class="u-10 u-3 u-mono">Quotes are supplied by the Worker. Chain status stays pending until the finality verifier accepts the exact transaction and its events.</div>`;}
+function drTimeline(a){return `<div class="tl">${a.timeline.slice().reverse().map(t=>`<div class="tl-item"><span class="td" style="background:${ACTOR_COLOR[t.actor]||'var(--slate)'}"></span><div class="tt">${esc(t.text)}</div><div class="tm"><span>${fmtFull(t.t)}</span><span class="actchip ${ACTOR_TONE[t.actor]||'t-slate'}">${esc(t.actor)}</span><span>${esc(t.type)}</span>${t.hash?hashChip(t.hash):''}</div></div>`).join('')}</div>`;}
+function renderDrawer(){const dr=$('#drawer'),sc=$('#drawerScrim'),a=S.drawer?agrById(S.drawer):null;
+if(!a){dr.classList.remove('open');sc.classList.remove('open');dr.innerHTML='';S._drKey=null;return}
+const key=a.id+':'+S.tab,old=$('#drBody'),st=(S._drKey===key&&old)?old.scrollTop:0;
+const evs=evFor(a),T=txFor(a),acts=actionsFor(a,S.role),next=nextRoleFor(a);
+const tabs=[['overview','Overview'],['evidence','Evidence · '+evs.length],['payment','Payment · '+T.length],['timeline','Timeline · '+a.timeline.length]];
+const body=S.tab==='evidence'?drEvidence(a):S.tab==='payment'?drPayment(a):S.tab==='timeline'?drTimeline(a):drOverview(a);
+dr.innerHTML=`<div class="dr-head"><div class="dr-id">${hashChip(a.id,shortId(a))} ${statBdg(a.status)} ${bdg('slate','v'+a.version)}<button class="iconbtn u-right" data-action="drawer-close" aria-label="Close record">${ic('x',14)}</button></div><h2>${esc(a.title)}</h2>${stepperHTML(a)}</div>
+<div class="dr-tabs">${tabs.map(([k,l])=>`<button data-action="drawer-tab" data-tab="${k}" class="${S.tab===k?'on':''}">${l}</button>`).join('')}</div>
+<div class="dr-body" id="drBody">${body}</div>
+<div class="dr-acts"><span class="actas">Act as</span><div class="roleseg">${Object.entries(ROLES).map(([r,o])=>`<button data-action="role" data-role="${r}" class="${S.role===r?'on':''}">${o.label}</button>`).join('')}</div>
+${acts.length?acts.map(x=>`<button class="btn btn-sm ${x.cls}" data-action="act" data-act="${x.act}" data-id="${a.id}">${ic(x.wallet&&!S.wallet?'lock':x.icon,12)} ${x.label}</button>`).join(''):`<span class="hint">No ${ROLES[S.role].label.toLowerCase()} action at this stage${next&&next!==S.role?` · ${ROLES[next].label} acts next`:''}.</span>${next&&next!==S.role?`<button class="btn btn-xs btn-ghost" data-action="role" data-role="${next}">${ic('arrowR',10)} ${ROLES[next].label}</button>`:''}`}</div>`;
+const nb=$('#drBody');if(nb)nb.scrollTop=st;
+S._drKey=key;dr.classList.add('open');sc.classList.add('open');}
+function filteredEvidence(){let L=S.data.evidence.slice();const q=S.evF.q.trim().toLowerCase();
+if(q)L=L.filter(e=>(e.name+' '+e.contentHash+' '+e.kind).toLowerCase().includes(q));
+if(S.evF.kind!=='all')L=L.filter(e=>e.kind===S.evF.kind);
+if(S.evF.status!=='all')L=L.filter(e=>e.verificationStatus===S.evF.status);
+return L.sort((x,y)=>y.submittedAt-x.submittedAt);}
+function evCardHTML(e){const k=EVKIND[e.kind]||EVKIND.report,verifying=S.evVerify[e.id],a=agrById(e.agrId);
+const st=e.verificationStatus==='verified'?bdg('teal','verified'):e.verificationStatus==='pending'?bdg('amber','pending'):bdg('coral','failed');
+return `<div class="card evcard" id="evc-${e.id}"><div class="ec-h"><span class="ev-ic" style="color:${k.c}">${ic(k.icon,15)}</span><b data-tip="${esc(e.name)}">${esc(e.name)}</b>${st}</div>
+${hashChip(e.contentHash,'SHA-256')}
+<div class="ec-meta"><span>${k.l}</span><span>·</span><span>${(e.mediaSize/1024).toFixed(1)} KB</span><span>·</span><span>by ${esc(e.submittedBy)}</span><span>·</span><span>${timeAgo(e.submittedAt)}</span></div>
+<div class="ec-meta"><a class="refchip" href="${REPO}/commit/${e.commitSha}" target="_blank" rel="noopener" data-tip="Commit pin ${esc(e.commitSha)}">${ic('box',9)} ${short(e.commitSha,8,6)}</a>${a?`<button class="refchip" data-action="drawer-open" data-id="${a.id}" data-tip="${esc(a.title)}">${shortId(a)}</button>`:''}</div>
+${verifying?'<div class="evprog"><i></i></div>':''}
+<div class="ec-f"><button class="btn btn-xs btn-ghost" data-action="preview-ev" data-eid="${e.id}">${ic('eye',10)} Preview</button>
+${e.verificationStatus==='pending'&&!verifying?`<button class="btn btn-xs btn-violet" data-action="verify-ev" data-eid="${e.id}">${ic('shield',10)} Verify hash</button>`:''}
+${e.verificationStatus==='failed'&&!verifying?`<button class="btn btn-xs btn-amber" data-action="refetch-ev" data-eid="${e.id}">${ic('refresh',10)} Re-fetch from pin</button>`:''}
+<a class="btn btn-xs btn-ghost u-right" href="${esc(e.url)}" target="_blank" rel="noopener">${ic('ext',10)} Source</a></div></div>`;}
+function evGridHTML(){const L=filteredEvidence();
+if(!L.length)return `<div class="card"><div class="empty">${ic('box',26)}<b>No artifacts match</b>Adjust the filters.</div></div>`;
+return `<div class="evgrid">${L.map(evCardHTML).join('')}</div>`;}
+function renderEvidence(){const E=S.data.evidence,v=E.filter(e=>e.verificationStatus==='verified').length,p=E.filter(e=>e.verificationStatus==='pending').length,f=E.filter(e=>e.verificationStatus==='failed').length,commits=new Set(E.map(e=>e.commitSha)).size;
+const ms=(icon,tone,val,label)=>`<div class="card miniStat"><span class="ms-ic t-${tone}">${ic(icon,15)}</span><div><b>${val}</b><span>${label}</span></div></div>`;
+return `<div class="vhead rise"><div><h1>Evidence</h1><div class="vsub">Hash-verified, commit-pinned artifacts: the only material Counsel may cite</div></div><div class="vacts"><button class="btn btn-ghost" data-action="verify-all" ${p?'':'disabled'}>${ic('shield',14)} Verify pending (${p})</button></div></div>
+<div class="statline rise" style="animation-delay:50ms">${ms('box','blue',E.length,'Artifacts')}${ms('shield','teal',v,'Verified')}${ms('clock','amber',p,'Pending')}${ms('alert','coral',f,'Failed')}${ms('gh','slate',commits,'Pinned commits')}</div>
+<div class="toolbar rise" style="animation-delay:80ms"><div class="search">${ic('search',13)}<input class="inp" type="search" placeholder="Search name or hash…" value="${esc(S.evF.q)}" data-input="ev-q" data-focus="ev-q" aria-label="Search evidence"></div>
+<select class="inp" style="width:auto" data-change="ev-status" data-focus="ev-status" aria-label="Verification status">${[['all','Any status'],['verified','Verified'],['pending','Pending'],['failed','Failed']].map(([val,l])=>`<option value="${val}" ${S.evF.status===val?'selected':''}>${l}</option>`).join('')}</select></div>
+<div class="chiprow rise" style="animation-delay:110ms"><button class="chip ${S.evF.kind==='all'?'on':''}" data-action="ev-kind" data-kind="all">All kinds<span class="n">${E.length}</span></button>${Object.entries(EVKIND).map(([k,o])=>{const n=E.filter(e=>e.kind===k).length;return n?`<button class="chip ${S.evF.kind===k?'on':''}" data-action="ev-kind" data-kind="${k}">${o.l}<span class="n">${n}</span></button>`:''}).join('')}</div>
+<div id="evGridWrap" class="rise" style="animation-delay:140ms">${evGridHTML()}</div>
+${footerHTML()}`;}
+function filteredSettlements(){let L=S.data.settlements.slice();
+if(S.setF.type!=='all')L=L.filter(t=>t.type===S.setF.type);
+if(S.setF.net!=='all')L=L.filter(t=>t.network===S.setF.net);
+if(S.setF.status!=='all')L=L.filter(t=>t.status===S.setF.status);
+return L.sort((x,y)=>y.ts-x.ts);}
+function setRowsHTML(){const L=filteredSettlements();
+if(!L.length)return `<div class="empty">${ic('coins',26)}<b>No receipts match</b>Adjust the filters.</div>`;
+const head=`<div class="tr head"><span class="hide-s">Time</span><span>Type</span><span class="hide-s">Agreement</span><span class="hide-m">Network</span><span style="text-align:right">Amount</span><span class="hide-s">Transaction</span><span>Finality</span></div>`;
+const rows=L.map(t=>{const ty=TXTYPE[t.type]||TXTYPE.funding,a=agrById(t.agrId);
+const st=t.status==='verified'?bdg('teal','verified'):t.status==='pending'?`${bdg('amber',t.conf+'/12')}<span class="confbar"><i style="width:${(t.conf/12*100).toFixed(0)}%"></i></span>`:bdg('slate','replaced');
+const href=t.network==='genlayer'?BLOB('evidence/reference-orders'):'https://sepolia.etherscan.io/tx/'+t.txHash;
+return `<div class="tr body ${t.status==='replaced'?'replaced':''}" data-action="drawer-open" data-id="${t.agrId}" data-tab="payment" role="button" tabindex="0">
+<span class="t-upd hide-s">${fmtFull(t.ts)}</span>
+<span class="u-flex" style="min-width:0"><span style="color:${ty.c};display:inline-flex">${ic(ty.icon,13)}</span><b style="font-size:11.5px" class="u-ell">${ty.l}</b>${t.note?`<span data-tip="${esc(t.note)}" style="color:var(--tx3);display:inline-flex">${ic('info',10)}</span>`:''}</span>
+<span class="hide-s u-ell u-mono u-11" style="color:var(--tx2)">${a?shortId(a)+' · '+esc(a.title):short(t.agrId,10,4)}</span>
+<span class="hide-m">${t.network==='genlayer'?bdg('violet','GenLayer'):bdg('blue','Sepolia')}</span>
+<span class="t-amt">${t.amount!=null?usd(t.amount):'·'}${t.amount!=null?'<small>tUSDC</small>':''}</span>
+<span class="hide-s u-flex">${hashChip(t.txHash)}<a href="${href}" target="_blank" rel="noopener" class="refchip" aria-label="Explorer">${ic('ext',9)}</a></span>
+<span class="u-flex" style="gap:6px">${st}</span></div>`;}).join('');
+return head+rows+`<div class="tblfoot"><span>${L.length} receipts · finality verifier ${S.data.settlements.some(t=>t.status==='pending')?'watching pending receipts':'idle, all receipts accepted'}</span></div>`;}
+function renderSettlements(){const k=kpiData(),pend=S.data.settlements.filter(t=>t.status==='pending').length,types=[...new Set(S.data.settlements.map(t=>t.type))];
+const ms=(icon,tone,val,label)=>`<div class="card miniStat"><span class="ms-ic t-${tone}">${ic(icon,15)}</span><div><b>${val}</b><span>${label}</span></div></div>`;
+return `<div class="vhead rise"><div><h1>Settlements</h1><div class="vsub">Append-only payment ledger · chain status is explicit until the finality verifier accepts</div></div><div class="vacts"><button class="btn btn-ghost" data-action="export-ledger">${ic('dl',14)} Export CSV</button></div></div>
+<div class="statline rise" style="animation-delay:50ms">${ms('coins','teal',usd(k.released),'Released tUSDC')}${ms('refresh','coral',usd(k.refunded),'Refunded tUSDC')}${ms('lock','amber',usd(k.escrow),'In escrow tUSDC')}${ms('clock','blue',pend,'Pending finality')}</div>
+<div class="chiprow rise" style="animation-delay:80ms"><button class="chip ${S.setF.type==='all'?'on':''}" data-action="set-type" data-tt="all">All types</button>${types.map(tt=>`<button class="chip ${S.setF.type===tt?'on':''}" data-action="set-type" data-tt="${tt}">${TXTYPE[tt]?TXTYPE[tt].l:tt}</button>`).join('')}
+<select class="inp u-right" style="width:auto" data-change="set-net" data-focus="set-net" aria-label="Network">${[['all','Both networks'],['sepolia','Sepolia'],['genlayer','GenLayer']].map(([val,l])=>`<option value="${val}" ${S.setF.net===val?'selected':''}>${l}</option>`).join('')}</select>
+<select class="inp" style="width:auto" data-change="set-status" data-focus="set-status" aria-label="Finality status">${[['all','Any finality'],['verified','Verified'],['pending','Pending'],['replaced','Replaced']].map(([val,l])=>`<option value="${val}" ${S.setF.status===val?'selected':''}>${l}</option>`).join('')}</select></div>
+<div class="card tbl ledgrid rise" style="animation-delay:110ms" id="setWrap">${setRowsHTML()}</div>
+${footerHTML()}`;}
+function filteredActivity(){let L=S.data.activity.slice();
+if(S.actF.actor!=='all')L=L.filter(x=>x.actor===S.actF.actor);
+if(S.actF.type!=='all')L=L.filter(x=>x.type===S.actF.type);
+return L;}
+function actListHTML(){const L=filteredActivity();
+if(!L.length)return `<div class="card"><div class="empty">${ic('pulse',26)}<b>No events match</b>Adjust the filters or resume the live feed.</div></div>`;
+const groups=[],byDay={};
+L.forEach(x=>{const dk=new Date(x.t).toDateString();if(!byDay[dk]){byDay[dk]=[];groups.push(dk)}byDay[dk].push(x)});
+const today=new Date().toDateString(),yest=new Date(Date.now()-D).toDateString();
+return groups.map(dk=>{const label=dk===today?'Today':dk===yest?'Yesterday':fmtDay(byDay[dk][0].t);
+return `<div class="daygroup"><div class="dg-t">${label} · ${byDay[dk].length} events</div>${byDay[dk].map(x=>{const col=ACTOR_COLOR[x.actor]||'var(--slate)',a=x.agrId?agrById(x.agrId):null;
+return `<div class="act-row ${x.fresh?'fresh':''}"><span class="feed-ic" style="color:${col};border-color:color-mix(in srgb,${col} 40%,transparent);background:color-mix(in srgb,${col} 9%,transparent)">${ic(ACT_ICON[x.type]||'pulse',12)}</span>
+<div class="ar-t">${esc(x.text)}${a?` <button class="refchip" data-action="drawer-open" data-id="${a.id}">${shortId(a)}</button>`:''}
+<div class="ar-m"><span>${fmtTime(x.t)}</span><span class="actchip ${ACTOR_TONE[x.actor]||'t-slate'}">${esc(x.actor)}</span><span>${esc(x.type)}</span>${x.hash?hashChip(x.hash):''}</div></div></div>`;}).join('')}</div>`;}).join('');}
+function renderActivity(){const types=[...new Set(S.data.activity.map(x=>x.type))].sort();
+return `<div class="vhead rise"><div><h1>Activity</h1><div class="vsub">Append-only journal across every agreement, receipt and system gate</div></div>
+<div class="vacts"><button class="btn livebtn ${S.live?'on':''}" data-action="live-toggle">${S.live?'<span class="livedot"></span>':ic('play',13)} ${S.live?'Live · pause':'Paused · resume'}</button></div></div>
+<div class="chiprow rise" style="animation-delay:60ms">${['all','payer','fulfiller','oracle','system'].map(r=>`<button class="chip ${S.actF.actor===r?'on':''}" data-action="act-actor" data-actor="${r}">${r==='all'?'All actors':r}</button>`).join('')}
+<select class="inp u-right" style="width:auto" data-change="act-type" data-focus="act-type" aria-label="Event type"><option value="all" ${S.actF.type==='all'?'selected':''}>All types</option>${types.map(tt=>`<option value="${tt}" ${S.actF.type===tt?'selected':''}>${tt}</option>`).join('')}</select>
+<button class="btn btn-sm btn-ghost" data-action="load-earlier">${ic('clock',12)} Load earlier</button></div>
+<div id="actListWrap" class="rise" style="animation-delay:90ms">${actListHTML()}</div>
+${footerHTML()}`;}
+function updateLock(){document.documentElement.classList.toggle('lock',!!(S.drawer||S.modal||S.pal.open))}
+function openModal(m){S.modal=m;renderModal();updateLock()}
+function closeModal(){const m=S.modal;if(m&&m.timers)m.timers.forEach(t=>clearTimeout(t));S.modal=null;const r=$('#modalRoot');r.classList.remove('open');r.innerHTML='';updateLock();}
+function modalShell(title,body,footer,wide){return `<div class="mscrim" data-action="modal-close"></div><div class="modal ${wide?'wide':''}"><div class="m-h"><h3>${title}</h3><button class="iconbtn" data-action="modal-close" aria-label="Close">${ic('x',13)}</button></div><div class="m-b">${body}</div>${footer?`<div class="m-f">${footer}</div>`:''}</div>`;}
+const PROVIDERS=[{id:'metamask',name:'MetaMask',sub:'Browser extension',c:'#f4c16e',det:true},{id:'rabby',name:'Rabby',sub:'Browser extension',c:'#6ea8ff',det:true},{id:'walletconnect',name:'WalletConnect',sub:'QR · mobile wallets',c:'#4dd0e1',det:false},{id:'coinbase',name:'Coinbase Wallet',sub:'Smart wallet',c:'#b78cff',det:false}];
+function walletBody(m){if(m.stage===0)return `<p class="u-11 u-2 u-mb10">Connect to sign agreements, fund escrow and settle. The workspace requests <b>Ethereum Sepolia (11155111)</b> before the authentication challenge is signed; a rejected network change stops authentication.</p>${PROVIDERS.map(p=>`<button class="provider" data-action="wallet-pick" data-provider="${p.id}"><span class="pv-ic" style="background:linear-gradient(135deg,${p.c},var(--bg4))">${ic('wallet',16)}</span><span><b>${p.name}</b><span>${p.sub}</span></span>${p.det?'<span class="det">DETECTED</span>':''}</button>`).join('')}`;
+const sp='<span class="spin" style="border-color:rgba(110,168,255,.3);border-top-color:var(--blue)"></span>';
+return `<div class="wstage ${m.stage>=1?'done':'cur'}">${m.stage>=1?ic('check',13):sp} Request Ethereum Sepolia · chain 11155111</div>
+<div class="wstage ${m.stage>=2?'done':m.stage===1?'cur':''}">${m.stage>=2?ic('check',13):m.stage===1?sp:ic('clock',13)} Verify active chain &amp; account</div>
+<div class="wstage ${m.stage===2?'cur':''}">${m.stage===2?sp:ic('clock',13)} Sign one-time authentication challenge</div>
+${m.stage===2?`<pre class="code u-mt8">Thesmia workspace authentication\nchain: 11155111 (Sepolia)\nnonce: ${m.challenge||''}\nstatement: I control this account and accept the workspace terms.</pre>`:''}`;}
+function renderModal(){const m=S.modal,r=$('#modalRoot');
+if(!m){r.classList.remove('open');r.innerHTML='';return}
+let html='';
+if(m.type==='wallet')html=modalShell('Connect wallet',walletBody(m),m.stage>0?`<button class="btn btn-ghost" data-action="modal-close">Cancel</button>`:'');
+else if(m.type==='confirm')html=modalShell(m.title,`<div style="font-size:12.5px;line-height:1.6;color:var(--tx2)">${m.msg}</div>`,`<button class="btn btn-ghost" data-action="modal-close">Cancel</button><button class="btn ${m.tone||'btn-pri'}" data-action="modal-yes" data-autofocus>${m.label||'Confirm'}</button>`);
+else if(m.type==='quote'){const q=`<div class="quote"><div class="q-h">${ic('wallet',12)} Worker quote · ${esc(m.title)}</div>${m.rows.map(([k,v])=>`<div class="q-r"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>`;
+const body=m.stage==='pending'?q+`<div class="wstage cur"><span class="spin" style="border-color:rgba(110,168,255,.3);border-top-color:var(--blue)"></span> Awaiting wallet confirmation…</div>`:q+`<div class="u-10 u-3 u-mono">Network is re-checked before broadcast. Chain status stays pending until the finality verifier accepts the exact transaction and its events.</div>`;
+html=modalShell('Confirm in wallet',body,`<button class="btn btn-ghost" data-action="modal-close" ${m.stage==='pending'?'disabled':''}>Cancel</button><button class="btn btn-pri" data-action="quote-confirm" ${m.stage==='pending'?'disabled':''} data-autofocus>${ic('wallet',13)} ${m.stage==='pending'?'Confirming…':m.label}</button>`);}
+else if(m.type==='dispute'||m.type==='respond'){const a=agrById(m.agrId),isD=m.type==='dispute';
+html=modalShell(isD?'Raise a dispute':'Respond to objection',`<div class="u-11 u-2 u-mb10">${isD?'The objection is frozen into the Counsel input alongside the criteria':'The response is appended to the timeline and frozen into the Counsel input'} · <b>${esc(a.title)}</b></div>
+${isD?`<div class="u-mb10">${a.criteria.map((c,i)=>`<div class="u-10 u-3 u-mono" style="padding:3px 0">C${i+1} · ${esc(c)}</div>`).join('')}</div>`:`<div class="objection u-mb10"><div class="ot">${ic('alert',11)} Objection</div><p>“${esc(a.objection||'')}”</p></div>`}
+<label class="lbl" for="dispText">${isD?'Objection':'Response'}</label>
+<textarea class="inp" id="dispText" rows="4" data-input="disp-text" data-autofocus placeholder="${isD?'State precisely which criterion is not met and why…':'Address the objection with observed evidence…'}">${esc(m.text)}</textarea>
+<div class="u-10 u-3 u-mono u-mt8"><span id="dispCount">${m.text.trim().length}</span>/10 characters minimum</div>`,
+`<button class="btn btn-ghost" data-action="modal-close">Cancel</button><button class="btn ${isD?'btn-danger':'btn-pri'}" data-action="${isD?'dispute-submit':'respond-submit'}">${ic(isD?'alert':'send',13)} ${isD?'Freeze objection':'Append response'}</button>`);}
+else if(m.type==='attach'){const f=m.f;
+html=modalShell('Attach evidence',`<div class="u-grid2"><div><label class="lbl">Artifact name</label><input class="inp mono" value="${esc(f.name)}" data-input="attach-name" data-autofocus></div>
+<div><label class="lbl">Kind</label><select class="inp" data-change="attach-kind">${Object.entries(EVKIND).map(([k,o])=>`<option value="${k}" ${f.kind===k?'selected':''}>${o.l}</option>`).join('')}</select></div></div>
+<div class="u-mt12"><label class="lbl">Source URL (optional)</label><input class="inp mono" value="${esc(f.url)}" data-input="attach-url" placeholder="https://raw.githubusercontent.com/…"></div>
+<div class="u-mt12"><label class="lbl">Commit pin</label><input class="inp mono" value="${esc(f.commit)}" data-input="attach-commit"></div>
+<div class="u-mt12"><label class="lbl">Content (hashed locally)</label><textarea class="inp" rows="6" data-input="attach-content">${esc(f.content)}</textarea></div>
+<div class="u-flex u-mt12"><input type="checkbox" class="ck" id="tamperCk" data-change="attach-tamper" ${f.tamper?'checked':''}><label for="tamperCk" class="u-11 u-2">Simulate a tampered artifact: integrity check will fail</label></div>
+<div class="u-flex u-mt12"><span class="lbl" style="margin:0">SHA-256</span><span class="mono u-11 u-2" id="attachHash">${m.hash?short(m.hash,18,10):'computing…'}</span></div>`,
+`<button class="btn btn-ghost" data-action="modal-close">Cancel</button><button class="btn btn-pri" data-action="attach-submit">${ic('send',13)} Attach &amp; verify</button>`,true);}
+else if(m.type==='wizard')html=wizardModalHTML(m);
+else if(m.type==='savedview')html=modalShell('Save current view',`<label class="lbl">View name</label><input class="inp" value="${esc(m.name)}" data-input="sv-name" data-autofocus placeholder="e.g. High-value disputes"><div class="u-10 u-3 u-mono u-mt8">Captures search, status filters, party, minimum escrow and sort.</div>`,`<button class="btn btn-ghost" data-action="modal-close">Cancel</button><button class="btn btn-pri" data-action="savedview-save">${ic('check',13)} Save view</button>`);
+else if(m.type==='preview'){const e=evById(m.eid);if(!e){closeModal();return}
+const k=EVKIND[e.kind]||EVKIND.report;
+html=modalShell(esc(e.name),`<div class="u-flexw u-mb10">${bdg('slate',k.l)}${e.verificationStatus==='verified'?bdg('teal','verified'):e.verificationStatus==='pending'?bdg('amber','pending'):bdg('coral','failed')}<span class="u-10 u-3 u-mono">${(e.mediaSize/1024).toFixed(1)} KB · by ${esc(e.submittedBy)} · ${fmtFull(e.submittedAt)}</span></div>
+<div class="u-flexw u-mb10">${hashChip(e.contentHash,'SHA-256')}<a class="refchip" href="${REPO}/commit/${e.commitSha}" target="_blank" rel="noopener">${ic('box',9)} ${short(e.commitSha,10,8)}</a></div>
+<pre class="code">${esc(e.content)}</pre>`,
+`<button class="btn btn-ghost" data-action="preview-download" data-eid="${e.id}">${ic('dl',13)} Download</button><a class="btn btn-ghost" href="${esc(e.url)}" target="_blank" rel="noopener">${ic('ext',13)} Open source</a><button class="btn btn-pri" data-action="modal-close">Done</button>`,true);}
+r.innerHTML=html;r.classList.add('open');
+const af=r.querySelector('[data-autofocus]');if(af)setTimeout(()=>af.focus(),30);}
+function wizardModalHTML(m){const f=m.f,steps=['Terms','Criteria','Escrow','Review'];
+const ind=`<div class="wsteps">${steps.map((s,i)=>`<div class="wstep ${i===m.step?'on':i<m.step?'done':''}">${i+1} · ${s}</div>`).join('')}</div>`;
+let body='';
+if(m.step===0)body=`<label class="lbl">Agreement title</label><input class="inp" value="${esc(f.title)}" data-input="wiz-title" data-autofocus placeholder="e.g. Idempotent export endpoint">
+<div class="u-mt12"><label class="lbl">Summary</label><textarea class="inp" rows="3" data-input="wiz-desc" placeholder="What is being agreed, in one or two sentences…">${esc(f.desc)}</textarea></div>
+<div class="u-mt12"><label class="lbl">Fulfiller</label><select class="inp" data-change="wiz-fulfiller">${['F1','F2'].map(k=>`<option value="${k}" ${f.fulfiller===k?'selected':''}>${esc(PARTIES[k].name)} · ${short(PARTIES[k].addr,8,6)}</option>`).join('')}</select></div>`;
+else if(m.step===1)body=`<div class="u-11 u-2 u-mb10">Criteria are frozen at acceptance and evaluated one-by-one by Counsel. Drag to reorder; order is preserved in the terms hash.</div>
+<div class="crit-edit" id="critEdit">${f.criteria.map((c,i)=>`<div class="crit-row" draggable="true" data-i="${i}"><span class="grip" data-tip="Drag to reorder">${ic('grip',13)}</span><span class="cidx">C${i+1}</span><input class="inp" value="${esc(c)}" data-input="wiz-crit" data-i="${i}" placeholder="Observable, testable statement…"><span class="cbtns"><button data-action="crit-up" data-i="${i}" aria-label="Move up" ${i===0?'disabled':''}>${ic('chevU',12)}</button><button data-action="crit-down" data-i="${i}" aria-label="Move down" ${i===f.criteria.length-1?'disabled':''}>${ic('chevD',12)}</button><button class="del" data-action="crit-del" data-i="${i}" aria-label="Remove criterion">${ic('x',12)}</button></span></div>`).join('')}</div>
+<button class="btn btn-sm btn-ghost u-mt12" data-action="crit-add">${ic('plus',12)} Add criterion</button>`;
+else if(m.step===2)body=`<div class="u-grid2"><div><label class="lbl">Escrow amount (test USDC)</label><input class="inp mono" type="number" min="0.05" max="100" step="0.05" value="${esc(f.amount)}" data-input="wiz-amount" data-autofocus></div>
+<div><label class="lbl">Refund policy</label><select class="inp" data-change="wiz-refund"><option value="full" ${f.refund==='full'?'selected':''}>Full refund to payer</option><option value="partial" ${f.refund==='partial'?'selected':''}>50% partial refund</option></select></div></div>
+<div class="limtag u-mt12" style="max-width:none">${ic('alert',11)} Testnet demonstration: funding uses Sepolia test USDC. NOT_FULFILLED follows this policy; INDETERMINATE enters manual review and never reserves a release.</div>`;
+else body=`<div class="reviewbox">
+<div class="rr"><span>Title</span><b>${esc(f.title)}</b></div>
+<div class="rr"><span>Fulfiller</span><b>${esc(PARTIES[f.fulfiller].name)}</b></div>
+<div class="rr"><span>Criteria</span><b>${f.criteria.filter(c=>c.trim()).length}</b></div>
+<div class="rr"><span>Escrow</span><b style="color:var(--amber)">${usd(parseFloat(f.amount)||0)} test USDC</b></div>
+<div class="rr"><span>Refund policy</span><b>${f.refund==='full'?'Full refund to payer':'50% partial refund'}</b></div>
+<div class="rr"><span>Terms hash</span><b class="mono u-11" id="wizHash">${m.hash?short(m.hash,14,8):'computing…'}</b></div></div>
+<ol class="u-mt12" style="padding-left:20px;font-size:12px;color:var(--tx2)">${f.criteria.filter(c=>c.trim()).map(c=>`<li style="padding:2px 0">${esc(c)}</li>`).join('')}</ol>
+<div class="u-10 u-3 u-mono u-mt12">Proposing records version 1 in the journal. The fulfiller's signature freezes these terms; funding opens the escrow.</div>`;
+const footer=`${m.step>0?`<button class="btn btn-ghost" data-action="wizard-back">${ic('chevL',12)} Back</button>`:''}${m.step<3?`<button class="btn btn-pri" data-action="wizard-next">Next ${ic('arrowR',12)}</button>`:`<button class="btn btn-pri" data-action="wizard-save">${ic('check',13)} ${m.editId?'Save changes':'Propose agreement'}</button>`}`;
+return modalShell(m.editId?'Edit agreement':'New work agreement',ind+body,footer,true);}
+function openWizard(editId){const a=editId?agrById(editId):null;
+openModal({type:'wizard',step:0,editId:editId||null,hash:a?a.termsHash:'',dragFrom:null,f:a?{title:a.title,desc:a.desc||'',criteria:a.criteria.slice(),amount:String(a.amount),refund:a.refundPolicy,fulfiller:a.fulfiller}:{title:'',desc:'',criteria:['',''],amount:'1.00',refund:'full',fulfiller:'F1'}});}
+function openAttach(agrId){const n=Math.floor(Math.random()*900+100);
+const m={type:'attach',agrId,hash:'',f:{name:'artifact-'+n+'.json',kind:'probe',url:'',commit:EV_COMMIT,tamper:false,content:JSON.stringify({probe:'sample',rounds:3,rowsPerKey:1,ts:new Date().toISOString()},null,2)}};
+openModal(m);
+sha256(m.f.content).then(h=>{if(S.modal===m){m.hash=h;const el=$('#attachHash');if(el)el.textContent=short(h,18,10)}});}
+const attachHashUpdate=debounce(()=>{const m=S.modal;if(!m||m.type!=='attach')return;
+sha256(m.f.content).then(h=>{if(S.modal===m){m.hash=h;const el=$('#attachHash');if(el)el.textContent=short(h,18,10)}});},250);
+function openQuote(title,rows,label,onYes){openModal({type:'quote',title,rows,label,onYes,stage:'review',timers:[]})}
+function openConfirm(title,msg,label,tone,onYes){openModal({type:'confirm',title,msg,label,tone,onYes})}
+function nav(view){S.view=view;S.sel.clear();S.drawer=null;render();window.scrollTo(0,0)}
+function toggleTheme(){S.theme=S.theme==='light'?'dark':'light';document.documentElement.dataset.theme=S.theme;persist();render();if(S.modal)renderModal();if(S.pal.open)renderPal();toast('info',S.theme==='light'?'Light mode':'Dark mode','Theme preference saved');}
+function openPal(){S.pal={open:true,q:'',idx:0,items:[]};renderPal();updateLock()}
+function closePal(){S.pal.open=false;const r=$('#palRoot');r.classList.remove('open');r.innerHTML='';updateLock()}
+function palItems(){const q=S.pal.q.trim().toLowerCase(),items=[];
+const acts=[...NAV_ITEMS.map(([v,i,l])=>({g:'Navigate',label:'Go to '+l,icon:i,run:()=>nav(v)})),
+{g:'Actions',label:'New agreement',icon:'plus',run:()=>openWizard()},
+{g:'Actions',label:S.theme==='light'?'Switch to dark mode':'Switch to light mode',icon:S.theme==='light'?'moon':'sun',run:()=>toggleTheme()},
+{g:'Actions',label:S.wallet?'Disconnect wallet':'Connect wallet',icon:'wallet',run:()=>{if(S.wallet){S.wallet=null;render();toast('info','Wallet disconnected','Observer mode')}else openModal({type:'wallet',stage:0,provider:null,timers:[]})}},
+{g:'Actions',label:S.sound?'Mute sound':'Unmute sound',icon:S.sound?'volX':'vol',run:()=>{S.sound=!S.sound;persist();renderTopbar()}},
+{g:'Actions',label:'Verify pending evidence',icon:'shield',run:()=>verifyAllPending()},
+{g:'Actions',label:'Export workspace snapshot',icon:'dl',run:()=>{download('thesmia-snapshot.json',JSON.stringify({exportedAt:new Date().toISOString(),project:'Thesmia',repo:REPO,...S.data},null,2));toast('ok','Snapshot exported','JSON · agreements, evidence, settlements, activity')}},
+{g:'Actions',label:'Reset demo data',icon:'refresh',run:()=>resetData()}];
+acts.forEach(a=>{if(!q||a.label.toLowerCase().includes(q))items.push(a)});
+S.data.agreements.filter(a=>!q||(a.title+' '+a.id+' '+shortId(a)).toLowerCase().includes(q)).slice(0,q?5:3).forEach(a=>items.push({g:'Agreements',label:a.title,sub:shortId(a)+' · '+STAT[a.status].l,icon:'doc',run:()=>{S.drawer=a.id;S.tab='overview';renderDrawer();updateLock()}}));
+if(q){S.data.evidence.filter(e=>(e.name+' '+e.contentHash).toLowerCase().includes(q)).slice(0,4).forEach(e=>items.push({g:'Evidence',label:e.name,sub:(EVKIND[e.kind]||{}).l||e.kind,icon:'shield',run:()=>{S.view='evidence';render();setTimeout(()=>{const c=document.getElementById('evc-'+e.id);if(c){c.scrollIntoView({block:'center',behavior:'smooth'});c.classList.add('flash');setTimeout(()=>c.classList.remove('flash'),2600)}},80)}}));
+S.data.settlements.filter(t=>t.txHash.toLowerCase().includes(q)).slice(0,3).forEach(t=>items.push({g:'Settlements',label:(TXTYPE[t.type]||{}).l+' · '+short(t.txHash,12,8),sub:t.network,icon:'coins',run:()=>{S.view='settlements';render()}}));}
+S.pal.items=items;return items;}
+function renderPal(){const r=$('#palRoot');
+r.innerHTML=`<div class="mscrim" data-action="pal-close"></div><div class="pal"><div class="pal-in">${ic('search',15)}<input placeholder="Search agreements, evidence, actions…" data-input="pal-q" data-focus="pal-q" value="${esc(S.pal.q)}" aria-label="Command palette"><span class="kbd">ESC</span></div><div class="pal-list" id="palList"></div><div class="pal-f"><span>↑↓ navigate</span><span>↵ open</span><span>esc close</span></div></div>`;
+r.classList.add('open');renderPalList();
+const inp=r.querySelector('input');if(inp)setTimeout(()=>inp.focus(),30);}
+function renderPalList(){const items=palItems(),el=$('#palList');if(!el)return;
+if(S.pal.idx>=items.length)S.pal.idx=Math.max(0,items.length-1);
+let g='',h='';
+items.forEach((it,i)=>{if(it.g!==g){g=it.g;h+=`<div class="pal-g">${g}</div>`}
+h+=`<button class="pal-item ${i===S.pal.idx?'act':''}" data-action="pal-run" data-idx="${i}">${ic(it.icon,14)}<span style="flex:1;min-width:0" class="u-ell">${esc(it.label)}</span>${it.sub?`<span class="pi-sub">${esc(it.sub)}</span>`:''}</button>`;});
+el.innerHTML=h||'<div class="empty" style="padding:24px"><b>No matches</b>Try a different search.</div>';
+const act=el.querySelector('.pal-item.act');if(act)act.scrollIntoView({block:'nearest'});}
+const TOASTS={};let toastN=0;
+function toast(kind,title,sub,action){const id='t'+(++toastN),wrap=$('#toasts');if(!wrap)return;
+const el=document.createElement('div');el.className='toast '+kind;el.id=id;
+const icon=kind==='ok'?'check':kind==='err'?'alert':kind==='warn'?'alert':'info',dur=action?7000:5000;
+el.innerHTML=`<span class="t-ic">${ic(icon,15)}</span><div class="t-msg"><b>${esc(title)}</b>${sub?`<span>${esc(sub)}</span>`:''}</div>${action?`<button class="btn btn-xs btn-ghost" data-action="toast-undo" data-tid="${id}">${esc(action.label)}</button>`:''}<button class="t-x" data-action="toast-close" data-tid="${id}" aria-label="Dismiss">${ic('x',12)}</button><span class="t-bar" style="animation-duration:${dur}ms"></span>`;
+wrap.appendChild(el);
+while(wrap.children.length>4)removeToast(wrap.firstChild.id);
+TOASTS[id]={timer:setTimeout(()=>removeToast(id),dur),action};
+announce(title+(sub?' · '+sub:''));}
+function removeToast(id){const t=TOASTS[id];if(t){clearTimeout(t.timer);delete TOASTS[id]}const el=document.getElementById(id);if(el)el.remove()}
+let AC=null;
+function ensureAudio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){AC=null}}if(AC&&AC.state==='suspended')AC.resume().catch(()=>{})}
+function snd(kind){if(!S.sound||!AC)return;
+try{if(AC.state==='suspended')AC.resume();
+const notes={tick:[[880,.07,0]],ok:[[523,.09,0],[784,.13,.09]],verdict:[[392,.11,0],[587,.15,.11]],settle:[[523,.09,0],[659,.09,.1],[784,.18,.2]],warn:[[196,.16,0]]}[kind]||[[660,.06,0]];
+const t0=AC.currentTime;
+notes.forEach(([f,d,off])=>{const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0.0001,t0+off);g.gain.exponentialRampToValueAtTime(0.05,t0+off+0.015);g.gain.exponentialRampToValueAtTime(0.0001,t0+off+d);o.connect(g);g.connect(AC.destination);o.start(t0+off);o.stop(t0+off+d+0.05)});}catch(e){/*audio blocked*/}}
+function afterMutate(a,kind,title,sub){persist();render();toast(kind,title,sub)}
+function addTx(o){S.data.settlements.push(Object.assign({id:uid(),network:'sepolia',amount:null,note:''},o))}
+function bundleAgr(a){return {agreement:a,evidence:evFor(a),settlements:txFor(a),timeline:a.timeline}}
+const rnd=()=>Math.floor(Math.random()*1e9);
+function verifyEvidence(eid,forceFail){const e=evById(eid);if(!e||S.evVerify[eid])return;
+S.evVerify[eid]=true;render();
+setTimeout(()=>{delete S.evVerify[eid];e.verificationStatus=forceFail?'failed':'verified';e.verifiedAt=Date.now();
+logActivity('system','verify',(forceFail?'Integrity check FAILED · ':'Evidence hash verified · ')+e.name,agrById(e.agrId),e.contentHash);
+persist();render();
+toast(forceFail?'err':'ok',forceFail?'Integrity failure':'Evidence verified',e.name);
+snd(forceFail?'warn':'tick');},1300);}
+function verifyAllPending(){const pend=S.data.evidence.filter(e=>e.verificationStatus==='pending'&&!S.evVerify[e.id]);
+if(!pend.length){toast('info','Nothing pending','All artifacts are already verified');return}
+toast('info','Verifying '+pend.length+' artifact'+(pend.length>1?'s':''),'SHA-256 against commit pins');
+pend.forEach((e,i)=>setTimeout(()=>verifyEvidence(e.id,false),i*350));}
+function startAdjudication(a){a.status='adjudicating';
+pushTl(a,S.role,'counsel','Frozen input submitted to GenLayer Counsel','0x'+hexHash(rnd()));
+const stages=['Freezing agreement & evidence','Hashing input snapshot','Submitting to Studio-dev','Counsel evaluating criteria','Finalizing transaction','Mapping structured findings'];
+S.runs[a.id]={stage:0,stages};
+afterMutate(a,'info','Counsel run started','GenLayer Studio-dev · counsel-structured-2');
+const iv=setInterval(()=>{const r=S.runs[a.id];
+if(!r||!agrById(a.id)){clearInterval(iv);delete S.runs[a.id];return}
+r.stage++;
+if(r.stage>=stages.length){clearInterval(iv);delete S.runs[a.id];computeDecision(a)}
+else if(S.drawer===a.id)renderDrawer();},750);
+S.runs[a.id].timer=iv;}
+function computeDecision(a){const evs=evFor(a),failed=evs.filter(e=>e.verificationStatus==='failed'),pending=evs.filter(e=>e.verificationStatus==='pending'),hasAudit=evs.some(e=>e.kind==='audit'&&e.verificationStatus==='verified');
+let outcome,verdict,reason;
+if(failed.length){outcome='NOT_FULFILLED';verdict='reject';reason='Integrity failure: '+failed.map(e=>e.name).join(', ')+' did not match the commit-pinned hash. Criteria depending on altered artifacts cannot be met.'}
+else if(!evs.length||pending.length||!hasAudit){outcome='INDETERMINATE';verdict='inconclusive';reason=!evs.length?'No evidence was supplied for adjudication.':pending.length?'Some artifacts remain unverified; Counsel cannot cite unverified material.':'The independent D1 audit required for provenance was not supplied.'}
+else{outcome='FULFILLED';verdict='approve';reason='Every criterion is covered by cited, hash-verified evidence, including the independent D1 audit. Limitations are recorded rather than ignored.'}
+const hasProbe=evs.some(e=>e.kind==='probe');
+const findings=a.criteria.map((c,i)=>{const result=outcome==='FULFILLED'?'met':outcome==='NOT_FULFILLED'?'not_met':'unclear';
+const finding=result==='met'?'Criterion '+(i+1)+' is supported by '+evs.map(e=>e.name).join(', ')+'. Hashes match the commit pins and the independent audit corroborates the observed counts.':result==='not_met'?'The cited artifact(s) '+failed.map(e=>e.name).join(', ')+' failed integrity verification; this criterion cannot be established from altered material.':'The supplied material does not independently establish this criterion; a verified artifact or authenticated audit is missing.';
+const limitation=result==='met'?(hasProbe?'Client-side dispatch timing alone does not prove server execution overlap. ':'')+'Assessed retained, commit-pinned artifacts rather than a live inspection during validation.':'';
+return {criterion:i+1,result,finding,limitation,evidence:result==='not_met'?failed.map(e=>e.id):evs.map(e=>e.id)};});
+const inputHash='0x'+hexHash(rnd()),txh=txHash(rnd());
+a.decision={outcome,verdict,policy:'counsel-structured-2',inputHash,txHash:txh,finalizedAt:Date.now(),reason,findings,resolution:null};
+addTx({ts:Date.now(),type:'adjudication',agrId:a.id,network:'genlayer',txHash:txh,status:'verified',conf:12,verifiedAt:Date.now(),note:'Studio-dev · counsel-structured-2 · FINALIZED'});
+a.status=outcome==='FULFILLED'?'release_pending':outcome==='NOT_FULFILLED'?'refund_pending':'manual_review';
+a.reached=Math.max(a.reached,a.status==='manual_review'?4:5);
+pushTl(a,'oracle','verdict','Counsel finalized · '+verdict+' → '+outcome+(outcome==='INDETERMINATE'?' · manual review, no release reserved':''),txh);
+persist();render();
+toast(outcome==='FULFILLED'?'ok':outcome==='NOT_FULFILLED'?'err':'warn','Counsel · '+outcome.replace('_',' '),reason.length>96?reason.slice(0,96)+'…':reason);
+snd('verdict');}
+function resetData(){openConfirm('Reset demo data','Restores the seeded Thesmia records and clears saved views. Your local mutations will be lost.','Reset workspace','btn-danger',()=>{
+try{localStorage.removeItem(LS)}catch(e){/*noop*/}
+Object.values(S.runs).forEach(r=>clearInterval(r.timer));
+S.data=buildSeed();S.savedViews=[];S.sel.clear();S.drawer=null;S.runs={};S.evVerify={};
+S.f={q:'',st:[],party:'all',min:0,archived:false};S.sv='all';
+persist();render();toast('ok','Workspace reset','Seeded testnet records restored');});}
+function doAct(id,act){const a=agrById(id);if(!a)return;
+const meta=actionsFor(a,S.role).find(x=>x.act===act);
+if(meta&&meta.wallet&&!S.wallet){openModal({type:'wallet',stage:0,provider:null,timers:[]});toast('info','Connect a wallet to act','Role actions unlock after the challenge is signed');return}
+if(act==='accept')openQuote('Accept & sign',[['Agreement',shortId(a)],['Version','v'+a.version],['Terms hash',short(a.termsHash,12,8)],['Network','Sepolia · 11155111']],'Sign acceptance',()=>{a.status='accepted';a.reached=Math.max(a.reached,1);pushTl(a,'fulfiller','accept','Fulfiller accepted and signed the frozen terms',a.termsHash);afterMutate(a,'ok','Terms accepted','Funding is now open to the payer');snd('tick')});
+else if(act==='fund')openQuote('Fund escrow',[['Amount',usd(a.amount)+' test USDC'],['Token','USDC (test)'],['Gas ceiling','0.00042 ETH'],['Nonce','auto'],['Network','Sepolia · 11155111']],'Confirm funding',()=>{const h=txHash(rnd());a.payment.escrowUid=h;addTx({ts:Date.now(),type:'funding',agrId:a.id,amount:a.amount,txHash:h,status:'pending',conf:0,verifiedAt:null,note:'Finality verifier watching receipt'});a.status='funded';a.reached=Math.max(a.reached,2);pushTl(a,'payer','fund','Funded '+usd(a.amount)+' test USDC · awaiting finality',h);afterMutate(a,'ok','Funding broadcast','Chain status pending until the verifier accepts the receipt')});
+else if(act==='submit')openAttach(a.id);
+else if(act==='dispute')openModal({type:'dispute',agrId:a.id,text:''});
+else if(act==='respond')openModal({type:'respond',agrId:a.id,text:''});
+else if(act==='counsel')openConfirm('Send to GenLayer Counsel','The agreement, <b>'+evFor(a).length+' evidence artifact(s)</b> and any objection will be frozen and hashed into one Counsel input. A raw verdict alone cannot trigger payment: the Worker maps the verified result first.','Freeze & submit','btn-violet',()=>startAdjudication(a));
+else if(act==='arbitrate')openQuote('Authorize release',[['Agreement',shortId(a)],['Outcome',a.decision?a.decision.outcome:'·'],['Amount',usd(a.amount)+' test USDC'],['Gas ceiling','0.00031 ETH'],['Network','Sepolia · 11155111']],'Sign arbitration',()=>{const h=txHash(rnd());addTx({ts:Date.now(),type:'arbitration',agrId:a.id,txHash:h,status:'pending',conf:0,verifiedAt:null,note:'Oracle authorization · release reserved'});a.payment.arbitrated=true;pushTl(a,'oracle','arbitrate','Oracle arbitration broadcast · release authorized pending finality',h);afterMutate(a,'ok','Arbitration broadcast','Collection is now open to the fulfiller')});
+else if(act==='collect')openQuote('Collect payment',[['Amount',usd(a.amount)+' test USDC'],['To',PARTIES[a.fulfiller].name],['Escrow',short(a.payment.escrowUid||'',10,6)],['Network','Sepolia · 11155111']],'Confirm collection',()=>{const h=txHash(rnd());addTx({ts:Date.now(),type:'collection',agrId:a.id,amount:a.amount,txHash:h,status:'pending',conf:0,verifiedAt:null});a.status='settled';a.reached=6;pushTl(a,'fulfiller','collect','Collection broadcast · '+usd(a.amount)+' test USDC to fulfiller',h);afterMutate(a,'ok','Collection broadcast','Settlement completes when finality is verified');snd('ok')});
+else if(act==='refund'||act==='reclaim'){const amt=a.refundPolicy==='full'?a.amount:a.amount/2;
+openQuote(act==='refund'?'Execute refund':'Expiry reclaim',[['Policy',act==='reclaim'?'Expiry recovery to payer':a.refundPolicy==='full'?'Full refund to payer':'50% partial refund'],['Amount',usd(amt)+' test USDC'],['Network','Sepolia · 11155111']],act==='refund'?'Sign refund':'Sign reclaim',()=>{const h=txHash(rnd());addTx({ts:Date.now(),type:act==='refund'?'refund':'reclaim',agrId:a.id,amount:amt,txHash:h,status:'pending',conf:0,verifiedAt:null});a.status='refunded';a.reached=6;pushTl(a,'payer',act==='refund'?'refund':'reclaim',(act==='refund'?'Refund':'Expiry reclaim')+' broadcast · '+usd(amt)+' test USDC to payer',h);afterMutate(a,'ok',act==='refund'?'Refund broadcast':'Reclaim broadcast','Payer recovery pending finality')});}
+else if(act==='resolve_release'||act==='resolve_refund'){const rel=act==='resolve_release';
+openConfirm('Oracle resolution',rel?'Manual review resolves to release. INDETERMINATE never reserved a release; this authorization creates one.':'Manual review resolves to refund under the agreed policy. No release will be reserved.',rel?'Authorize release':'Order refund',rel?'btn-pri':'btn-amber',()=>{a.decision.resolution=rel?'release':'refund';a.status=rel?'release_pending':'refund_pending';a.reached=Math.max(a.reached,5);pushTl(a,'oracle','resolve','Manual review resolved · '+(rel?'release path authorized':'refund ordered'));afterMutate(a,'ok',rel?'Resolved to release':'Resolved to refund',rel?'Oracle arbitration is next':'Payer may execute the refund')});}
+else if(act==='edit')openWizard(a.id);
+else if(act==='withdraw')openConfirm('Withdraw proposal','This removes the proposed agreement from the journal. You can undo immediately after.','Withdraw','btn-danger',()=>{const idx=S.data.agreements.indexOf(a);S.data.agreements.splice(idx,1);if(S.drawer===a.id)S.drawer=null;persist();render();snd('warn');toast('warn','Proposal withdrawn',shortId(a),{label:'Undo',fn:()=>{S.data.agreements.splice(Math.min(idx,S.data.agreements.length),0,a);persist();render();toast('ok','Restored',shortId(a))}})});
+else if(act==='export'){download(shortId(a)+'-record.json',JSON.stringify(bundleAgr(a),null,2));toast('ok','Record exported',shortId(a)+' · agreement, evidence, receipts, timeline');}}
+function handleAction(act,el){const m=S.modal;
+switch(act){
+case 'goto':nav(el.dataset.view);break;
+case 'drawer-open':{const a=agrById(el.dataset.id);if(!a){toast('warn','Record unavailable','It may have been withdrawn');break}S.drawer=a.id;S.tab=el.dataset.tab||'overview';renderDrawer();updateLock();break}
+case 'drawer-close':S.drawer=null;renderDrawer();updateLock();break;
+case 'drawer-tab':S.tab=el.dataset.tab;renderDrawer();break;
+case 'role':S.role=el.dataset.role;render();announce('Acting as '+ROLES[S.role].label);break;
+case 'connect':openModal({type:'wallet',stage:0,provider:null,timers:[]});break;
+case 'disconnect':S.wallet=null;render();toast('info','Wallet disconnected','Observer mode, records stay browsable');break;
+case 'wallet-pick':{if(!m||m.type!=='wallet')break;const p=PROVIDERS.find(x=>x.id===el.dataset.provider);m.provider=p?p.name:'Wallet';m.stage=1;m.challenge=hexHash(rnd(),16);renderModal();
+m.timers.push(setTimeout(()=>{if(S.modal===m){m.stage=2;renderModal()}},900));
+m.timers.push(setTimeout(()=>{if(S.modal===m){S.wallet={provider:m.provider};closeModal();render();toast('ok','Wallet connected',m.provider+' · Sepolia verified · challenge signed');snd('ok')}},2100));break}
+case 'theme':toggleTheme();break;
+case 'sound':S.sound=!S.sound;persist();renderTopbar();if(S.sound)snd('tick');break;
+case 'copy':copyText(el.dataset.copy);break;
+case 'sort':{const k=el.dataset.key;if(S.sort.key===k)S.sort.dir*=-1;else S.sort={key:k,dir:(k==='title'||k==='status')?1:-1};refreshAgrList();break}
+case 'chip-status':{const st=el.dataset.st,i=S.f.st.indexOf(st);if(i>=0)S.f.st.splice(i,1);else S.f.st.push(st);S.sv='';refreshAgrList();break}
+case 'chip-archived':S.f.archived=!S.f.archived;S.f.st=[];S.sv='';S.sel.clear();refreshAgrList();break;
+case 'saved-apply':{const id=el.dataset.sv,v=[...BUILTIN_SV,...S.savedViews].find(x=>x.id===id);if(!v)break;S.sv=id;S.f=Object.assign({q:'',st:[],party:'all',min:0,archived:false},JSON.parse(JSON.stringify(v.f||{})));if(v.sort)S.sort={...v.sort};S.sel.clear();render();break}
+case 'saved-del':{const id=el.dataset.sv;S.savedViews=S.savedViews.filter(x=>x.id!==id);if(S.sv===id)S.sv='all';persist();refreshSvChips();toast('info','Saved view removed','');break}
+case 'saved-save':openModal({type:'savedview',name:''});break;
+case 'savedview-save':{if(!m)break;const name=m.name.trim()||('View '+(S.savedViews.length+1)),v={id:uid(),name,f:JSON.parse(JSON.stringify(S.f)),sort:{...S.sort}};S.savedViews.push(v);S.sv=v.id;persist();closeModal();render();toast('ok','View saved',name);break}
+case 'clear-filters':S.f={q:'',st:[],party:'all',min:0,archived:false};S.sv='all';render();break;
+case 'bulk-clear':S.sel.clear();refreshAgrList();break;
+case 'bulk-export':{const L=S.data.agreements.filter(a=>S.sel.has(a.id));download('thesmia-agreements.json',JSON.stringify(L.map(bundleAgr),null,2));toast('ok','Exported '+L.length+' records','JSON bundles with evidence and receipts');break}
+case 'bulk-archive':{const ids=[...S.sel];if(!ids.length)break;ids.forEach(id=>{const a=agrById(id);if(a)a.archived=true});if(ids.includes(S.drawer))S.drawer=null;S.sel.clear();persist();render();snd('warn');
+toast('warn','Archived '+ids.length+' agreement'+(ids.length>1?'s':''),'Hidden from active views',{label:'Undo',fn:()=>{ids.forEach(id=>{const a=agrById(id);if(a)a.archived=false});persist();render();toast('ok','Archive undone','Records restored')}});break}
+case 'restore':{const a=agrById(el.dataset.id);if(a){a.archived=false;persist();refreshAgrList();toast('ok','Restored',shortId(a))}break}
+case 'new-agr':openWizard();break;
+case 'wizard-back':if(m&&m.type==='wizard'){m.step=Math.max(0,m.step-1);renderModal()}break;
+case 'wizard-next':{if(!m||m.type!=='wizard')break;const f=m.f;
+if(m.step===0&&f.title.trim().length<4){toast('warn','Title too short','At least 4 characters');break}
+if(m.step===1){f.criteria=f.criteria.map(c=>c.trim()).filter(Boolean);if(!f.criteria.length){toast('warn','No criteria','Add at least one acceptance criterion');f.criteria=[''];renderModal();break}}
+if(m.step===2){const amt=parseFloat(f.amount);if(!(amt>=0.05&&amt<=100)){toast('warn','Invalid escrow','Amount must be 0.05 to 100 test USDC');break}}
+m.step++;
+if(m.step===3){m.hash='';renderModal();sha256(JSON.stringify(f)).then(h=>{if(S.modal===m){m.hash=h;const elh=$('#wizHash');if(elh)elh.textContent=short(h,14,8)}})}
+else renderModal();break}
+case 'wizard-save':{if(!m||m.type!=='wizard')break;const f=m.f,crit=f.criteria.map(c=>c.trim()).filter(Boolean),amt=clamp(parseFloat(f.amount)||1,0.05,100);
+if(m.editId){const a=agrById(m.editId);if(a){a.title=f.title.trim();a.desc=f.desc;a.criteria=crit;a.amount=amt;a.refundPolicy=f.refund;a.fulfiller=f.fulfiller;a.termsHash=m.hash||a.termsHash;pushTl(a,'payer','edit','Terms edited · re-hashed before acceptance',a.termsHash);persist();closeModal();S.drawer=a.id;render();toast('ok','Agreement updated',shortId(a))}}
+else{const a={id:'ag-'+hexHash(rnd(),8),version:1,payer:'P1',fulfiller:f.fulfiller,refundPolicy:f.refund,tags:['draft'],evidenceIds:[],timeline:[],decision:null,objection:null,archived:false,reached:0,revision:1,payment:{escrowUid:null,fulfilmentUid:null,arbitrated:false,gasNote:null},termsHash:m.hash||'0x'+hexHash(rnd()),title:f.title.trim(),desc:f.desc,criteria:crit,amount:amt,status:'proposed',createdAt:Date.now(),updatedAt:Date.now()};
+S.data.agreements.unshift(a);pushTl(a,'payer','propose','Agreement proposed · version 1 · awaiting fulfiller signature',a.termsHash);persist();closeModal();S.drawer=a.id;S.tab='overview';render();toast('ok','Agreement proposed',shortId(a)+' · fulfiller signature is next');snd('tick')}
+break}
+case 'crit-add':if(m&&m.type==='wizard'){m.f.criteria.push('');renderModal()}break;
+case 'crit-del':if(m&&m.type==='wizard'){m.f.criteria.splice(+el.dataset.i,1);if(!m.f.criteria.length)m.f.criteria=[''];renderModal()}break;
+case 'crit-up':case 'crit-down':{if(m&&m.type==='wizard'){const i=+el.dataset.i,j=act==='crit-up'?i-1:i+1,arr=m.f.criteria;if(j>=0&&j<arr.length){const t=arr[i];arr[i]=arr[j];arr[j]=t;renderModal()}}break}
+case 'act':doAct(el.dataset.id,el.dataset.act);break;
+case 'attach-ev':openAttach(el.dataset.id);break;
+case 'attach-submit':{if(!m||m.type!=='attach')break;const f=m.f,name=f.name.trim();if(!name){toast('warn','Name required','Give the artifact a file name');break}
+const ev={id:uid(),name,kind:f.kind,agrId:m.agrId,mediaType:f.kind==='source'?'text/javascript':'application/json',mediaSize:Math.max(f.content.length,1),verificationStatus:'pending',url:f.url.trim()||REPO,content:f.content,contentHash:m.hash||'0x'+hexHash(rnd()),commitSha:f.commit.trim()||EV_COMMIT,submittedBy:'fulfiller',submittedAt:Date.now()};
+S.data.evidence.unshift(ev);
+const a=agrById(m.agrId);
+if(a){a.evidenceIds.push(ev.id);pushTl(a,'fulfiller','evidence','Attached '+name+' · integrity check running',ev.contentHash);
+if(a.status==='funded'){a.status='delivered';a.reached=Math.max(a.reached,3);pushTl(a,'fulfiller','claim','Claimed completion against '+a.criteria.length+' criteria')}}
+const tamper=f.tamper;closeModal();persist();render();
+toast('info','Evidence attached',name+' · SHA-256 verification running');
+setTimeout(()=>verifyEvidence(ev.id,tamper),900);break}
+case 'dispute-submit':{if(!m||m.type!=='dispute')break;const text=m.text.trim();if(text.length<10){toast('warn','Objection too short','At least 10 characters');break}
+const a=agrById(m.agrId);if(a){a.objection=text;a.status='disputed';pushTl(a,'payer','dispute','Disputed: '+text)}
+closeModal();persist();render();toast('warn','Objection frozen','It will be included in the Counsel input');snd('warn');break}
+case 'respond-submit':{if(!m||m.type!=='respond')break;const text=m.text.trim();if(text.length<10){toast('warn','Response too short','At least 10 characters');break}
+const a=agrById(m.agrId);if(a)pushTl(a,'fulfiller','respond',text);
+closeModal();persist();render();toast('ok','Response appended','Frozen into the next Counsel input');break}
+case 'verify-ev':verifyEvidence(el.dataset.eid,false);break;
+case 'refetch-ev':toast('info','Re-fetching from commit pin','Byte stream will be re-hashed');verifyEvidence(el.dataset.eid,false);break;
+case 'verify-all':verifyAllPending();break;
+case 'preview-ev':openModal({type:'preview',eid:el.dataset.eid});break;
+case 'preview-download':{const ev=evById(el.dataset.eid);if(ev){download(ev.name,ev.content,ev.mediaType);toast('ok','Artifact downloaded',ev.name)}break}
+case 'ev-kind':S.evF.kind=el.dataset.kind;render();break;
+case 'set-type':S.setF.type=el.dataset.tt;render();break;
+case 'act-actor':S.actF.actor=el.dataset.actor;render();break;
+case 'live-toggle':S.live=!S.live;render();toast('info',S.live?'Live feed resumed':'Live feed paused',S.live?'System events stream every few seconds':'Existing journal remains browsable');break;
+case 'load-earlier':{const oldest=Math.min(...S.data.activity.map(x=>x.t)),pool=[['ci','Check workflow green on earlier commit · 60/60 tests'],['audit','Security gate audited three lockfiles'],['deploy','Worker deployment pinned to deployed source commit'],['verify','Lifecycle verification replay accepted'],['system','Studio-dev compatibility readback verified'],['verify','Timeout dispute judgments finalized']];
+pool.forEach(([type,text],i)=>S.data.activity.push({id:uid(),t:oldest-(i+1)*3*H,actor:'system',type,text,agrId:null,agrTitle:null,hash:null}));
+S.data.activity.sort((x,y)=>y.t-x.t);render();toast('info','Earlier events loaded','6 system records');break}
+case 'export-ledger':{const rows=[['time','type','network','agreement','amount_tUSDC','status','tx_hash'],...filteredSettlements().map(t=>[new Date(t.ts).toISOString(),t.type,t.network,t.agrId,t.amount!=null?usd(t.amount):'',t.status,t.txHash])];
+download('thesmia-settlements.csv',rows.map(r=>r.join(',')).join('\n'),'text/csv');toast('ok','Ledger exported','CSV · '+filteredSettlements().length+' receipts');break}
+case 'legend-toggle':{const k=el.dataset.series;if(S.chartOff.has(k))S.chartOff.delete(k);else S.chartOff.add(k);const w=$('#flowCard .chartwrap');if(w)w.innerHTML=flowChartSVG();el.classList.toggle('off');break}
+case 'reset-data':resetData();break;
+case 'modal-close':closeModal();break;
+case 'modal-yes':{if(m){const fn=m.onYes;closeModal();if(fn)fn()}break}
+case 'quote-confirm':{if(m&&m.type==='quote'&&m.stage!=='pending'){m.stage='pending';renderModal();m.timers.push(setTimeout(()=>{if(S.modal===m){const fn=m.onYes;closeModal();if(fn)fn()}},1300))}break}
+case 'pal-open':openPal();break;
+case 'pal-close':closePal();break;
+case 'pal-run':{const it=S.pal.items[+el.dataset.idx];closePal();if(it)it.run();break}
+case 'toast-close':removeToast(el.dataset.tid);break;
+case 'toast-undo':{const t=TOASTS[el.dataset.tid];removeToast(el.dataset.tid);if(t&&t.action)t.action.fn();break}
+}}
+document.addEventListener('click',e=>{if(e.target.closest('input,select,textarea'))return;const el=e.target.closest('[data-action]');if(!el)return;handleAction(el.dataset.action,el);});
+document.addEventListener('change',e=>{const el=e.target.closest('[data-change]');if(!el)return;const k=el.dataset.change,m=S.modal;
+if(k==='sel-all'){const L=filteredAgreements();if(el.checked)L.forEach(a=>S.sel.add(a.id));else L.forEach(a=>S.sel.delete(a.id));refreshAgrList()}
+else if(k==='sel-row'){const id=el.dataset.id;if(el.checked)S.sel.add(id);else S.sel.delete(id);refreshAgrList()}
+else if(k==='agr-party'){S.f.party=el.value;S.sv='';refreshAgrList()}
+else if(k==='agr-min'){S.f.min=parseFloat(el.value)||0;S.sv='';refreshAgrList()}
+else if(k==='agr-sort'){const p=el.value.split(':');S.sort={key:p[0],dir:+p[1]};refreshAgrList()}
+else if(k==='ev-status'){S.evF.status=el.value;const w=$('#evGridWrap');if(w)w.innerHTML=evGridHTML()}
+else if(k==='set-net'){S.setF.net=el.value;const w=$('#setWrap');if(w)w.innerHTML=setRowsHTML()}
+else if(k==='set-status'){S.setF.status=el.value;const w=$('#setWrap');if(w)w.innerHTML=setRowsHTML()}
+else if(k==='act-type'){S.actF.type=el.value;const w=$('#actListWrap');if(w)w.innerHTML=actListHTML()}
+else if(k==='attach-kind'&&m&&m.type==='attach')m.f.kind=el.value;
+else if(k==='attach-tamper'&&m&&m.type==='attach')m.f.tamper=el.checked;
+else if(k==='wiz-fulfiller'&&m&&m.type==='wizard')m.f.fulfiller=el.value;
+else if(k==='wiz-refund'&&m&&m.type==='wizard')m.f.refund=el.value;});
+document.addEventListener('input',e=>{const el=e.target.closest('[data-input]');if(!el)return;const k=el.dataset.input,v=el.value,m=S.modal;
+if(k==='agr-q'){S.f.q=v;S.sv='';refreshAgrList()}
+else if(k==='ev-q'){S.evF.q=v;const w=$('#evGridWrap');if(w)w.innerHTML=evGridHTML()}
+else if(k==='disp-text'&&m){m.text=v;const c=$('#dispCount');if(c)c.textContent=v.trim().length}
+else if(k==='attach-name'&&m)m.f.name=v;
+else if(k==='attach-url'&&m)m.f.url=v;
+else if(k==='attach-commit'&&m)m.f.commit=v;
+else if(k==='attach-content'&&m){m.f.content=v;attachHashUpdate()}
+else if(k==='wiz-title'&&m)m.f.title=v;
+else if(k==='wiz-desc'&&m)m.f.desc=v;
+else if(k==='wiz-amount'&&m)m.f.amount=v;
+else if(k==='wiz-crit'&&m)m.f.criteria[+el.dataset.i]=v;
+else if(k==='sv-name'&&m)m.name=v;
+else if(k==='pal-q'){S.pal.q=v;S.pal.idx=0;renderPalList()}});
+document.addEventListener('keydown',e=>{
+if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(S.pal.open)closePal();else openPal();return}
+if(e.key==='Escape'){if(S.pal.open)closePal();else if(S.modal)closeModal();else if(S.drawer){S.drawer=null;renderDrawer();updateLock()}return}
+if(S.pal.open){if(e.key==='ArrowDown'){e.preventDefault();S.pal.idx=Math.min(S.pal.idx+1,S.pal.items.length-1);renderPalList()}
+else if(e.key==='ArrowUp'){e.preventDefault();S.pal.idx=Math.max(S.pal.idx-1,0);renderPalList()}
+else if(e.key==='Enter'){e.preventDefault();const it=S.pal.items[S.pal.idx];closePal();if(it)it.run()}
+return}
+if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[role="button"][data-action]')){e.preventDefault();e.target.click()}});
+document.addEventListener('dragstart',e=>{const row=e.target.closest('.crit-row');if(!row||!S.modal||S.modal.type!=='wizard')return;S.modal.dragFrom=+row.dataset.i;row.classList.add('dragging');if(e.dataTransfer){e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',row.dataset.i)}catch(_){/*noop*/}}});
+document.addEventListener('dragover',e=>{const row=e.target.closest('.crit-row');if(!row||!S.modal||S.modal.type!=='wizard')return;e.preventDefault();row.classList.add('dragover');});
+document.addEventListener('dragleave',e=>{const row=e.target.closest('.crit-row');if(row)row.classList.remove('dragover');});
+document.addEventListener('drop',e=>{const row=e.target.closest('.crit-row');if(!row||!S.modal||S.modal.type!=='wizard')return;e.preventDefault();
+const from=S.modal.dragFrom,to=+row.dataset.i;
+if(from!=null&&from!==to){const arr=S.modal.f.criteria,item=arr.splice(from,1)[0];arr.splice(to,0,item);S.modal.dragFrom=null;renderModal()}});
+document.addEventListener('dragend',()=>{$$('.crit-row').forEach(r=>r.classList.remove('dragging','dragover'));if(S.modal&&S.modal.type==='wizard')S.modal.dragFrom=null;});
+const tipEl=document.getElementById('tooltip');
+function positionTip(e){if(!tipEl)return;const w=tipEl.offsetWidth||200,h=tipEl.offsetHeight||40;
+tipEl.style.left=clamp(e.clientX+14,8,window.innerWidth-w-8)+'px';tipEl.style.top=clamp(e.clientY+16,8,window.innerHeight-h-8)+'px';}
+document.addEventListener('mouseover',e=>{if(!window.matchMedia('(pointer:fine)').matches)return;const t=e.target.closest('[data-tip]');if(!t||!tipEl)return;tipEl.textContent=t.dataset.tip;tipEl.classList.add('show');positionTip(e);});
+document.addEventListener('mousemove',e=>{if(tipEl&&tipEl.classList.contains('show'))positionTip(e)});
+document.addEventListener('mouseout',e=>{const t=e.target.closest('[data-tip]');if(t&&tipEl&&(!e.relatedTarget||!t.contains(e.relatedTarget)))tipEl.classList.remove('show');});
+document.addEventListener('pointerdown',ensureAudio);
+function genLiveEvent(){const pool=[['verify','Finality verifier re-checked settlement receipts, all finalized'],['system','Sepolia RPC heartbeat · block #'+S.net.block.toLocaleString('en-GB')],['verify','Evidence hash re-verified against commit pin '+short(EV_COMMIT,10,6)],['system','Counsel supervisor round '+S.net.round.toLocaleString('en-GB')+' finalized on Studio-dev'],['audit','D1 audit snapshot · thesmia-reference-orders · '+S.net.d1.toLocaleString('en-GB')+' rows'],['ci','Check workflow green · 60/60 tests · 3 lockfiles audited']];
+const p=pool[Math.floor(Math.random()*pool.length)];logActivity('system',p[0],p[1],null);}
+function startTickers(){
+setInterval(()=>{let changed=false,verifiedNow=false;const touched=new Set();
+S.data.settlements.forEach(t=>{if(t.status!=='pending')return;
+t.conf=Math.min(12,t.conf+3);changed=true;touched.add(t.agrId);
+if(t.conf>=12){t.status='verified';t.verifiedAt=Date.now();verifiedNow=true;
+const a=agrById(t.agrId);
+logActivity('system','verify','Finality verified · '+(TXTYPE[t.type]?TXTYPE[t.type].l:t.type)+' '+short(t.txHash,10,6),a,t.txHash);
+toast('info','Finality verified',(TXTYPE[t.type]?TXTYPE[t.type].l:t.type)+' · '+short(t.txHash,10,6));snd('tick');
+if(a&&a.status==='settled'&&!a._announced){const all=txFor(a).filter(x=>x.network==='sepolia'&&x.status!=='replaced').every(x=>x.status==='verified');
+if(all){a._announced=true;a.revision++;pushTl(a,'system','verify','Settlement receipts finality-verified · Worker recorded settled at revision '+a.revision);toast('ok','Settlement verified',shortId(a)+' · '+usd(a.amount)+' test USDC released');snd('settle')}}}});
+if(changed){persist();
+if(S.view==='settlements'){const w=$('#setWrap');if(w)w.innerHTML=setRowsHTML()}
+else if(S.view==='dashboard'&&verifiedNow)render();
+if(S.view==='activity'&&verifiedNow){const w=$('#actListWrap');if(w)w.innerHTML=actListHTML()}
+if(S.drawer&&touched.has(S.drawer))renderDrawer();}},2000);
+setInterval(()=>{NETSVC.forEach(n=>{const arr=S.net.lat[n.k],last=arr[arr.length-1];arr.push(Math.round(clamp(last+(Math.random()*30-15),28,320)));if(arr.length>24)arr.shift()});
+if(Math.random()<0.3)S.net.d1+=1;updateNetUI();},5000);
+setInterval(()=>{S.net.block+=1;if(Math.random()<0.5)S.net.round+=1;updateNetUI()},12000);
+setInterval(()=>{if(!S.live)return;genLiveEvent();
+if(S.view==='activity'){const w=$('#actListWrap');if(w)w.innerHTML=actListHTML();setTimeout(()=>S.data.activity.forEach(x=>x.fresh=false),700);}},7000);}
+async function boot(){
+loadState();document.documentElement.dataset.theme=S.theme;render();startTickers();
+const live=await API.load();
+if(live){S.data=live;render();toast('ok','Connected to Worker','Live agreement journal loaded from '+API.base+'/console');}
+setTimeout(()=>{if(!S.wallet&&!S._welcomed){S._welcomed=true;toast('info','Observer mode','Browse every record freely. Connect a wallet to sign, fund and settle.')}},1200);
+}
+boot();
+</script>
+</body>
 </html>

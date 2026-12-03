@@ -3,9 +3,6 @@ import { createServer } from 'node:http';
 
 const assets = new Map([
   ['/', ['index.html', 'text/html']],
-  ['/style.css', ['style.css', 'text/css']],
-  ['/console.css', ['console.css', 'text/css']],
-  ['/workspace.mjs', ['workspace.mjs', 'text/javascript']],
   ['/wallet.mjs', ['wallet.mjs', 'text/javascript']],
 ]);
 
