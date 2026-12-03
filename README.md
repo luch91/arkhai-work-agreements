@@ -1,72 +1,76 @@
 # Thesmia
 
-Thesmia is a Builders Working Group integration with Counsel, GenLayer and Arkhai. The first agreement concerns an order API that must create one order when the client retries with the same key, including during concurrent retries.
+Thesmia demonstrates an agent work agreement for a retry-safe orders API. A payer and developer agree on acceptance criteria, the developer submits evidence, and the payer can dispute whether the work meets those criteria. GenLayer Counsel evaluates the frozen agreement and evidence. The application verifies the decision before permitting a Sepolia escrow settlement.
 
-Counsel coordinates the agreement and dispute. Penumbra supplies assessment signals. The Counsel supervisor evaluates the evidence against the accepted criteria on GenLayer. Alkahest holds the payment on Ethereum Sepolia. An authorised operator must confirm any settlement after the decision and case binding have been verified.
+The completed case used a deployed Cloudflare Worker and D1 database. Two same-key requests were sent together in each of five rounds; authenticated lookups and an independent D1 audit found one persisted order per key. The payer disputed whether client-side simultaneous dispatch proved overlapping server execution. Counsel approved the work with that limitation recorded. Both participants signed, 1 test USDC was funded, and the fulfiller received exactly 1 test USDC after arbitration and collection. This proves the deployed **reference service**, not an unrelated production orders API. Its source was committed directly, without a dedicated fix pull request.
 
-## Agreement workspace
+| Component | Role |
+| --- | --- |
+| [Agreement workspace](https://thesmia.pages.dev) | Wallet-based acceptance, evidence, dispute, review and settlement UI |
+| `app/` | Authenticated Cloudflare Worker API, D1 agreement journal and payment verification |
+| `reference-orders/` | Separately deployed orders API and D1 store |
+| `compat/studio-next/` | GenLayer contract compatibility, submission and readback tools |
+| `fixtures/order-service/` | Reproducible deficient and corrected local retry cases |
+| `evidence/reference-orders/` | Commit-pinned hosted probe, D1 audit, Counsel record and settlement replay |
 
-Use the public [Thesmia workspace](https://thesmia.pages.dev) with a wallet extension. The unchanged backend API remains at `https://arkhai-work-agreements.uhlor-metreome.workers.dev`; the Pages frontend proxies only `/api/*` to that Worker so browser traffic remains same-origin. The pilot uses Ethereum Sepolia for payments and Studio-dev for adjudication. See the [network decision](docs/product-network.md) and [operations runbook](docs/operations.md) for deployment and recovery.
+The Pages frontend proxies `/api/*` to the agreement Worker at `https://arkhai-work-agreements.uhlor-metreome.workers.dev`. The order API has its own Worker and database. Payments and attestations use Ethereum Sepolia; adjudication uses GenLayer Studio-dev. This is a testnet demonstration.
 
-For local development with Node.js 24, run `npm ci`, `npm --prefix compat/studio-next ci --ignore-scripts`, `npm run app:migrate` and `npm run app:dev`. Run `node scripts/check-hosted-app.mjs <origin>` to check the deployed or local API through agreement acceptance.
+## Quick start
 
-## Local checks
-
-Run `npm run check:security` to audit the root, isolated Studio-dev SDK and compatibility frontend dependency trees, including tooling. The settlement operator uses Viem with pinned Alkahest ABI artefacts; it no longer installs the Alkahest SDK or its vulnerable Zod 3 dependency.
-
-To preview the frontend against the hosted testnet API, run `npm run app:preview` and open `http://localhost:4173`. This server forwards `/api/*` to the existing Worker, including wallet sign-in. Actions affect hosted testnet agreements. The browser fixture server is for automated tests and does not provide an API connection.
-
-Use Node.js 24 and Git. Run `npm ci`, then `npm run check` from this repository. The checks cover the writing policy, local order API regressions, dispute evidence and receipt verification. They run without credentials.
-
-To reproduce the disputed fix and verify the live GenLayer verdict from a full clone, run:
+Use Node.js 24, npm and Git. No credentials are needed for the local checks.
 
 ```sh
+npm ci
 npm --prefix compat/studio-next ci --ignore-scripts
+npm run check
+npm run check:security
+```
+
+`npm run check` runs the writing check and 60 tests covering order retries, signed agreements, evidence binding, adjudication mapping and payment verification. The security command audits all three lockfiles, including the compatibility frontend. GitHub's [Check workflow](.github/workflows/check.yml) runs these gates on pushes and pull requests.
+
+For a local agreement API, apply D1 migrations and start Wrangler:
+
+```sh
+npm run app:migrate
+npm run app:dev
+```
+
+For a frontend preview against the **hosted testnet API**, run `npm run app:preview` and open `http://localhost:4173`. Wallet actions in that preview affect hosted testnet agreements. See [operations](docs/operations.md) before deploying or using funded flows.
+
+## Reproduce the order dispute
+
+The local fixture demonstrates why sequential retry tests are insufficient:
+
+```sh
 npm run demo:dispute
 ```
 
-Sequential retries persist one order. The competing requests in the deficient fixture persist two. The demo verifies the pinned fixture, reproduces the failure, checks the finalized Studio-dev transaction and prints the rationale stored by the supervisor. The adjudication uses synthetic escrow identifiers. The separately verified historical Alkahest collection is documented below.
+It reproduces the deficient implementation's concurrent duplicate and verifies the historical GenLayer decision. The fixture's adjudication uses synthetic escrow identifiers; it is separate from the signed hosted case.
 
-The evidence snapshot uses version 1, UTF-8 JSON, fixed property ordering, evidence sorted by ID and SHA-256. The digest binds the exact snapshot bytes. Evidence provenance and content verification still depend on the system or verifier that supplied the records.
+The hosted reference service's [API contract and deployment instructions](reference-orders/README.md) describe its bearer-token configuration and D1 binding. The dispatch-only [GitHub Actions proof workflow](.github/workflows/order-api-proof.yml) reads `ORDER_API_BASE_URL` and `ORDER_API_DEPLOY_COMMIT` repository variables plus the `ORDER_API_TOKEN` secret. It generates fresh keys, sends two same-key POSTs together, performs a sequential retry and reads the stored rows. Its report is a CI artifact; adjudication uses the separately published, commit-pinned JSON and hash. Client dispatch timing alone does not prove server execution overlap.
 
-Run `npm run audit:collection` to verify the historical Counsel Sepolia collection against a public RPC. It checks chain ID, transaction success, finality, the canonical block, the escrow and fulfilment IDs, and the exact USDC transfer. `SEPOLIA_RPC_URL` can point to another archival Sepolia RPC.
+The completed case is documented in [hosted order adjudication](docs/hosted-order-adjudication.md). The public [probe](evidence/reference-orders/47075345145-probe.json), [D1 audit](evidence/reference-orders/47075345145-d1-audit.json) and [signed settlement replay](evidence/reference-orders/47075345145-funded-settlement.json) bind the agreement, source commit, real escrow and fulfilment UIDs, Counsel input and final payout. The [proof run](https://github.com/luch91/arkhai-work-agreements/actions/runs/47075345145) and [final Check run](https://github.com/luch91/arkhai-work-agreements/actions/runs/47119752090) are public.
 
-Run `node scripts/verify-supervisor.mjs <query.json>` to read and verify a Studionet Counsel decision. Supply the supervisor `address`, `submitter`, `transactionId` and the `envelope` returned by Counsel's `createSupervisionEnvelope`. Run this with a query produced from the stored case. The command requires no wallet and performs read-only RPC calls.
+To recheck the adjudication-only transaction without signing, run:
 
-See the [Phase 0 audit](docs/phase-0-audit.md) for pinned upstream revisions, network checks and open release gates.
+```sh
+node scripts/verify-hosted-order-adjudication.mjs evidence/reference-orders/47075345145-adjudication-job.json evidence/reference-orders/47075345145-adjudication-result.json
+```
 
-The [Studio-dev compatibility report](docs/studio-next-compatibility.md) records the GenVM v0.4 source ports, isolated release candidates and fee tests.
+The signed settlement replay is `node scripts/verify-phase-two-settlement.mjs hosted 18818732-167b-4d33-93f1-4d8766df7cbe`; it requires the isolated local case D1 journal and public RPC access. The committed JSON retains its verified result for readers without that journal.
 
-See [lifecycle verification](docs/lifecycle-verification.md) for the deficient-fix adjudication and the fresh Sepolia operator flow.
+## Decision and payment rules
 
-The [hosted order adjudication](docs/hosted-order-adjudication.md) uses a deployed reference order API, a GitHub Actions concurrency probe, an independent D1 count and finalized GenLayer decisions. The later signed testnet case funded 1 test USDC and settled it after Counsel approved the disputed work. The earlier adjudication-only case remains separate and had no payment. Neither case claims behavior of an unrelated production orders API.
+Counsel evaluates each accepted criterion against frozen evidence references. The Worker checks that findings cite supplied, hash-verified evidence and cover every criterion. `FULFILLED` can enable oracle arbitration and collection; `NOT_FULFILLED` follows the agreed refund policy; `INDETERMINATE` enters manual review and does not reserve a release. A raw Counsel verdict alone cannot trigger payment. The [hosted case record](docs/hosted-order-adjudication.md) gives the exact criteria, objections, limitations and transactions.
 
-The [requirements traceability matrix](docs/requirements-traceability.md) maps every applicable handover requirement to source, automated, deployed and live-chain evidence. It also distinguishes fixture coverage from live financial execution and records the remaining gates; the project is not declared demo-ready while those gates remain.
+Private signing keys stay outside this repository. The Windows pilot scripts read protected role credentials from a local DPAPI vault and journal transaction hashes before broadcasting. Do not rerun a pending payment with a new journal or substitute a transaction hash. For deployment, signer configuration, recovery and read-only checks, follow the [operations runbook](docs/operations.md).
 
-## Current pilot status
+## Documentation
 
-The published dashboard is at [Thesmia](https://thesmia.pages.dev). The [readiness report](docs/final-readiness.md) indexes the finalized testnet release: 144 hosted browser passes, clean full dependency audits, independently verified expiry reclaim and new hosted rejected refund. PR 1 is merged and the published files match main. The release is ready for demo-video preparation. The older pilot receipts below remain historical evidence.
+- [Hosted reference API](reference-orders/README.md): behavior, deployment and proof limits.
+- [Hosted signed case](docs/hosted-order-adjudication.md): agreement, evidence, Counsel result and settlement.
+- [Operations](docs/operations.md): Cloudflare deployment, secrets, payment controls and recovery.
+- [Network and contract choices](docs/product-network.md): Sepolia, GenLayer and pinned interfaces.
+- [Evidence and historical reports](docs/README.md): audit trail and earlier pilot cases.
 
-The hosted pilot agreement has finalized funding of 1 test USDC in the Sepolia Alkahest escrow. The replacement Studio-dev supervisor is pinned in the application configuration. See the [release matrix](docs/release-matrix.md) for the agreement, funding receipt, deployment records and remaining verification work.
-
-The funded pilot is now `settled` at agreement revision 25. Its immutable evidence snapshot, fresh Penumbra assessments, structured Counsel recovery decision, Alkahest arbitration and exact 1 test USDC collection are recorded in the [lifecycle evidence](compat/studio-next/evidence/pilot-lifecycle-verification.json). The original revision-19 `manual_review` decision remains in append-only history; it was not edited or treated as settlement authority.
-
-Agent operators can run `node scripts/agent-fulfilment.mjs` with the trusted workspace origin, agreement ID and a private local journal path. Bind the existing fulfiller signer through `SEPOLIA_OPERATOR_KEY` and set the authorised `SEPOLIA_MAX_GAS_WEI`. The command uses the saved fulfilment record and hosted reservation. Keep the journal for recovery and rerun with the same path until the original hash reaches finality.
-
-For the existing Windows testnet pilot, use `scripts/agent-pilot-fulfilment.ps1` with a private journal path. It opens the original fulfiller credential from the Windows DPAPI vault under the provisioning user account. Add `-Inspect` to verify the hosted acceptance and read the fulfilment without reserving or broadcasting a transaction.
-
-Authenticated post-fulfilment actions use `scripts/agent-pilot-actions.ps1`. The wrapper opens only the selected DPAPI-protected role credential, while `agent-agreement-actions.mjs` authenticates the exact participant and sends idempotency-keyed evidence, dispute or response actions. Signing material is removed from the process environment and never appears in the action file or API response.
-
-After a verified Counsel approval, `scripts/agent-pilot-payment.ps1 -Step arbitrate` and `-Step collect` execute the reserved Worker calls with the existing oracle and fulfiller credentials. Each command writes the transaction hash and exact reservation to a private DPAPI-vault journal before broadcast, reports the same hash to the Worker, and independently verifies finality. Collection additionally checks the fulfiller's block-to-block USDC balance increase.
-
-The funded pilot's first bound Counsel run is recorded in `compat/studio-next/evidence/pilot-lifecycle-verification.json`. Its raw approval lacked the required cited criterion records, so the Worker correctly persisted `manual_review` and sent no settlement transaction. A distinct retry against the unchanged frozen snapshot used the structured supervisor and returned two complete criterion findings with frozen evidence IDs and hashes. Only the Worker's resulting revision-21 `release_ready` state enabled settlement.
-
-Structured adjudication recovery preserves that revision-19 decision in `decisionHistory` and creates a new Counsel-only job only when the oracle confirms the exact prior transaction. Counsel findings use criterion number, explicit result, exact frozen evidence URLs, and the Worker's resolved evidence IDs and content hashes. Any missing criterion, citation, malformed result or contradiction remains indeterminate.
-
-The funded pilot's fulfilment was submitted and independently verified on Sepolia. The canonical record binds the idempotent order-handler patch, concurrent retry report, agreement `6f61265a-56d1-4988-942b-ce976c56cba0`, accepted terms hash and funded escrow. Transaction `0xfde22e2784feb88a5780bebafe781103357df261781f7acfe3155a3e99787929` created fulfilment UID `0x882e14e485214cbe37c03be1d43dfe54ee43d0ea7a08de78a5135c8fbd3242a6`. The Worker verified finality and advanced the agreement to `under_review`.
-
-Settlement used arbitration transaction `0xebb8bc43b9af61409aae9e6b8f01c08b896def490fc950b369086dd0a38e2250` and collection transaction `0xba3831bf3d41cea1b77f7b8ed49289793769f80c0889e98b5263522c968664e4`. Independent finalized-state reads matched the actual escrow and fulfilment, confirmed escrow revocation, and measured the accepted fulfiller's USDC balance changing from 0 to 1,000,000 base units in collection block 12208979.
-
-Run `node scripts/verify-pilot-settlement.mjs` for a read-only reconciliation of production D1, finalized Counsel, the Sepolia arbitration and collection receipts, and the fulfiller's block-to-block USDC balance increase. Set `SEPOLIA_VERIFY_RPC_URL` to a trusted public or authenticated archival Sepolia endpoint when the default endpoint is unavailable. The command does not sign or broadcast a transaction.
-
-The earlier revision-19 `manual_review` transition is also the live protected-outcome proof required by the handover. Its finalized but structurally unverifiable Counsel result caused no arbitration or collection; a historical Sepolia read at the persistence timestamp showed the full 1 test USDC still held by the unrevoked escrow. A distinct live expiry case now has a [verified refund proof](compat/studio-next/evidence/handover-expiry-verified.json), including both signatures, the original receipts, actual expiry, escrow revocation and exactly 1 test USDC returned to its payer.
+Historical evidence files and reports are retained so commit-pinned references, test fixtures and prior settlement claims remain verifiable. Local build output, credentials, journals and creative production files are excluded by `.gitignore`.
