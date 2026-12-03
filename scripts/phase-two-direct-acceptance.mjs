@@ -128,7 +128,7 @@ async function payment(step, role) {
   const operator = fileURLToPath(new URL('./agent-payment.mjs', import.meta.url));
   const journal = join(vault, `${runLabel}-${step}.json`);
   for (let attempt = 0; attempt < 45; attempt++) {
-    const result = spawnSync(process.execPath, ['--use-system-ca', operator, endpoint, id, step, journal], { encoding: 'utf8', timeout: 100_000,
+    const result = spawnSync(process.execPath, ['--use-system-ca', operator, endpoint, id, step, journal], { encoding: 'utf8', timeout: 180_000,
       env: { ...process.env, SEPOLIA_OPERATOR_KEY: keys[role], SEPOLIA_MAX_GAS_WEI: '100000000000000',
         SEPOLIA_RPC_URL: 'https://ethereum-sepolia-rpc.publicnode.com', SEPOLIA_VERIFY_RPC_URL: 'https://sepolia.gateway.tenderly.co' } });
     if (result.stdout) process.stdout.write(result.stdout);
@@ -138,7 +138,8 @@ async function payment(step, role) {
       if (error.code === 'ENOENT') return false;
       throw error;
     });
-    const transient = /TimeoutError|UND_ERR_CONNECT_TIMEOUT|HTTP 5(?:02|03|04)/.test(result.stderr ?? '');
+    const transient = result.error?.code === 'ETIMEDOUT'
+      || /TimeoutError|UND_ERR_CONNECT_TIMEOUT|ECONNRESET|HTTP 5(?:02|03|04)/.test(result.stderr ?? '');
     assert(result.status === 2 || result.stderr?.includes('Independent finality verification is pending') || (hasJournal && transient),
       `Stop automatic retries for ${step} (exit ${result.status}): ${(result.stderr ?? '').slice(-1200)} Reconcile the payment journal.`);
     await delay(30_000);
