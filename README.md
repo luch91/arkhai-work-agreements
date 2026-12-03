@@ -15,6 +15,8 @@ The completed case used a deployed Cloudflare Worker and D1 database. Two same-k
 
 The Pages frontend proxies `/api/*` to the agreement Worker at `https://arkhai-work-agreements.uhlor-metreome.workers.dev`. The order API has its own Worker and database. Payments and attestations use Ethereum Sepolia; adjudication uses GenLayer Studio-dev. This is a testnet demonstration.
 
+The console design is the authenticated workspace at the site root. Its top navigation, agreement rail, record panels and light or dark theme use the existing signed API routes. Theme preference is stored in the browser. The browser cannot write decisions, receipts or the agreement journal as a whole; each action goes through its role-checked Worker route and the payment verifier.
+
 ## Quick start
 
 Use Node.js 24, npm and Git. No credentials are needed for the local checks.

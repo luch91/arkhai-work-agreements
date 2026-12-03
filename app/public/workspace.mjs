@@ -1,6 +1,20 @@
 import { ensureSepolia, discoverWallets, walletError, SEPOLIA_CHAIN_ID } from './wallet.mjs';
 
 const byId = id => document.getElementById(id);
+const themeKey = 'thesmia.theme';
+const themeToggle = byId('theme-toggle');
+function setTheme(value) {
+  const theme = value === 'light' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = theme;
+  themeToggle.setAttribute('aria-pressed', String(theme === 'light'));
+  themeToggle.setAttribute('aria-label', `Switch to ${theme === 'light' ? 'dark' : 'light'} theme`);
+  themeToggle.textContent = theme === 'light' ? '☾' : '☀';
+  try { localStorage.setItem(themeKey, theme); } catch { /* Storage may be unavailable. */ }
+}
+let preferredTheme = 'dark';
+try { preferredTheme = localStorage.getItem(themeKey) || 'dark'; } catch { /* Storage may be unavailable. */ }
+setTheme(preferredTheme);
+themeToggle.onclick = () => setTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
 const record = byId('record');
 const tokenKey = 'arkhai.session';
 let token = sessionStorage.getItem(tokenKey);
