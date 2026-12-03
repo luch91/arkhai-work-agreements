@@ -52,7 +52,8 @@ test('the built AppKit picker opens and closes without authenticating a session'
   await expect(modal).toBeVisible({ timeout: 30000 });
   await expect(modal.getByText('Connect Wallet', { exact: false }).first()).toBeVisible({ timeout: 15000 });
   await page.keyboard.press('Escape');
-  await expect(modal).not.toBeVisible();
+  // AppKit keeps an empty custom-element host mounted after closing.
+  await expect(modal.getByRole('alertdialog')).toHaveCount(0);
   await expect(page.locator('.addrchip')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
