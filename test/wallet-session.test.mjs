@@ -23,6 +23,7 @@ function fixture({ reject, changed = false, trackingFails = false } = {}) {
     if (url.endsWith('challenge')) return Response.json({ id: 'once', message: 'Exact Worker challenge' });
     if (url.endsWith('verify')) return Response.json({ id: 'agent', wallet: owner, token: 'session-token' });
     assert.equal(opts.headers.authorization, 'Bearer session-token');
+    if (url.endsWith('/me')) return Response.json({ id: 'agent', wallet: owner });
     if (url.includes('/payment/')) return Response.json({ queuedJob: { id: 'reserved', intent: { from: owner, to: owner, data: '0x', value: '0x0' } } });
     if (url.includes('/track/')) return trackingFails ? Response.json({ error: 'Unavailable' }, { status: 503 }) : Response.json({});
     throw new Error('Unexpected request ' + url);
@@ -36,6 +37,23 @@ test('wallet signs the Worker challenge before authenticating and clears on acco
   assert(f.calls.indexOf('personal_sign') < f.calls.indexOf('/api/auth/verify'));
   f.listeners.get('accountsChanged')([]);
   assert.equal(f.session.identity, null);
+  assert.equal(f.saved.has('arkhai.session'), false);
+});
+test('reload restores the saved session without a signature or account permission prompt', async () => {
+  const f = fixture();
+  await f.session.connect(f.provider);
+  const before = f.calls.length;
+  const restored = createSession({
+    storage: { getItem: k => f.saved.get(k), setItem: (k,v) => f.saved.set(k,v), removeItem: k => f.saved.delete(k) },
+    fetcher: async (url, opts) => {
+      assert.equal(url, '/api/me');
+      assert.equal(opts.headers.authorization, 'Bearer session-token');
+      return Response.json({ id: 'agent', wallet: owner });
+    },
+  });
+  assert.equal((await restored.restore(f.provider)).wallet, owner);
+  assert.deepEqual(f.calls.slice(before), ['eth_accounts', 'eth_chainId']);
+  restored.disconnect();
   assert.equal(f.saved.has('arkhai.session'), false);
 });
 test('rejected signature and changed signing account never authenticate', async () => {

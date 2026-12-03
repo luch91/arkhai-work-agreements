@@ -15,7 +15,7 @@ The completed case used a deployed Cloudflare Worker and D1 database. Two same-k
 
 The Pages frontend proxies `/api/*` to the agreement Worker at `https://arkhai-work-agreements.uhlor-metreome.workers.dev`. The order API has its own Worker and database. Payments and attestations use Ethereum Sepolia; adjudication uses GenLayer Studio-dev. This is a testnet demonstration.
 
-The site root serves the supplied console design. Before sign-in it shows read-only demonstration records. Reown AppKit with the Wagmi adapter provides the wallet picker, including browser wallets and mobile WalletConnect. Connect a wallet, switch to Sepolia and sign the Worker challenge to load your persisted agreements. Existing agreement signatures, payment reservations, transaction tracking and verification refresh use the authenticated Worker routes. Account or network changes clear the session. The role selector changes the view; the authenticated wallet determines authority. Draft creation, evidence submission and dispute authoring in the replacement console are not connected yet. No browser timer can approve evidence, finalize a decision or settle a live payment.
+The site root serves the supplied console design. Before sign-in it shows read-only demonstration records. Reown AppKit with the Wagmi adapter provides the wallet picker, including browser wallets and mobile WalletConnect. Connect a wallet, switch to Sepolia and sign the Worker challenge to load your persisted agreements. Existing agreement signatures, payment reservations, transaction tracking and verification refresh use the authenticated Worker routes. Reloads restore the wallet transport and the existing Worker session without another signature while that session remains valid. The visible Disconnect button clears the saved session and disconnects the wallet transport. Account or network changes clear the session. The role selector changes the view; the authenticated wallet determines authority. Draft creation, evidence submission and dispute authoring in the replacement console are not connected yet. No browser timer can approve evidence, finalize a decision or settle a live payment.
 
 `app/wallet-config.json` contains the public Reown project ID and canonical origin. Allowlist `thesmia.pages.dev` in that project's Reown dashboard; its metadata URL must match the actual site. Domain verification does not override wallet security classifications. Email, social login, swaps, onramp and analytics are disabled. Connecting the AppKit transport does not authenticate a Worker session; the user must still sign the one-time challenge.
 
@@ -32,7 +32,7 @@ npm run check
 npm run check:security
 ```
 
-`npm run check` runs the writing check and 64 tests covering order retries, signed agreements, evidence binding, adjudication mapping and payment verification. The security command audits all three lockfiles, including the compatibility frontend. GitHub's [Check workflow](.github/workflows/check.yml) runs these gates on pushes and pull requests.
+`npm run check` runs the writing check and 65 tests covering order retries, signed agreements, evidence binding, adjudication mapping and payment verification. The security command audits all three lockfiles, including the compatibility frontend. GitHub's [Check workflow](.github/workflows/check.yml) runs these gates on pushes and pull requests.
 
 For a local agreement API, apply D1 migrations and start Wrangler:
 

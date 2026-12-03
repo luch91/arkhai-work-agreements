@@ -43,8 +43,36 @@ export function createSession({ fetcher = fetch, storage = sessionStorage, onDis
     const encoded = [...new TextEncoder().encode(message)].map(byte => byte.toString(16).padStart(2, '0')).join('');
     return selected.request({ method: 'personal_sign', params: [`0x${encoded}`, owner] });
   };
+  function bind(selected) {
+    unbind();
+    provider = selected;
+    const accountsChanged = values => { if (values?.[0]?.toLowerCase() !== identity?.wallet) disconnect('Wallet account changed. Connect again.'); };
+    const chainChanged = chain => { if (chain.toLowerCase() !== '0xaa36a7') disconnect('Wallet network changed. Connect on Sepolia again.'); };
+    selected.on?.('accountsChanged', accountsChanged);
+    selected.on?.('chainChanged', chainChanged);
+    unbind = () => { selected.removeListener?.('accountsChanged', accountsChanged); selected.removeListener?.('chainChanged', chainChanged); };
+  }
   return {
     request, disconnect,
+    get hasSavedSession() { return Boolean(token); },
+    async restore(selected) {
+      if (!token || !selected) return null;
+      const run = generation;
+      const response = await request('me').catch(error => {
+        if (/expired|sign in|HTTP 401/i.test(error.message)) disconnect('Your sign-in expired. Connect again.');
+        throw error;
+      });
+      const accounts = await selected.request({ method: 'eth_accounts' });
+      const chain = await selected.request({ method: 'eth_chainId' });
+      if (run !== generation) return null;
+      if (accounts?.[0]?.toLowerCase() !== response.wallet?.toLowerCase() || chain.toLowerCase() !== '0xaa36a7') {
+        disconnect('The saved session no longer matches your wallet. Connect again.');
+        return null;
+      }
+      identity = { id: response.id, wallet: response.wallet.toLowerCase() };
+      bind(selected);
+      return identity;
+    },
     cancelConnect() { generation++; },
     get identity() { return identity; },
     async connect(selected) {
@@ -63,16 +91,10 @@ export function createSession({ fetcher = fetch, storage = sessionStorage, onDis
         if (active?.[0]?.toLowerCase() !== owner.toLowerCase()) throw new Error('Wallet account changed during sign-in. Try again.');
         const signed = await request('auth/verify', { id: challenge.id, signature });
         if (generation !== run) throw new Error('Wallet connection was cancelled.');
-        unbind();
         token = signed.token;
         identity = { id: signed.id, wallet: signed.wallet.toLowerCase() };
-        provider = selected;
         storage.setItem('arkhai.session', token);
-        const accountsChanged = values => { if (values?.[0]?.toLowerCase() !== identity?.wallet) disconnect('Wallet account changed. Connect again.'); };
-        const chainChanged = chain => { if (chain.toLowerCase() !== '0xaa36a7') disconnect('Wallet network changed. Connect on Sepolia again.'); };
-        selected.on?.('accountsChanged', accountsChanged);
-        selected.on?.('chainChanged', chainChanged);
-        unbind = () => { selected.removeListener?.('accountsChanged', accountsChanged); selected.removeListener?.('chainChanged', chainChanged); };
+        bind(selected);
         return identity;
       } finally { connecting = false; }
     },

@@ -465,6 +465,22 @@ pre.code{font:400 10.5px/1.65 var(--mono);color:var(--tx2);background:var(--bg0)
 @media (max-width:640px){.tr{grid-template-columns:28px minmax(0,1fr) 100px 30px;gap:8px;padding:11px 12px}.tbl:not(.ledgrid) .tr .t-amt,.tbl:not(.ledgrid) .tr .t-upd{display:none}.t-title span::after{content:attr(data-mob);display:block;color:var(--tx3)}.ledgrid .tr{grid-template-columns:minmax(0,1.3fr) 84px 100px;gap:8px}.ledgrid .tr .hide-s{display:none}.evgrid{grid-template-columns:1fr}.metagrid,.parties,.ledger,.u-grid2{grid-template-columns:1fr}.vhead h1{font-size:18px}.hero-l,.hero-r{padding:16px}.stp{width:46px}.stp span{font-size:7.5px}.m-b{max-height:58vh}.fn-row{grid-template-columns:84px 1fr 36px}.kpis .kpi:last-child{grid-column:span 2}.testnet{display:none}.wordmark{font-size:18px}}
 @media (max-width:460px){.wordmark .wm-t{display:none}.topsearch{padding:7px 9px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}}
+/* Responsive console surfaces, including authenticated wallet controls. */
+.grid2>*,.grid3>*,.hero>*,.kpis>*,.evgrid>*{min-width:0}
+.hash,.mv,.tm,.tx-m,.dmeta{min-width:0;overflow-wrap:anywhere}
+.card-h{flex-wrap:wrap}.chartwrap svg{display:block;max-width:100%}
+.evrow,.txrow{flex-wrap:wrap}.ev-a{flex-wrap:wrap}.ec-f .u-right{margin-left:0}
+.dr-body{min-height:0}.dr-tabs{overflow-x:auto;flex-shrink:0}.dr-head,.dr-acts{flex-shrink:0}
+.dr-acts{max-height:34vh;overflow-y:auto}.drawer .hash{max-width:100%;flex-wrap:wrap}
+.dhead{flex-wrap:wrap}.m-b{overflow-x:hidden}.rr b{min-width:0;overflow-wrap:anywhere}
+.fn-row{min-width:0}.fn-track{min-width:0}.netrow .ns{overflow-wrap:anywhere}
+.tr{grid-template-columns:30px minmax(0,2.4fr) 132px minmax(0,1.3fr) 90px 76px 90px 22px;gap:10px}
+.ledgrid .tr{grid-template-columns:90px minmax(0,1.2fr) minmax(0,1.4fr) 84px 80px minmax(0,1.2fr) 100px}
+@media(max-width:1200px){.walletzone>.roleseg{display:none}.topsearch{min-width:120px}}
+@media(max-width:1080px){.tr{grid-template-columns:30px minmax(0,1fr) 132px 90px 80px 22px}.ledgrid .tr{grid-template-columns:85px minmax(0,1fr) 80px 85px minmax(0,1fr) 100px}}
+@media(max-width:900px){.grid3[style*="grid-template-columns"]{grid-template-columns:minmax(0,1fr)!important}.tb-main{gap:6px}.topsearch{min-width:0}.walletzone{min-width:0;margin-left:auto}.disconnect-btn{padding:6px 8px}.grid2,.grid3{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.tr{grid-template-columns:24px minmax(0,1fr) 102px 18px;gap:6px}.ledgrid .tr{grid-template-columns:minmax(0,1fr) 64px 96px;gap:6px}.card-b{padding:12px}.card-h{padding:12px}.hero-l,.hero-r{padding:14px}.c-head{flex-wrap:wrap}.c-text{min-width:160px}.c-find{padding-left:13px}.evrow .ev-a{width:100%}.ev-t{min-width:160px}.hash{font-size:9.5px}.fn-row{grid-template-columns:75px minmax(0,1fr) 32px;gap:6px}.netrow{flex-wrap:wrap}.netrow>div{min-width:0;flex:1}.legend{margin-left:0}.toolbar .search{min-width:0;flex-basis:100%}.pal-in input{min-width:0}.pi-sub{max-width:35%;overflow:hidden;text-overflow:ellipsis}.dr-id{gap:5px}.stp{width:38px}.stp span{font-size:7px}.dr-tabs button{padding:10px}.toasts{right:10px;bottom:10px;max-width:calc(100vw - 20px)}}
+@media(max-width:380px){.tb-main{padding:0 8px;gap:5px}.walletzone .btn{font-size:11px;padding:7px}.iconbtn{width:30px;height:32px}.topsearch{padding:7px}.wordmark .sig{width:24px;height:24px}.k-top{font-size:9px;letter-spacing:0}.kpi{padding:12px}.k-sub{font-size:9px}.k-spark{opacity:.35}}
 </style>
 </head>
 <body>
@@ -482,7 +498,7 @@ pre.code{font:400 10.5px/1.65 var(--mono);color:var(--tx2);background:var(--bg0)
 <script type="module">
 import { createSession } from "./session.mjs";
 import { walletError } from "./wallet.mjs";
-import { connectWallet, disconnectWallet, setWalletTheme, closeWalletPicker } from "./connector.mjs";
+import { connectWallet, disconnectWallet, setWalletTheme, closeWalletPicker, restoreWallet } from "./connector.mjs";
 import { projectRecords } from "./records.mjs";
 'use strict';
 /* ============ LEGACY PURGE · the old design cannot survive this boot ============ */
@@ -785,7 +801,7 @@ $('#topbar').innerHTML=`<div class="tb-main">
 <span class="netpill gen"><i></i>Studio-dev <b id="npRound">r${S.wallet?'configured':S.net.round.toLocaleString('en-GB')}</b></span>
 <button class="iconbtn" data-action="theme" aria-pressed="${S.theme==='light'}" data-tip="${S.theme==='light'?'Light mode. Click for dark':'Dark mode. Click for light'}" aria-label="Toggle color theme">${ic(S.theme==='light'?'moon':'sun',15)}</button>
 <button class="iconbtn" data-action="sound" aria-pressed="${S.sound}" data-tip="${S.sound?'Sound on. Click to mute all':'Muted. Click to unmute'}" aria-label="Toggle sound">${ic(S.sound?'vol':'volX',15)}</button>
-<div class="walletzone">${w?`<div class="roleseg" role="group" aria-label="Role view">${Object.entries(ROLES).map(([r,o])=>`<button data-action="role" data-role="${r}" class="${S.role===r?'on':''}" data-tip="${esc(PARTIES[o.party].name)}">${o.label}</button>`).join('')}</div><span class="addrchip" data-tip="${esc(w.provider)} · ${esc(addr)}"><span class="av"></span>${short(addr,6,4)}</span><button class="iconbtn" data-action="disconnect" data-tip="Disconnect wallet" aria-label="Disconnect wallet">${ic('x',14)}</button>`:`<button class="btn btn-pri" data-action="connect">${ic('wallet',14)} Connect wallet</button>`}</div></div>
+<div class="walletzone">${w?`<div class="roleseg" role="group" aria-label="Role view">${Object.entries(ROLES).map(([r,o])=>`<button data-action="role" data-role="${r}" class="${S.role===r?'on':''}" data-tip="${esc(PARTIES[o.party].name)}">${o.label}</button>`).join('')}</div><span class="addrchip" data-tip="${esc(w.provider)} · ${esc(addr)}"><span class="av"></span>${short(addr,6,4)}</span><button class="btn btn-sm btn-ghost disconnect-btn" data-action="disconnect" aria-label="Disconnect wallet">${ic('x',14)} Disconnect</button>`:`<button class="btn btn-pri" data-action="connect">${ic('wallet',14)} Connect wallet</button>`}</div></div>
 <nav class="navtabs" aria-label="Workspace sections">${NAV_ITEMS.map(([v,i,l])=>`<button data-action="goto" data-view="${v}" class="${S.view===v?'on':''}" ${S.view===v?'aria-current="page"':''}>${ic(i,15)}${l}${c[v]!=null?`<span class="cnt">${c[v]}</span>`:''}</button>`).join('')}</nav>`;}
 function updateNetUI(){const b=$('#npBlock');if(b)b.textContent='#'+S.net.block.toLocaleString('en-GB');const r=$('#npRound');if(r)r.textContent='r'+S.net.round.toLocaleString('en-GB');const nr=$('#netRows');if(nr)nr.innerHTML=netRowsHTML();}
 function render(){const ae=document.activeElement,fk=ae&&ae.dataset?ae.dataset.focus:null;
@@ -1457,6 +1473,7 @@ function startTickers(){setInterval(()=>{
 },15000);}
 async function boot(){
 loadState();document.documentElement.dataset.theme=S.theme;render();startTickers();
+if(session.hasSavedSession){liveBusy=true;try{const saved=await restoreWallet();const identity=saved?await session.restore(saved.provider):null;if(identity){S.wallet={provider:saved.name,address:identity.wallet};S.data={agreements:[],evidence:[],settlements:[],activity:[]};render();await refreshLive();}}catch(e){toast("warn","Could not restore wallet",e.message);}finally{liveBusy=false;}}
 const live=null;
 if(live){S.data=live;render();toast('ok','Connected to Worker','Live agreement journal loaded from '+API.base+'/console');}
 setTimeout(()=>{if(!S.wallet&&!S._welcomed){S._welcomed=true;toast('info','Observer mode','Browse every record freely. Connect a wallet to sign, fund and settle.')}},1200);

@@ -64,6 +64,7 @@ test('installed wallet authenticates with the Worker and replaces demonstration 
   await page.route('**/wallet-kit/reown.js', route => route.fulfill({ contentType: 'text/javascript', body: `
     export function createConnector(){return {
       connect:async()=>({provider:window.ethereum,name:'MetaMask'}),
+      restore:async()=>({provider:window.ethereum,name:'MetaMask'}),
       disconnect:async()=>{},setTheme:()=>{}
     }}
   ` }));
@@ -82,16 +83,43 @@ test('installed wallet authenticates with the Worker and replaces demonstration 
     const bodies = {
       '/api/auth/challenge': { id: 'challenge', message: 'Worker authentication challenge' },
       '/api/auth/verify': { id: 'agent', wallet: '0x1111111111111111111111111111111111111111', token: 'fixture-session' },
+      '/api/me': { id: 'agent', wallet: '0x1111111111111111111111111111111111111111' },
       '/api/agreements': [],
     };
     await route.fulfill({ status: bodies[path] ? 200 : 404, contentType: 'application/json', body: JSON.stringify(bodies[path] || {}) });
   });
   await page.reload();
   await page.locator('[data-action="connect"]').click();
-  await expect(page.locator('.addrchip')).toContainText('0x1111');
+  await expect(page.getByRole('button', { name: 'Disconnect wallet', exact: true })).toBeVisible();
   await expect(page.locator('.hero')).toHaveCount(0);
   expect(seen).toContain('/api/auth/verify');
   expect(seen).toContain('/api/agreements');
+  const signatures = seen.filter(p => p === '/api/auth/verify').length;
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Disconnect wallet', exact: true })).toBeVisible();
+  expect(seen.filter(p => p === '/api/auth/verify').length).toBe(signatures);
   await page.locator('[data-action="disconnect"]').click();
   await expect(page.locator('[data-action="connect"]')).toBeVisible();
+  await page.reload();
+  await expect(page.locator('[data-action="connect"]')).toBeVisible();
+  await expect(page.locator('[data-action="disconnect"]')).toHaveCount(0);
+});
+
+test('all console views and record tabs fit the viewport', async ({ page }) => {
+  const checkWidth = async () => {
+    const size = await page.evaluate(() => ({width:innerWidth,body:document.body.scrollWidth,main:document.querySelector('main').scrollWidth}));
+    expect(size.body).toBeLessThanOrEqual(size.width + 1);
+    expect(size.main).toBeLessThanOrEqual(size.width + 1);
+  };
+  for (const view of ['dashboard','agreements','evidence','settlements','activity']) {
+    await page.locator(`.navtabs [data-view="${view}"]`).click();
+    await checkWidth();
+  }
+  await page.locator('.navtabs [data-view="dashboard"]').click();
+  await page.locator('.hero [data-action="drawer-open"]').click();
+  for (const tab of ['overview','evidence','payment','timeline']) {
+    await page.locator(`.dr-tabs [data-tab="${tab}"]`).click();
+    const sizes = await page.locator('#drBody').evaluate(el => ({client:el.clientWidth,scroll:el.scrollWidth}));
+    expect(sizes.scroll).toBeLessThanOrEqual(sizes.client + 1);
+  }
 });

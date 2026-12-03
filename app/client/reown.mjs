@@ -1,7 +1,7 @@
 import { createAppKit } from '@reown/appkit';
 import { WagmiAdapter } from '@reown/appkit-adapter-wagmi';
 import { sepolia } from '@reown/appkit/networks';
-import { getAccount, watchAccount, disconnect } from '@wagmi/core';
+import { getAccount, watchAccount, disconnect, reconnect } from '@wagmi/core';
 
 export function createConnector({ projectId, name, origin }) {
   if (!/^[a-f0-9]{32}$/i.test(projectId)) throw new Error('The wallet connector project is not configured yet.');
@@ -18,6 +18,12 @@ export function createConnector({ projectId, name, origin }) {
   return {
     setTheme(theme) { modal.setThemeMode(theme); },
     close() { return modal.close(); },
+    async restore() {
+      await reconnect(adapter.wagmiConfig);
+      const account = getAccount(adapter.wagmiConfig);
+      if (!account.isConnected || !account.connector) return null;
+      return { provider: await account.connector.getProvider(), name: account.connector.name };
+    },
     async disconnect() { await disconnect(adapter.wagmiConfig); await modal.close(); },
     async connect() {
       if (opening) throw new Error('The wallet picker is already open.');
