@@ -99,7 +99,8 @@ html[data-theme="light"] .grain{opacity:.035}
 .btn:active{transform:none}
 .btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
 .btn-pri{background:linear-gradient(135deg,var(--pri-a),var(--pri-b));border-color:transparent;color:var(--on-accent)}
-.btn-pri:hover{filter:brightness(1.07);box-shadow:0 4px 18px rgba(86,200,173,.25)}
+.btn-pri:hover{background:linear-gradient(135deg,var(--pri-a),var(--pri-b));color:var(--on-accent);border-color:transparent;filter:brightness(1.07);box-shadow:0 4px 18px rgba(86,200,173,.25)}
+html[data-theme="light"] .btn-pri{background:linear-gradient(135deg,#08705b,#0b765f);color:#fff}html[data-theme="light"] .btn-pri:hover,html[data-theme="light"] .btn-pri:focus-visible{background:linear-gradient(135deg,#075e4c,#086b56);color:#fff;filter:none}
 .btn-danger{background:rgba(255,122,118,.12);border-color:rgba(255,122,118,.4);color:var(--coral)}
 .btn-danger:hover{background:rgba(255,122,118,.2);border-color:var(--coral)}
 .btn-amber{background:rgba(244,193,110,.12);border-color:rgba(244,193,110,.4);color:var(--amber)}
@@ -480,7 +481,8 @@ pre.code{font:400 10.5px/1.65 var(--mono);color:var(--tx2);background:var(--bg0)
 <div class="tooltip" data-thesmia id="tooltip" aria-hidden="true"></div>
 <script type="module">
 import { createSession } from "./session.mjs";
-import { discoverWallets, walletError } from "./wallet.mjs";
+import { walletError } from "./wallet.mjs";
+import { connectWallet, disconnectWallet, setWalletTheme } from "./connector.mjs";
 import { projectRecords } from "./records.mjs";
 'use strict';
 /* ============ LEGACY PURGE · the old design cannot survive this boot ============ */
@@ -1095,14 +1097,14 @@ sha256(m.f.content).then(h=>{if(S.modal===m){m.hash=h;const el=$('#attachHash');
 function openQuote(title,rows,label,onYes){openModal({type:'quote',title,rows,label,onYes,stage:'review',timers:[]})}
 function openConfirm(title,msg,label,tone,onYes){openModal({type:'confirm',title,msg,label,tone,onYes})}
 function nav(view){S.view=view;S.sel.clear();S.drawer=null;render();window.scrollTo(0,0)}
-function toggleTheme(){S.theme=S.theme==='light'?'dark':'light';document.documentElement.dataset.theme=S.theme;persist();render();if(S.modal)renderModal();if(S.pal.open)renderPal();toast('info',S.theme==='light'?'Light mode':'Dark mode','Theme preference saved');}
+function toggleTheme(){S.theme=S.theme==='light'?'dark':'light';document.documentElement.dataset.theme=S.theme;setWalletTheme(S.theme);persist();render();if(S.modal)renderModal();if(S.pal.open)renderPal();toast('info',S.theme==='light'?'Light mode':'Dark mode','Theme preference saved');}
 function openPal(){S.pal={open:true,q:'',idx:0,items:[]};renderPal();updateLock()}
 function closePal(){S.pal.open=false;const r=$('#palRoot');r.classList.remove('open');r.innerHTML='';updateLock()}
 function palItems(){const q=S.pal.q.trim().toLowerCase(),items=[];
 const acts=[...NAV_ITEMS.map(([v,i,l])=>({g:'Navigate',label:'Go to '+l,icon:i,run:()=>nav(v)})),
 {g:'Actions',label:'New agreement',icon:'plus',run:()=>openWizard()},
 {g:'Actions',label:S.theme==='light'?'Switch to dark mode':'Switch to light mode',icon:S.theme==='light'?'moon':'sun',run:()=>toggleTheme()},
-{g:'Actions',label:S.wallet?'Disconnect wallet':'Connect wallet',icon:'wallet',run:()=>{if(S.wallet){S.wallet=null;render();toast('info','Wallet disconnected','Observer mode')}else openModal({type:'wallet',stage:0,provider:null,timers:[]})}},
+{g:'Actions',label:S.wallet?'Disconnect wallet':'Connect wallet',icon:'wallet',run:()=>{if(S.wallet){void disconnectLiveWallet()}else void connectViaAppKit()}},
 {g:'Actions',label:S.sound?'Mute sound':'Unmute sound',icon:S.sound?'volX':'vol',run:()=>{S.sound=!S.sound;persist();renderTopbar()}},
 {g:'Actions',label:'Verify pending evidence',icon:'shield',run:()=>verifyAllPending()},
 {g:'Actions',label:'Export workspace snapshot',icon:'dl',run:()=>{download('thesmia-snapshot.json',JSON.stringify({exportedAt:new Date().toISOString(),project:'Thesmia',repo:REPO,...S.data},null,2));toast('ok','Snapshot exported','JSON · agreements, evidence, settlements, activity')}},
@@ -1220,9 +1222,9 @@ case 'drawer-open':{const a=agrById(el.dataset.id);if(!a){toast('warn','Record u
 case 'drawer-close':S.drawer=null;renderDrawer();updateLock();break;
 case 'drawer-tab':S.tab=el.dataset.tab;renderDrawer();break;
 case 'role':S.role=el.dataset.role;render();announce('Acting as '+ROLES[S.role].label);break;
-case 'connect':openModal({type:'wallet',stage:0,provider:null,timers:[]});break;
-case 'disconnect':session.disconnect();break;
-case 'wallet-pick':void connectInstalled(el.dataset.provider);break;
+case 'connect':void connectViaAppKit();break;
+case 'disconnect':void disconnectLiveWallet();break;
+
 case 'theme':toggleTheme();break;
 case 'sound':S.sound=!S.sound;persist();renderTopbar();if(S.sound)snd('tick');break;
 case 'copy':copyText(el.dataset.copy);break;
@@ -1376,24 +1378,25 @@ let liveBusy=false;
 const session=createSession({onDisconnect:reason=>{
   S.wallet=null;S.data=buildSeed();S.drawer=null;S.sel.clear();closeModal();render();toast('info',reason,'Showing read-only demonstration records');
 }});
-const wallets=discoverWallets(()=>{if(S.modal?.type==='wallet'&&!liveBusy)renderModal()});
-function walletBody(m){
-  if(liveBusy)return '<div class="wstage cur"><span class="spin"></span> Confirm Sepolia and sign the one-time challenge in your wallet.</div>';
-  const found=wallets();
-  return '<p class="u-11 u-2 u-mb10">Choose an installed wallet. Sign the Worker challenge to load your agreements. Each payment requires a separate confirmation.</p>'+
-    (found.length?found.map(p=>`<button class="provider" data-action="wallet-pick" data-provider="${esc(p.id)}"><span class="pv-ic">${ic('wallet')}</span><span><b>${esc(p.name)}</b><span>Installed wallet</span></span><span class="det">DETECTED</span></button>`).join(''):'<div class="empty"><b>No wallet detected</b>Install or unlock an Ethereum browser wallet, then refresh.</div>');
-}
-async function connectInstalled(id){
+function walletBody(){return '<div class="wstage cur"><span class="spin"></span> Confirm the one-time sign-in challenge in your wallet.</div>';}
+async function disconnectLiveWallet(){session.disconnect();await disconnectWallet().catch(e=>toast('warn','Transport disconnect failed',e.message));}
+async function connectViaAppKit(){
   if(liveBusy)return;
-  const selected=wallets().find(w=>w.id===id);if(!selected)return;
-  liveBusy=true;renderModal();
+  liveBusy=true;
+  let authenticated=false;
   try{
+    setWalletTheme(S.theme);
+    const selected=await connectWallet();
+    openModal({type:'wallet',stage:1,timers:[]});
     const identity=await session.connect(selected.provider);
+    authenticated=true;
     S.wallet={provider:selected.name,address:identity.wallet};
     closeModal();S.data={agreements:[],evidence:[],settlements:[],activity:[]};S.drawer=null;render();
     await refreshLive();toast('ok','Wallet authenticated',short(identity.wallet));snd('ok');
-  }catch(e){toast('err','Wallet connection failed',walletError(e));}
-  finally{liveBusy=false;if(S.modal?.type==='wallet')renderModal();}
+  }catch(e){
+    if(!authenticated){session.disconnect('Sign-in was not completed.');await disconnectWallet().catch(()=>{});}
+    toast('err',authenticated?'Records unavailable':'Wallet connection failed',walletError(e));
+  }finally{liveBusy=false;if(S.modal?.type==='wallet')closeModal();}
 }
 async function refreshLive(){
   if(!S.wallet)return;

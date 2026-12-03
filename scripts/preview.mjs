@@ -8,6 +8,8 @@ const assets = new Map([
   ['/wallet.mjs', ['wallet.mjs', 'text/javascript']],
   ['/session.mjs', ['session.mjs', 'text/javascript']],
   ['/records.mjs', ['records.mjs', 'text/javascript']],
+  ['/connector.mjs', ['connector.mjs', 'text/javascript']],
+  ['/icon.svg', ['icon.svg', 'image/svg+xml']],
   ['/evidence/idempotency-check.json', ['evidence/idempotency-check.json', 'application/json']],
   ['/evidence/review-and-ci.json', ['evidence/review-and-ci.json', 'application/json']],
   ['/evidence/ci-check.txt', ['evidence/ci-check.txt', 'text/plain']],
@@ -44,7 +46,9 @@ export function previewServer(proxy = onRequest) {
         outgoing.end(Buffer.from(await response.arrayBuffer()));
         return;
       }
-      const asset = assets.get(url.pathname);
+      const generated = /^\/wallet-kit\/[a-zA-Z0-9_.-]+$/.test(url.pathname)
+        ? [url.pathname.slice(1), url.pathname.endsWith('.json') ? 'application/json' : url.pathname.endsWith('.css') ? 'text/css' : 'text/javascript'] : null;
+      const asset = assets.get(url.pathname) || generated;
       if (!asset || incoming.method !== 'GET') {
         outgoing.writeHead(404).end();
         return;

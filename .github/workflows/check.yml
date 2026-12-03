@@ -32,6 +32,14 @@ jobs:
         run: npm --prefix compat/studio-next ci --ignore-scripts
       - name: Check writing and run tests
         run: npm run check
+      - name: Build the Reown wallet module
+        run: npm run wallet:build
+      - name: Retain the built wallet module
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: wallet-module
+          path: app/public/wallet-kit/
+          retention-days: 7
       - name: Audit all locked dependency trees including tooling
         run: npm run check:security
       - name: Reproduce the historical order fixture at its accepted commit

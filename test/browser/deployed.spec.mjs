@@ -28,7 +28,31 @@ test('drawer, palette and theme work independently of legacy assets', async ({ p
   expect(await page.locator('link[href="/style.css"]').count()).toBe(0);
 });
 
+test('light primary buttons retain a readable green background on hover', async ({ page }) => {
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  const button = page.locator('[data-action="connect"]');
+  await button.hover();
+  const style = await button.evaluate(el => ({ image: getComputedStyle(el).backgroundImage, color: getComputedStyle(el).color }));
+  expect(style.color).toBe('rgb(255, 255, 255)');
+  expect(style.image).toContain('linear-gradient');
+  const luminance = rgb => {
+    const linear = rgb.map(v => v / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+    return linear[0] * .2126 + linear[1] * .7152 + linear[2] * .0722;
+  };
+  const stops = [...style.image.matchAll(/rgb\((\d+), (\d+), (\d+)\)/g)].map(m => m.slice(1).map(Number));
+  expect(stops.length).toBe(2);
+  for (const stop of stops) expect(1.05 / (luminance(stop) + .05)).toBeGreaterThanOrEqual(4.5);
+});
+
 test('installed wallet authenticates with the Worker and replaces demonstration records', async ({ page }) => {
+  // Deterministic boundary fixture: AppKit returns the selected EIP-1193 provider.
+  // The session still performs the real challenge/signature/verification protocol.
+  await page.route('**/wallet-kit/reown.js', route => route.fulfill({ contentType: 'text/javascript', body: `
+    export function createConnector(){return {
+      connect:async()=>({provider:window.ethereum,name:'MetaMask'}),
+      disconnect:async()=>{},setTheme:()=>{}
+    }}
+  ` }));
   await page.addInitScript(() => {
     window.ethereum = { isMetaMask: true, request: async ({ method }) => {
       if (method === 'eth_chainId') return '0xaa36a7';
@@ -50,8 +74,6 @@ test('installed wallet authenticates with the Worker and replaces demonstration 
   });
   await page.reload();
   await page.locator('[data-action="connect"]').click();
-  await expect(page.locator('.provider')).toHaveCount(1);
-  await page.locator('.provider').click();
   await expect(page.locator('.addrchip')).toContainText('0x1111');
   await expect(page.locator('.hero')).toHaveCount(0);
   expect(seen).toContain('/api/auth/verify');

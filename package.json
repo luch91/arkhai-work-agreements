@@ -6,7 +6,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "app:preview": "node scripts/preview.mjs",
+    "app:preview": "npm run wallet:build && node scripts/preview.mjs",
     "audit:collection": "node scripts/verify-historical-collection.mjs",
     "demo:dispute": "node scripts/demo-dispute.mjs",
     "check": "npm run check:writing && npm test",
@@ -14,19 +14,29 @@
     "check:security": "npm audit && npm --prefix compat/studio-next audit && npm --prefix compat/studio-next/frontend audit",
     "audit:evidence": "node scripts/audit-dependencies.mjs",
     "test": "node --test test/*.test.mjs",
-    "test:browser": "playwright test",
+    "test:browser": "npm run wallet:build && playwright test",
     "test:browser:report": "playwright show-report artifacts/browser-hosted/report",
-    "app:dev": "wrangler dev",
+    "app:dev": "npm run wallet:build && wrangler dev",
     "app:migrate": "wrangler d1 migrations apply arkhai-work-agreements --local",
-    "pages:deploy": "wrangler pages deploy app/public --project-name thesmia --branch main"
+    "pages:deploy": "npm run wallet:build && wrangler pages deploy app/public --project-name thesmia --branch main",
+    "wallet:build": "node scripts/build-wallet.mjs"
   },
   "dependencies": {
     "genlayer-js": "1.1.8",
-    "viem": "2.55.5"
+    "@reown/appkit-adapter-wagmi": "1.8.24",
+    "@reown/appkit": "1.8.24",
+    "@tanstack/react-query": "5.108.4",
+    "react-dom": "19.2.0",
+    "react": "19.2.0",
+    "wagmi": "2.19.5",
+    "@wagmi/core": "2.22.1",
+    "viem": "2.55.13",
+    "@wagmi/connectors": "6.2.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.65.1",
+    "esbuild": "0.28.2",
     "wrangler": "4.166.0"
   },
   "overrides": {
