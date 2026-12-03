@@ -44,6 +44,19 @@ test('light primary buttons retain a readable green background on hover', async 
   for (const stop of stops) expect(1.05 / (luminance(stop) + .05)).toBeGreaterThanOrEqual(4.5);
 });
 
+test('the built AppKit picker opens and closes without authenticating a session', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.locator('[data-action="connect"]').click();
+  const modal = page.locator('w3m-modal');
+  await expect(modal).toBeVisible({ timeout: 30000 });
+  await expect(modal.getByText('Connect Wallet', { exact: false }).first()).toBeVisible({ timeout: 15000 });
+  await page.keyboard.press('Escape');
+  await expect(modal).not.toBeVisible();
+  await expect(page.locator('.addrchip')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 test('installed wallet authenticates with the Worker and replaces demonstration records', async ({ page }) => {
   // Deterministic boundary fixture: AppKit returns the selected EIP-1193 provider.
   // The session still performs the real challenge/signature/verification protocol.
