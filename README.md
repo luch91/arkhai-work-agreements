@@ -15,7 +15,7 @@ The completed case used a deployed Cloudflare Worker and D1 database. Two same-k
 
 The Pages frontend proxies `/api/*` to the agreement Worker at `https://arkhai-work-agreements.uhlor-metreome.workers.dev`. The order API has its own Worker and database. Payments and attestations use Ethereum Sepolia; adjudication uses GenLayer Studio-dev. This is a testnet demonstration.
 
-The site root serves the supplied standalone console design. It currently uses embedded demonstration records and browser storage when `/api/console` is unavailable. Its wallet, adjudication and finality controls are simulations. The authenticated Worker agreement API and receipt verification remain separate backend capabilities; the replacement console does not yet invoke them.
+The site root serves the supplied console design. Before sign-in it shows read-only demonstration records. Connect an installed Ethereum wallet, switch to Sepolia and sign the Worker challenge to load your persisted agreements. Existing agreement signatures, payment reservations, transaction tracking and verification refresh use the authenticated Worker routes. Account or network changes clear the session. The role selector changes the view; the authenticated wallet determines authority. Draft creation, evidence submission and dispute authoring in the replacement console are not connected yet. No browser timer can approve evidence, finalize a decision or settle a live payment.
 
 ## Quick start
 
@@ -28,7 +28,7 @@ npm run check
 npm run check:security
 ```
 
-`npm run check` runs the writing check and 60 tests covering order retries, signed agreements, evidence binding, adjudication mapping and payment verification. The security command audits all three lockfiles, including the compatibility frontend. GitHub's [Check workflow](.github/workflows/check.yml) runs these gates on pushes and pull requests.
+`npm run check` runs the writing check and 64 tests covering order retries, signed agreements, evidence binding, adjudication mapping and payment verification. The security command audits all three lockfiles, including the compatibility frontend. GitHub's [Check workflow](.github/workflows/check.yml) runs these gates on pushes and pull requests.
 
 For a local agreement API, apply D1 migrations and start Wrangler:
 

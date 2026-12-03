@@ -27,3 +27,35 @@ test('drawer, palette and theme work independently of legacy assets', async ({ p
   await page.keyboard.press('Escape');
   expect(await page.locator('link[href="/style.css"]').count()).toBe(0);
 });
+
+test('installed wallet authenticates with the Worker and replaces demonstration records', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.ethereum = { isMetaMask: true, request: async ({ method }) => {
+      if (method === 'eth_chainId') return '0xaa36a7';
+      if (method === 'eth_requestAccounts' || method === 'eth_accounts') return ['0x1111111111111111111111111111111111111111'];
+      if (method === 'personal_sign') return '0x' + 'ab'.repeat(65);
+      throw new Error('Unexpected wallet request: ' + method);
+    } };
+  });
+  const seen = [];
+  await page.route('**/api/**', async route => {
+    const path = new URL(route.request().url()).pathname;
+    seen.push(path);
+    const bodies = {
+      '/api/auth/challenge': { id: 'challenge', message: 'Worker authentication challenge' },
+      '/api/auth/verify': { id: 'agent', wallet: '0x1111111111111111111111111111111111111111', token: 'fixture-session' },
+      '/api/agreements': [],
+    };
+    await route.fulfill({ status: bodies[path] ? 200 : 404, contentType: 'application/json', body: JSON.stringify(bodies[path] || {}) });
+  });
+  await page.reload();
+  await page.locator('[data-action="connect"]').click();
+  await expect(page.locator('.provider')).toHaveCount(1);
+  await page.locator('.provider').click();
+  await expect(page.locator('.addrchip')).toContainText('0x1111');
+  await expect(page.locator('.hero')).toHaveCount(0);
+  expect(seen).toContain('/api/auth/verify');
+  expect(seen).toContain('/api/agreements');
+  await page.locator('[data-action="disconnect"]').click();
+  await expect(page.locator('[data-action="connect"]')).toBeVisible();
+});

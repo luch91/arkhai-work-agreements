@@ -4,6 +4,8 @@ import { createServer } from 'node:http';
 const assets = new Map([
   ['/', ['index.html', 'text/html']],
   ['/wallet.mjs', ['wallet.mjs', 'text/javascript']],
+  ['/session.mjs', ['session.mjs', 'text/javascript']],
+  ['/records.mjs', ['records.mjs', 'text/javascript']],
 ]);
 
 createServer(async (request, response) => {

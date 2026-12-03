@@ -478,7 +478,10 @@ pre.code{font:400 10.5px/1.65 var(--mono);color:var(--tx2);background:var(--bg0)
 <div class="palroot" data-thesmia id="palRoot" role="dialog" aria-modal="true" aria-label="Command palette"></div>
 <div class="toasts" data-thesmia id="toasts"></div>
 <div class="tooltip" data-thesmia id="tooltip" aria-hidden="true"></div>
-<script>
+<script type="module">
+import { createSession } from "./session.mjs";
+import { discoverWallets, walletError } from "./wallet.mjs";
+import { projectRecords } from "./records.mjs";
 'use strict';
 /* ============ LEGACY PURGE · the old design cannot survive this boot ============ */
 (function purgeLegacyDesign(){
@@ -629,17 +632,17 @@ return {v:1,agreements:A,evidence:E,settlements:T,activity};
 const LS='thesmia-console-v1';
 const BUILTIN_SV=[{id:'all',name:'All active',f:{}},{id:'mine',name:'Needs my action',f:{}},{id:'disputes',name:'In dispute',f:{st:['disputed','adjudicating','manual_review']}},{id:'final',name:'Finalised',f:{st:['settled','refunded']}},{id:'high',name:'≥ 1.00 tUSDC',f:{min:1}}];
 const S={view:'dashboard',role:'payer',wallet:null,data:null,theme:'light',f:{q:'',st:[],party:'all',min:0,archived:false},sort:{key:'updated',dir:-1},sv:'all',savedViews:[],sel:new Set(),drawer:null,tab:'overview',modal:null,pal:{open:false,q:'',idx:0,items:[]},evF:{q:'',kind:'all',status:'all'},setF:{type:'all',net:'all',status:'all'},actF:{actor:'all',type:'all'},live:true,sound:true,runs:{},evVerify:{},chartOff:new Set(),net:{block:7214882,round:1204,d1:1284,lat:{worker:[],orders:[],sepolia:[],studio:[]}},_lastView:null,_welcomed:false,_drKey:null};
-const mirror=debounce(()=>{API.save(S.data)},600);
-function persist(){try{localStorage.setItem(LS,JSON.stringify({v:1,data:S.data,savedViews:S.savedViews,sound:S.sound,theme:S.theme}))}catch(e){/*storage unavailable*/}mirror();}
+const mirror=()=>{};
+function persist(){if(S.wallet)return;try{localStorage.setItem(LS,JSON.stringify({v:1,data:S.data,savedViews:S.savedViews,sound:S.sound,theme:S.theme}))}catch(e){/*storage unavailable*/}mirror();}
 function loadState(){let ok=false;try{const raw=localStorage.getItem(LS);if(raw){const p=JSON.parse(raw);if(p&&p.v===1&&p.data&&Array.isArray(p.data.agreements)&&p.data.agreements.length){S.data=p.data;S.savedViews=p.savedViews||[];S.sound=p.sound!==false;S.theme=p.theme==='dark'?'dark':'light';ok=true}}}catch(e){/*corrupt*/}
-if(!ok)S.data=buildSeed();
+S.data=buildSeed();
 const r=mulberry(2026);
 [['worker',64],['orders',48],['sepolia',120],['studio',210]].forEach(([k,base])=>{let v=base;S.net.lat[k]=Array.from({length:24},()=>{v=clamp(v+(r()*30-15),28,320);return Math.round(v)})});}
 const agrById=id=>S.data.agreements.find(a=>a.id===id),evById=id=>S.data.evidence.find(e=>e.id===id);
 const evFor=a=>S.data.evidence.filter(e=>a.evidenceIds.includes(e.id));
 const txFor=a=>S.data.settlements.filter(t=>t.agrId===a.id).sort((x,y)=>x.ts-y.ts);
 const shortId=a=>a.id===HOSTED_ID?'AG-18818732':'AG-'+a.id.replace(/^ag-/,'').slice(0,8);
-function actionsFor(a,role){const L=[];const add=(act,label,icon,cls,primary=true,wallet=true)=>L.push({act,label,icon,cls,primary,wallet});const s=a.status;
+function demoActionsFor(a,role){const L=[];const add=(act,label,icon,cls,primary=true,wallet=true)=>L.push({act,label,icon,cls,primary,wallet});const s=a.status;
 if(s==='proposed'){if(role==='fulfiller')add('accept','Accept & sign','check','btn-pri');if(role==='payer'){add('edit','Edit terms','edit','btn-ghost',false,false);add('withdraw','Withdraw','trash','btn-danger',false,false)}}
 else if(s==='accepted'&&role==='payer')add('fund','Fund escrow','coins','btn-pri');
 else if(s==='funded'&&role==='fulfiller')add('submit','Submit evidence','send','btn-pri');
@@ -719,11 +722,11 @@ const counts=stages.map(([,i])=>A.filter(a=>a.reached>=i).length),base=counts[0]
 return `<div class="funnel">${stages.map(([l],i)=>{const conv=i===0?100:(counts[i-1]?Math.round(counts[i]/counts[i-1]*100):0);
 return `<div class="fn-row"><span class="fn-l">${l}</span><div class="fn-track"><div class="fn-bar" data-w="${(counts[i]/base*100).toFixed(1)}" style="width:0;background:linear-gradient(90deg,${stages[i][2]},${stages[i][2]}cc)">${counts[i]}</div></div><span class="fn-c">${i===0?'·':conv+'%'}</span></div>`;}).join('')}</div>`;}
 const NETSVC=[{k:'worker',name:'Agreement Worker',sub:'identity · journal · verification',c:'var(--teal2)'},{k:'orders',name:'Reference orders API',sub:'retry-safe · separate D1',c:'var(--cyan)'},{k:'sepolia',name:'Sepolia RPC',sub:'chain 11155111 · payments',c:'var(--blue)'},{k:'studio',name:'GenLayer Studio-dev',sub:'counsel-structured-2',c:'var(--violet)'}];
-function netRowsHTML(){return NETSVC.map(n=>{const lat=S.net.lat[n.k],last=lat[lat.length-1],ok=last<260;
+function netRowsHTML(){if(S.wallet)return NETSVC.map(n=>`<div class="netrow"><i style="background:var(--slate)"></i><div><div class="nt">${n.name}</div><div class="ns">${n.sub}</div></div><span class="nl">No live telemetry</span></div>`).join('');return NETSVC.map(n=>{const lat=S.net.lat[n.k],last=lat[lat.length-1],ok=last<260;
 return `<div class="netrow"><i style="background:${ok?'var(--teal2)':'var(--amber)'}"></i><div><div class="nt">${n.name}</div><div class="ns">${n.sub}</div></div>${sparkSVG(lat,64,20,n.c)}<span class="nl">${last}ms</span></div>`;}).join('')+`<div class="netrow"><i style="background:var(--blue)"></i><div><div class="nt">thesmia-reference-orders</div><div class="ns">authoritative D1 store</div></div><span class="nl">${S.net.d1.toLocaleString('en-GB')} rows</span></div>`;}
 function feedHTML(n){return S.data.activity.slice(0,n).map(x=>{const col=ACTOR_COLOR[x.actor]||'var(--slate)';
 return `<div class="feed-row"><span class="feed-ic" style="color:${col};border-color:color-mix(in srgb,${col} 40%,transparent);background:color-mix(in srgb,${col} 9%,transparent)">${ic(ACT_ICON[x.type]||'pulse',12)}</span><div style="flex:1;min-width:0"><div class="ft">${esc(x.text)}</div><div class="fm">${timeAgo(x.t)} · ${esc(x.actor)}${x.agrTitle?' · '+esc(shortId(agrById(x.agrId)||{id:x.agrId})):''}</div></div></div>`;}).join('');}
-function heroHTML(){const a=agrById(HOSTED_ID);if(!a||a.archived)return '';
+function heroHTML(){const a=agrById(HOSTED_ID);if(!a||a.archived||a.live)return '';
 const fund=txFor(a).find(t=>t.type==='funding');
 const cmd='node scripts/verify-hosted-order-adjudication.mjs evidence/reference-orders/47075345145-adjudication-job.json evidence/reference-orders/47075345145-adjudication-result.json';
 const pf=(label,sub,amt)=>`<div class="pfrow"><span class="pfdot">${ic('check',10)}</span><div><div class="pfl">${label}</div><div class="pfs">${sub}</div></div><span class="pfa">${amt}</span></div>`;
@@ -739,13 +742,13 @@ return `<section class="card hero rise" style="animation-delay:40ms"><div class=
 ${pf('Funded','Sepolia · '+(fund?timeAgo(fund.ts):''),'1.00')}${pf('Counsel · FULFILLED','GenLayer Studio-dev · finalized','2/2 met')}${pf('Arbitration','same-nonce replacement verified','release')}${pf('Collected','fulfiller balance +1.00 exactly','1.00')}
 </div><div class="hero-rev">${ic('shield',12)} Worker recorded <b>settled</b> · revision ${a.revision} · 5 receipts verified</div>
 <button class="btn btn-pri u-w100 u-mt12" data-action="drawer-open" data-id="${a.id}">${ic('eye',14)} Open full record</button></div></section>`;}
-function footerHTML(){return `<div class="footer"><span>Thesmia console · demo workspace with seeded testnet records</span><a href="${REPO}" target="_blank" rel="noopener">GitHub</a><a href="https://thesmia.pages.dev" target="_blank" rel="noopener">thesmia.pages.dev</a><a href="${BLOB('docs/operations.md')}" target="_blank" rel="noopener">Operations runbook</a><button class="u-right" data-action="reset-data" style="font:inherit;color:var(--tx3)" data-tip="Restore the seeded demo records">${ic('refresh',10)} Reset demo</button></div>`;}
+function footerHTML(){return `<div class="footer"><span>${S.wallet?'Authenticated wallet workspace · Worker records':'Read-only demonstration · connect to load your agreements'}</span><a href="${REPO}" target="_blank" rel="noopener">GitHub</a><a href="https://thesmia.pages.dev" target="_blank" rel="noopener">thesmia.pages.dev</a><a href="${BLOB('docs/operations.md')}" target="_blank" rel="noopener">Operations runbook</a><button class="u-right" data-action="reset-data" style="font:inherit;color:var(--tx3)" data-tip="Restore the seeded demo records">${ic('refresh',10)} Reset demo</button></div>`;}
 function renderDashboard(){const k=kpiData(),pend=S.data.evidence.filter(e=>e.verificationStatus==='pending').length;
 const kpi=(icon,color,label,val,fmt,unit,sub,series)=>`<div class="card kpi"><div class="k-top" style="color:${color}">${ic(icon,13)}<span style="color:var(--tx2)">${label}</span></div><div class="k-val"><span data-count="${val}" data-fmt="${fmt}">0</span><small>${unit}</small></div><div class="k-sub">${sub}</div><div class="k-spark">${sparkSVG(series,86,30,color)}</div></div>`;
 const queue=S.data.agreements.filter(a=>!a.archived&&actionsFor(a,S.role).length).sort((x,y)=>y.updatedAt-x.updatedAt).slice(0,5);
 const qhtml=queue.length?queue.map(a=>{const act=actionsFor(a,S.role)[0];return `<div class="q-row"><span style="color:${ACTOR_COLOR[S.role]}">${ic(act.icon,15)}</span><div class="q-t"><b>${esc(a.title)}</b><span>${shortId(a)} · ${STAT[a.status].l} · ${usd(a.amount)} tUSDC</span></div><button class="btn btn-sm ${act.cls}" data-action="drawer-open" data-id="${a.id}">${act.label}</button></div>`}).join(''):`<div class="empty">${ic('check',26)}<b>Nothing needs the ${ROLES[S.role].label.toLowerCase()}</b>Switch roles or create a new agreement.</div>`;
 return `<div class="vhead rise"><div><h1>Settlement console</h1><div class="vsub">Evidence-bound adjudication · fair payment settlement · all amounts in Sepolia test USDC</div>
-<div class="repo-chips"><a class="rchip" href="${REPO}" target="_blank" rel="noopener">${ic('gh',11)} luch91/arkhai-work-agreements</a><a class="rchip" href="${REPO}/actions" target="_blank" rel="noopener">${ic('check',11)} 60/60 tests</a><span class="rchip">${ic('lock',11)} 3 lockfiles audited</span><span class="rchip">${ic('box',11)} 89 commits · main@979b2cf</span></div></div>
+<div class="repo-chips"><a class="rchip" href="${REPO}" target="_blank" rel="noopener">${ic('gh',11)} luch91/arkhai-work-agreements</a><a class="rchip" href="${REPO}/actions" target="_blank" rel="noopener">${ic('check',11)} GitHub Actions</a><span class="rchip">${ic('lock',11)} Testnet workspace</span><span class="rchip">${ic('box',11)} Authenticated Worker routes</span></div></div>
 <div class="vacts"><button class="btn btn-ghost" data-action="verify-all" ${pend?'':'disabled'}>${ic('shield',14)} Verify pending (${pend})</button><button class="btn btn-pri" data-action="new-agr">${ic('plus',14)} New agreement</button></div></div>
 ${heroHTML()}
 <div class="kpis rise" style="animation-delay:90ms">
@@ -771,16 +774,16 @@ ${kpi('shield','var(--blue)','Evidence integrity',k.integrity,'pct','',k.verifie
 ${footerHTML()}`;}
 const NAV_ITEMS=[['dashboard','dash','Dashboard'],['agreements','doc','Agreements'],['evidence','shield','Evidence'],['settlements','coins','Settlements'],['activity','pulse','Activity']];
 function navCounts(){return {dashboard:null,agreements:S.data.agreements.filter(a=>!a.archived).length,evidence:S.data.evidence.length,settlements:S.data.settlements.length,activity:S.data.activity.filter(x=>Date.now()-x.t<D).length};}
-function renderTopbar(){const w=S.wallet,addr=PARTIES[ROLES[S.role].party].addr,c=navCounts();
+function renderTopbar(){const w=S.wallet,addr=w?.address||'',c=navCounts();
 $('#topbar').innerHTML=`<div class="tb-main">
 <div class="wordmark"><span class="sig">${ic('scale',15)}</span><span class="wm-t">Thesmia</span></div>
 <span class="testnet"><i></i>TESTNET · SEPOLIA</span>
 <button class="topsearch" data-action="pal-open" aria-label="Search or jump to">${ic('search',13)}<span class="ts-label">Search or jump to…</span><kbd>⌘K</kbd></button>
-<span class="netpill"><i></i>Sepolia <b id="npBlock">#${S.net.block.toLocaleString('en-GB')}</b></span>
-<span class="netpill gen"><i></i>Studio-dev <b id="npRound">r${S.net.round.toLocaleString('en-GB')}</b></span>
+<span class="netpill"><i></i>Sepolia <b id="npBlock">#${S.wallet?'configured':S.net.block.toLocaleString('en-GB')}</b></span>
+<span class="netpill gen"><i></i>Studio-dev <b id="npRound">r${S.wallet?'configured':S.net.round.toLocaleString('en-GB')}</b></span>
 <button class="iconbtn" data-action="theme" aria-pressed="${S.theme==='light'}" data-tip="${S.theme==='light'?'Light mode. Click for dark':'Dark mode. Click for light'}" aria-label="Toggle color theme">${ic(S.theme==='light'?'moon':'sun',15)}</button>
 <button class="iconbtn" data-action="sound" aria-pressed="${S.sound}" data-tip="${S.sound?'Sound on. Click to mute all':'Muted. Click to unmute'}" aria-label="Toggle sound">${ic(S.sound?'vol':'volX',15)}</button>
-<div class="walletzone">${w?`<div class="roleseg" role="group" aria-label="Acting role">${Object.entries(ROLES).map(([r,o])=>`<button data-action="role" data-role="${r}" class="${S.role===r?'on':''}" data-tip="${esc(PARTIES[o.party].name)}">${o.label}</button>`).join('')}</div><span class="addrchip" data-tip="${esc(w.provider)} · ${esc(addr)}"><span class="av"></span>${short(addr,6,4)}</span><button class="iconbtn" data-action="disconnect" data-tip="Disconnect wallet" aria-label="Disconnect wallet">${ic('x',14)}</button>`:`<button class="btn btn-pri" data-action="connect">${ic('wallet',14)} Connect wallet</button>`}</div></div>
+<div class="walletzone">${w?`<div class="roleseg" role="group" aria-label="Role view">${Object.entries(ROLES).map(([r,o])=>`<button data-action="role" data-role="${r}" class="${S.role===r?'on':''}" data-tip="${esc(PARTIES[o.party].name)}">${o.label}</button>`).join('')}</div><span class="addrchip" data-tip="${esc(w.provider)} · ${esc(addr)}"><span class="av"></span>${short(addr,6,4)}</span><button class="iconbtn" data-action="disconnect" data-tip="Disconnect wallet" aria-label="Disconnect wallet">${ic('x',14)}</button>`:`<button class="btn btn-pri" data-action="connect">${ic('wallet',14)} Connect wallet</button>`}</div></div>
 <nav class="navtabs" aria-label="Workspace sections">${NAV_ITEMS.map(([v,i,l])=>`<button data-action="goto" data-view="${v}" class="${S.view===v?'on':''}" ${S.view===v?'aria-current="page"':''}>${ic(i,15)}${l}${c[v]!=null?`<span class="cnt">${c[v]}</span>`:''}</button>`).join('')}</nav>`;}
 function updateNetUI(){const b=$('#npBlock');if(b)b.textContent='#'+S.net.block.toLocaleString('en-GB');const r=$('#npRound');if(r)r.textContent='r'+S.net.round.toLocaleString('en-GB');const nr=$('#netRows');if(nr)nr.innerHTML=netRowsHTML();}
 function render(){const ae=document.activeElement,fk=ae&&ae.dataset?ae.dataset.focus:null;
@@ -930,7 +933,7 @@ const body=S.tab==='evidence'?drEvidence(a):S.tab==='payment'?drPayment(a):S.tab
 dr.innerHTML=`<div class="dr-head"><div class="dr-id">${hashChip(a.id,shortId(a))} ${statBdg(a.status)} ${bdg('slate','v'+a.version)}<button class="iconbtn u-right" data-action="drawer-close" aria-label="Close record">${ic('x',14)}</button></div><h2>${esc(a.title)}</h2>${stepperHTML(a)}</div>
 <div class="dr-tabs">${tabs.map(([k,l])=>`<button data-action="drawer-tab" data-tab="${k}" class="${S.tab===k?'on':''}">${l}</button>`).join('')}</div>
 <div class="dr-body" id="drBody">${body}</div>
-<div class="dr-acts"><span class="actas">Act as</span><div class="roleseg">${Object.entries(ROLES).map(([r,o])=>`<button data-action="role" data-role="${r}" class="${S.role===r?'on':''}">${o.label}</button>`).join('')}</div>
+<div class="dr-acts"><span class="actas">View as</span><div class="roleseg">${Object.entries(ROLES).map(([r,o])=>`<button data-action="role" data-role="${r}" class="${S.role===r?'on':''}">${o.label}</button>`).join('')}</div>
 ${acts.length?acts.map(x=>`<button class="btn btn-sm ${x.cls}" data-action="act" data-act="${x.act}" data-id="${a.id}">${ic(x.wallet&&!S.wallet?'lock':x.icon,12)} ${x.label}</button>`).join(''):`<span class="hint">No ${ROLES[S.role].label.toLowerCase()} action at this stage${next&&next!==S.role?` · ${ROLES[next].label} acts next`:''}.</span>${next&&next!==S.role?`<button class="btn btn-xs btn-ghost" data-action="role" data-role="${next}">${ic('arrowR',10)} ${ROLES[next].label}</button>`:''}`}</div>`;
 const nb=$('#drBody');if(nb)nb.scrollTop=st;
 S._drKey=key;dr.classList.add('open');sc.classList.add('open');}
@@ -1015,10 +1018,10 @@ return `<div class="vhead rise"><div><h1>Activity</h1><div class="vsub">Append-o
 ${footerHTML()}`;}
 function updateLock(){document.documentElement.classList.toggle('lock',!!(S.drawer||S.modal||S.pal.open))}
 function openModal(m){S.modal=m;renderModal();updateLock()}
-function closeModal(){const m=S.modal;if(m&&m.timers)m.timers.forEach(t=>clearTimeout(t));S.modal=null;const r=$('#modalRoot');r.classList.remove('open');r.innerHTML='';updateLock();}
+function closeModal(){const m=S.modal;if(m?.type==="wallet"&&liveBusy)session.cancelConnect();if(m&&m.timers)m.timers.forEach(t=>clearTimeout(t));S.modal=null;const r=$('#modalRoot');r.classList.remove('open');r.innerHTML='';updateLock();}
 function modalShell(title,body,footer,wide){return `<div class="mscrim" data-action="modal-close"></div><div class="modal ${wide?'wide':''}"><div class="m-h"><h3>${title}</h3><button class="iconbtn" data-action="modal-close" aria-label="Close">${ic('x',13)}</button></div><div class="m-b">${body}</div>${footer?`<div class="m-f">${footer}</div>`:''}</div>`;}
 const PROVIDERS=[{id:'metamask',name:'MetaMask',sub:'Browser extension',c:'#f4c16e',det:true},{id:'rabby',name:'Rabby',sub:'Browser extension',c:'#6ea8ff',det:true},{id:'walletconnect',name:'WalletConnect',sub:'QR · mobile wallets',c:'#4dd0e1',det:false},{id:'coinbase',name:'Coinbase Wallet',sub:'Smart wallet',c:'#b78cff',det:false}];
-function walletBody(m){if(m.stage===0)return `<p class="u-11 u-2 u-mb10">Connect to sign agreements, fund escrow and settle. The workspace requests <b>Ethereum Sepolia (11155111)</b> before the authentication challenge is signed; a rejected network change stops authentication.</p>${PROVIDERS.map(p=>`<button class="provider" data-action="wallet-pick" data-provider="${p.id}"><span class="pv-ic" style="background:linear-gradient(135deg,${p.c},var(--bg4))">${ic('wallet',16)}</span><span><b>${p.name}</b><span>${p.sub}</span></span>${p.det?'<span class="det">DETECTED</span>':''}</button>`).join('')}`;
+function legacyWalletBody(m){if(m.stage===0)return `<p class="u-11 u-2 u-mb10">Connect to sign agreements, fund escrow and settle. The workspace requests <b>Ethereum Sepolia (11155111)</b> before the authentication challenge is signed; a rejected network change stops authentication.</p>${PROVIDERS.map(p=>`<button class="provider" data-action="wallet-pick" data-provider="${p.id}"><span class="pv-ic" style="background:linear-gradient(135deg,${p.c},var(--bg4))">${ic('wallet',16)}</span><span><b>${p.name}</b><span>${p.sub}</span></span>${p.det?'<span class="det">DETECTED</span>':''}</button>`).join('')}`;
 const sp='<span class="spin" style="border-color:rgba(110,168,255,.3);border-top-color:var(--blue)"></span>';
 return `<div class="wstage ${m.stage>=1?'done':'cur'}">${m.stage>=1?ic('check',13):sp} Request Ethereum Sepolia · chain 11155111</div>
 <div class="wstage ${m.stage>=2?'done':m.stage===1?'cur':''}">${m.stage>=2?ic('check',13):m.stage===1?sp:ic('clock',13)} Verify active chain &amp; account</div>
@@ -1081,9 +1084,9 @@ else body=`<div class="reviewbox">
 <div class="u-10 u-3 u-mono u-mt12">Proposing records version 1 in the journal. The fulfiller's signature freezes these terms; funding opens the escrow.</div>`;
 const footer=`${m.step>0?`<button class="btn btn-ghost" data-action="wizard-back">${ic('chevL',12)} Back</button>`:''}${m.step<3?`<button class="btn btn-pri" data-action="wizard-next">Next ${ic('arrowR',12)}</button>`:`<button class="btn btn-pri" data-action="wizard-save">${ic('check',13)} ${m.editId?'Save changes':'Propose agreement'}</button>`}`;
 return modalShell(m.editId?'Edit agreement':'New work agreement',ind+body,footer,true);}
-function openWizard(editId){const a=editId?agrById(editId):null;
+function openWizard(editId){toast("info","Draft creation is not connected yet","Existing signed agreement actions are available in the drawer.");return;const a=editId?agrById(editId):null;
 openModal({type:'wizard',step:0,editId:editId||null,hash:a?a.termsHash:'',dragFrom:null,f:a?{title:a.title,desc:a.desc||'',criteria:a.criteria.slice(),amount:String(a.amount),refund:a.refundPolicy,fulfiller:a.fulfiller}:{title:'',desc:'',criteria:['',''],amount:'1.00',refund:'full',fulfiller:'F1'}});}
-function openAttach(agrId){const n=Math.floor(Math.random()*900+100);
+function openAttach(agrId){toast("info","Evidence submission is not connected yet","Existing evidence is read from the Worker.");return;const n=Math.floor(Math.random()*900+100);
 const m={type:'attach',agrId,hash:'',f:{name:'artifact-'+n+'.json',kind:'probe',url:'',commit:EV_COMMIT,tamper:false,content:JSON.stringify({probe:'sample',rounds:3,rowsPerKey:1,ts:new Date().toISOString()},null,2)}};
 openModal(m);
 sha256(m.f.content).then(h=>{if(S.modal===m){m.hash=h;const el=$('#attachHash');if(el)el.textContent=short(h,18,10)}});}
@@ -1148,7 +1151,7 @@ logActivity('system','verify',(forceFail?'Integrity check FAILED · ':'Evidence 
 persist();render();
 toast(forceFail?'err':'ok',forceFail?'Integrity failure':'Evidence verified',e.name);
 snd(forceFail?'warn':'tick');},1300);}
-function verifyAllPending(){const pend=S.data.evidence.filter(e=>e.verificationStatus==='pending'&&!S.evVerify[e.id]);
+function verifyAllPending(){toast("info","Verification comes from the Worker","Refresh your persisted record to read its verified evidence status.");return;const pend=S.data.evidence.filter(e=>e.verificationStatus==='pending'&&!S.evVerify[e.id]);
 if(!pend.length){toast('info','Nothing pending','All artifacts are already verified');return}
 toast('info','Verifying '+pend.length+' artifact'+(pend.length>1?'s':''),'SHA-256 against commit pins');
 pend.forEach((e,i)=>setTimeout(()=>verifyEvidence(e.id,false),i*350));}
@@ -1182,13 +1185,13 @@ pushTl(a,'oracle','verdict','Counsel finalized · '+verdict+' → '+outcome+(out
 persist();render();
 toast(outcome==='FULFILLED'?'ok':outcome==='NOT_FULFILLED'?'err':'warn','Counsel · '+outcome.replace('_',' '),reason.length>96?reason.slice(0,96)+'…':reason);
 snd('verdict');}
-function resetData(){openConfirm('Reset demo data','Restores the seeded Thesmia records and clears saved views. Your local mutations will be lost.','Reset workspace','btn-danger',()=>{
+function resetData(){if(S.wallet){toast("info","Authenticated records cannot be reset","Disconnect to view demonstration records.");return;}openConfirm('Reset demo data','Restores the seeded Thesmia records and clears saved views. Your local mutations will be lost.','Reset workspace','btn-danger',()=>{
 try{localStorage.removeItem(LS)}catch(e){/*noop*/}
 Object.values(S.runs).forEach(r=>clearInterval(r.timer));
 S.data=buildSeed();S.savedViews=[];S.sel.clear();S.drawer=null;S.runs={};S.evVerify={};
 S.f={q:'',st:[],party:'all',min:0,archived:false};S.sv='all';
 persist();render();toast('ok','Workspace reset','Seeded testnet records restored');});}
-function doAct(id,act){const a=agrById(id);if(!a)return;
+function doAct(id,act){const a=agrById(id);if(!a)return; if(act!=="export"){void liveAction(a,act);return;}
 const meta=actionsFor(a,S.role).find(x=>x.act===act);
 if(meta&&meta.wallet&&!S.wallet){openModal({type:'wallet',stage:0,provider:null,timers:[]});toast('info','Connect a wallet to act','Role actions unlock after the challenge is signed');return}
 if(act==='accept')openQuote('Accept & sign',[['Agreement',shortId(a)],['Version','v'+a.version],['Terms hash',short(a.termsHash,12,8)],['Network','Sepolia · 11155111']],'Sign acceptance',()=>{a.status='accepted';a.reached=Math.max(a.reached,1);pushTl(a,'fulfiller','accept','Fulfiller accepted and signed the frozen terms',a.termsHash);afterMutate(a,'ok','Terms accepted','Funding is now open to the payer');snd('tick')});
@@ -1207,6 +1210,10 @@ else if(act==='edit')openWizard(a.id);
 else if(act==='withdraw')openConfirm('Withdraw proposal','This removes the proposed agreement from the journal. You can undo immediately after.','Withdraw','btn-danger',()=>{const idx=S.data.agreements.indexOf(a);S.data.agreements.splice(idx,1);if(S.drawer===a.id)S.drawer=null;persist();render();snd('warn');toast('warn','Proposal withdrawn',shortId(a),{label:'Undo',fn:()=>{S.data.agreements.splice(Math.min(idx,S.data.agreements.length),0,a);persist();render();toast('ok','Restored',shortId(a))}})});
 else if(act==='export'){download(shortId(a)+'-record.json',JSON.stringify(bundleAgr(a),null,2));toast('ok','Record exported',shortId(a)+' · agreement, evidence, receipts, timeline');}}
 function handleAction(act,el){const m=S.modal;
+if(['new-agr','wizard-save','attach-submit','dispute-submit','respond-submit','verify-ev','refetch-ev','verify-all','load-earlier','reset-data','bulk-archive','restore'].includes(act)){
+  toast('info','Use a persisted agreement action','Demo records are read-only. Live actions are available in your signed-in agreement drawer.');return;
+}
+
 switch(act){
 case 'goto':nav(el.dataset.view);break;
 case 'drawer-open':{const a=agrById(el.dataset.id);if(!a){toast('warn','Record unavailable','It may have been withdrawn');break}S.drawer=a.id;S.tab=el.dataset.tab||'overview';renderDrawer();updateLock();break}
@@ -1214,10 +1221,8 @@ case 'drawer-close':S.drawer=null;renderDrawer();updateLock();break;
 case 'drawer-tab':S.tab=el.dataset.tab;renderDrawer();break;
 case 'role':S.role=el.dataset.role;render();announce('Acting as '+ROLES[S.role].label);break;
 case 'connect':openModal({type:'wallet',stage:0,provider:null,timers:[]});break;
-case 'disconnect':S.wallet=null;render();toast('info','Wallet disconnected','Observer mode, records stay browsable');break;
-case 'wallet-pick':{if(!m||m.type!=='wallet')break;const p=PROVIDERS.find(x=>x.id===el.dataset.provider);m.provider=p?p.name:'Wallet';m.stage=1;m.challenge=hexHash(rnd(),16);renderModal();
-m.timers.push(setTimeout(()=>{if(S.modal===m){m.stage=2;renderModal()}},900));
-m.timers.push(setTimeout(()=>{if(S.modal===m){S.wallet={provider:m.provider};closeModal();render();toast('ok','Wallet connected',m.provider+' · Sepolia verified · challenge signed');snd('ok')}},2100));break}
+case 'disconnect':session.disconnect();break;
+case 'wallet-pick':void connectInstalled(el.dataset.provider);break;
 case 'theme':toggleTheme();break;
 case 'sound':S.sound=!S.sound;persist();renderTopbar();if(S.sound)snd('tick');break;
 case 'copy':copyText(el.dataset.copy);break;
@@ -1346,7 +1351,7 @@ document.addEventListener('mouseout',e=>{const t=e.target.closest('[data-tip]');
 document.addEventListener('pointerdown',ensureAudio);
 function genLiveEvent(){const pool=[['verify','Finality verifier re-checked settlement receipts, all finalized'],['system','Sepolia RPC heartbeat · block #'+S.net.block.toLocaleString('en-GB')],['verify','Evidence hash re-verified against commit pin '+short(EV_COMMIT,10,6)],['system','Counsel supervisor round '+S.net.round.toLocaleString('en-GB')+' finalized on Studio-dev'],['audit','D1 audit snapshot · thesmia-reference-orders · '+S.net.d1.toLocaleString('en-GB')+' rows'],['ci','Check workflow green · 60/60 tests · 3 lockfiles audited']];
 const p=pool[Math.floor(Math.random()*pool.length)];logActivity('system',p[0],p[1],null);}
-function startTickers(){
+function legacyTickers(){
 setInterval(()=>{let changed=false,verifiedNow=false;const touched=new Set();
 S.data.settlements.forEach(t=>{if(t.status!=='pending')return;
 t.conf=Math.min(12,t.conf+3);changed=true;touched.add(t.agrId);
@@ -1366,9 +1371,90 @@ if(Math.random()<0.3)S.net.d1+=1;updateNetUI();},5000);
 setInterval(()=>{S.net.block+=1;if(Math.random()<0.5)S.net.round+=1;updateNetUI()},12000);
 setInterval(()=>{if(!S.live)return;genLiveEvent();
 if(S.view==='activity'){const w=$('#actListWrap');if(w)w.innerHTML=actListHTML();setTimeout(()=>S.data.activity.forEach(x=>x.fresh=false),700);}},7000);}
+
+let liveBusy=false;
+const session=createSession({onDisconnect:reason=>{
+  S.wallet=null;S.data=buildSeed();S.drawer=null;S.sel.clear();closeModal();render();toast('info',reason,'Showing read-only demonstration records');
+}});
+const wallets=discoverWallets(()=>{if(S.modal?.type==='wallet'&&!liveBusy)renderModal()});
+function walletBody(m){
+  if(liveBusy)return '<div class="wstage cur"><span class="spin"></span> Confirm Sepolia and sign the one-time challenge in your wallet.</div>';
+  const found=wallets();
+  return '<p class="u-11 u-2 u-mb10">Choose an installed wallet. Sign the Worker challenge to load your agreements. Each payment requires a separate confirmation.</p>'+
+    (found.length?found.map(p=>`<button class="provider" data-action="wallet-pick" data-provider="${esc(p.id)}"><span class="pv-ic">${ic('wallet')}</span><span><b>${esc(p.name)}</b><span>Installed wallet</span></span><span class="det">DETECTED</span></button>`).join(''):'<div class="empty"><b>No wallet detected</b>Install or unlock an Ethereum browser wallet, then refresh.</div>');
+}
+async function connectInstalled(id){
+  if(liveBusy)return;
+  const selected=wallets().find(w=>w.id===id);if(!selected)return;
+  liveBusy=true;renderModal();
+  try{
+    const identity=await session.connect(selected.provider);
+    S.wallet={provider:selected.name,address:identity.wallet};
+    closeModal();S.data={agreements:[],evidence:[],settlements:[],activity:[]};S.drawer=null;render();
+    await refreshLive();toast('ok','Wallet authenticated',short(identity.wallet));snd('ok');
+  }catch(e){toast('err','Wallet connection failed',walletError(e));}
+  finally{liveBusy=false;if(S.modal?.type==='wallet')renderModal();}
+}
+async function refreshLive(){
+  if(!S.wallet)return;
+  const owner=S.wallet.address;
+  const list=await session.request('agreements');
+  const bundles=await Promise.all(list.map(a=>session.request('agreements/'+a.id)));
+  if(S.wallet?.address!==owner)return;
+  S.data=projectRecords(bundles,PARTIES);render();
+}
+function actionsFor(a,role){
+  if(!a.live)return ['settled','refunded'].includes(a.status)?[{act:'export',label:'Export record',icon:'dl',cls:'btn-ghost',wallet:false}]:[];
+  const owner=session.identity?.wallet,r=a.raw,acts=[];
+  const add=(act,label,icon='wallet')=>acts.push({act,label,icon,cls:'btn-pri',wallet:true});
+  const payer=owner===r.payer,fulfiller=owner===r.fulfiller,oracle=owner===r.oracle;
+  const pay=(step,label)=>{if(!a.jobs.some(j=>j.kind==='payment:'+step&&!j.receipt?.reverted))add('pay:'+step,label)};
+  if(payer&&r.state==='draft')add('sign:propose','Sign and propose','check');
+  if(fulfiller&&r.state==='proposed')add('sign:accept','Accept & sign','check');
+  if(payer&&r.state==='accepted')pay('approve','Approve test USDC');
+  if(payer&&r.state==='token_approved')pay('fund','Fund escrow');
+  if(fulfiller&&r.state==='fulfilment_pending')pay('fulfilment','Attest fulfilment');
+  if(payer&&r.state==='under_review')add('sign:accept-work','Accept fulfilment','check');
+  if(oracle&&r.state==='release_ready')pay('arbitrate','Authorize release');
+  if(fulfiller&&r.state==='arbitrated')pay('collect','Collect payment');
+  if(payer&&r.state==='refund_ready'&&r.version.terms.settlementMode==='rejection-refund')pay('refund-claim','Record refund claim');
+  if(oracle&&r.state==='refund_claimed')pay('authorise-refund','Authorize refund');
+  if(payer&&r.state==='refund_authorised')pay('refund-on-rejection','Execute refund');
+  if(payer&&Date.now()>=Date.parse(r.version.terms.expiry)&&r.escrow&&!r.settlement)pay('refund','Reclaim expired escrow');
+  for(const j of a.jobs){if(j.kind.startsWith('payment:')&&!j.tx_hash&&!j.receipt?.reverted){let intent;try{intent=typeof j.intent==='string'?JSON.parse(j.intent):j.intent}catch{}if(intent?.from===owner)add('recover:'+j.id,'Recover transaction hash','refresh')}}
+  add('poll','Refresh verified status','refresh');
+  return acts;
+}
+async function performLive(a,act){
+  if(liveBusy)return;liveBusy=true;
+  try{
+    if(act.startsWith('sign:'))await session.signedAction(a.id,act.slice(5));
+    else if(act.startsWith('pay:')){const hash=await session.payment(a.id,act.slice(4));toast('info','Transaction submitted',short(hash)+' · awaiting Worker verification');}
+    else if(act==='poll')await session.request('agreements/'+a.id+'/poll',{});
+    else if(act.startsWith('recover:')){
+      const id=act.slice(8),hash=sessionStorage.getItem('arkhai.tx.'+id)||prompt('Transaction hash from this reservation in your wallet history');
+      if(!hash)return;if(!/^0x[0-9a-f]{64}$/i.test(hash))throw new Error('Enter a valid transaction hash.');
+      await session.request('agreements/'+a.id+'/track/'+id,{hash});sessionStorage.removeItem('arkhai.tx.'+id);
+    }
+    await refreshLive();
+  }catch(e){toast('err','Action not completed',walletError(e));await refreshLive().catch(()=>{});}
+  finally{liveBusy=false;}
+}
+async function liveAction(a,act){
+  if(!a.live||!S.wallet){toast('info','Read-only demonstration','Connect your wallet to load and act on your persisted agreements.');return;}
+  if(!actionsFor(a,S.role).some(x=>x.act===act))return;
+  if(act.startsWith('pay:'))openQuote('Worker transaction reservation',[
+    ['Agreement',shortId(a)],['Action',act.slice(4)],['Network','Ethereum Sepolia'],
+    ['Verification','Exact Worker quote; status pending until receipt verification']
+  ],'Continue in wallet',()=>void performLive(a,act));
+  else await performLive(a,act);
+}
+function startTickers(){setInterval(()=>{
+  if(S.wallet&&!liveBusy&&S.live&&!S.modal)void refreshLive().catch(e=>toast('warn','Refresh unavailable',e.message));
+},15000);}
 async function boot(){
 loadState();document.documentElement.dataset.theme=S.theme;render();startTickers();
-const live=await API.load();
+const live=null;
 if(live){S.data=live;render();toast('ok','Connected to Worker','Live agreement journal loaded from '+API.base+'/console');}
 setTimeout(()=>{if(!S.wallet&&!S._welcomed){S._welcomed=true;toast('info','Observer mode','Browse every record freely. Connect a wallet to sign, fund and settle.')}},1200);
 }

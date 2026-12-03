@@ -6,6 +6,8 @@ import { onRequest } from '../functions/api/[[path]].js';
 const assets = new Map([
   ['/', ['index.html', 'text/html']],
   ['/wallet.mjs', ['wallet.mjs', 'text/javascript']],
+  ['/session.mjs', ['session.mjs', 'text/javascript']],
+  ['/records.mjs', ['records.mjs', 'text/javascript']],
   ['/evidence/idempotency-check.json', ['evidence/idempotency-check.json', 'application/json']],
   ['/evidence/review-and-ci.json', ['evidence/review-and-ci.json', 'application/json']],
   ['/evidence/ci-check.txt', ['evidence/ci-check.txt', 'text/plain']],
