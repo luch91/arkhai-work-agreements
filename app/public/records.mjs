@@ -40,7 +40,7 @@ export function projectRecords(bundles, parties) {
       if (!job.tx_hash) continue;
       const step=job.kind.replace('payment:','');
       const status=job.receipt?.reverted?'failed':job.status==='verified'?'verified':job.status==='blocked'?'blocked':'pending';
-      const time=eventTime('verified:'+job.kind)||eventTime('reserved:'+step);
+      const time=events.find(e=>e.request_key==='verified:'+job.id)?.created_at||(jobs.filter(j=>j.kind===job.kind).length===1?eventTime('reserved:'+step):null);
       data.settlements.push({id:job.id,agrId:a.id,type:({fund:'funding',collect:'collection',fulfilment:'attestation',arbitrate:'arbitration',assessment:'adjudication','refund-on-rejection':'refund'})[step]||step,
         network:job.kind==='assessment'?'genlayer':'sepolia',txHash:job.tx_hash,status,conf:null,ts:Date.parse(time),
         amount:status==='verified'&&['fund','collect','refund','refund-on-rejection'].includes(step)?Number(a.version.terms.payment.amount)/1e6:null,

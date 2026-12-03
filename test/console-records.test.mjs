@@ -19,7 +19,7 @@ test('the hosted demo case retains the published signatures binding, findings an
 test('console projection keeps unavailable evidence and failed receipts distinct from verification',()=>{
   const agreement={id:'record',state:'draft',payer:'p',fulfiller:'f',oracle:'o',revision:1,version:{number:1,hash:'terms',terms:{task:'Task',payment:{amount:'1000000'},criteria:['Criterion']}},evidence:[{id:'private',visibility:'private',source:'report.txt',verificationStatus:'unavailable'}]};
   const jobs=[{id:'failed',kind:'payment:fund',tx_hash:'bad',status:'blocked',receipt:{reverted:true}},{id:'verified',kind:'payment:fund',tx_hash:'good',status:'verified'}];
-  const data=projectRecords([{agreement,jobs,events:[{action:'verified:payment:fund',created_at:'2026-12-03T13:00:00.000Z'}]}],{});
+  const data=projectRecords([{agreement,jobs,events:[{action:'verified:payment:fund',request_key:'verified:verified',created_at:'2026-12-03T13:00:00.000Z'}]}],{});
   assert.equal(data.agreements[0].status,'draft');
   assert.equal(data.evidence[0].verificationStatus,'unavailable');
   assert.equal(data.evidence[0].content,null);

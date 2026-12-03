@@ -1,9 +1,9 @@
 const escape = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
 const lines = value => value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
 const localDate = date => new Date(date.valueOf() - date.getTimezoneOffset() * 60000).toISOString().slice(0,16);
-const field = (name, label, value = '', { type = 'text', required = true, max = 1600, hint = '' } = {}) => `<label class="workflow-field" for="wf-${name}"><span class="lbl">${escape(label)}</span>${type === 'textarea'
-  ? `<textarea class="inp" id="wf-${name}" name="${name}" maxlength="${max}" ${required?'required':''}>${escape(value)}</textarea>`
-  : `<input class="inp" id="wf-${name}" name="${name}" type="${type}" ${type!=='file'?`value="${escape(value)}"`:''} ${required?'required':''} ${type==='text'?`maxlength="${max}"`:''}>`}${hint?`<span class="u-11 u-2">${escape(hint)}</span>`:''}</label>`;
+const field = (name, label, value = '', { type = 'text', required = true, max = 1600, hint = '' } = {}) => `<div class="workflow-field"><label class="lbl" for="wf-${name}">${escape(label)}</label>${type === 'textarea'
+  ? `<textarea class="inp" id="wf-${name}" name="${name}" maxlength="${max}" ${hint?`aria-describedby="wf-${name}-hint"`:''} ${required?'required':''}>${escape(value)}</textarea>`
+  : `<input class="inp" id="wf-${name}" name="${name}" type="${type}" ${type!=='file'?`value="${escape(value)}"`:''} ${hint?`aria-describedby="wf-${name}-hint"`:''} ${required?'required':''} ${type==='text'?`maxlength="${max}"`:''}>`}${hint?`<span id="wf-${name}-hint" class="u-11 u-2">${escape(hint)}</span>`:''}</div>`;
 
 export function renderWorkflow(m) {
   let body = '', label = 'Save';
