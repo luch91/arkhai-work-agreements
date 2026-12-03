@@ -13,5 +13,9 @@
   },
   "dependencies": {
     "genlayer-js": "2.0.0-rc.3"
+  },
+  "overrides": {
+    "cross-spawn": "7.1.0",
+    "ws": "8.23.0"
   }
 }
