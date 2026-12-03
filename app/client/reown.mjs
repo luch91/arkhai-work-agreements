@@ -17,6 +17,7 @@ export function createConnector({ projectId, name, origin }) {
   let opening = false;
   return {
     setTheme(theme) { modal.setThemeMode(theme); },
+    close() { return modal.close(); },
     async disconnect() { await disconnect(adapter.wagmiConfig); await modal.close(); },
     async connect() {
       if (opening) throw new Error('The wallet picker is already open.');

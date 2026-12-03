@@ -16,3 +16,4 @@ async function getConnector() {
 export async function connectWallet() { return (await getConnector()).connect(); }
 export async function disconnectWallet() { if (connector) await connector.disconnect(); }
 export function setWalletTheme(theme) { connector?.setTheme(theme); }
+export function closeWalletPicker() { void connector?.close(); }

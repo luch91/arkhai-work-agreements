@@ -482,7 +482,7 @@ pre.code{font:400 10.5px/1.65 var(--mono);color:var(--tx2);background:var(--bg0)
 <script type="module">
 import { createSession } from "./session.mjs";
 import { walletError } from "./wallet.mjs";
-import { connectWallet, disconnectWallet, setWalletTheme } from "./connector.mjs";
+import { connectWallet, disconnectWallet, setWalletTheme, closeWalletPicker } from "./connector.mjs";
 import { projectRecords } from "./records.mjs";
 'use strict';
 /* ============ LEGACY PURGE · the old design cannot survive this boot ============ */
@@ -1331,7 +1331,7 @@ else if(k==='sv-name'&&m)m.name=v;
 else if(k==='pal-q'){S.pal.q=v;S.pal.idx=0;renderPalList()}});
 document.addEventListener('keydown',e=>{
 if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(S.pal.open)closePal();else openPal();return}
-if(e.key==='Escape'){if(S.pal.open)closePal();else if(S.modal)closeModal();else if(S.drawer){S.drawer=null;renderDrawer();updateLock()}return}
+if(e.key==='Escape'){closeWalletPicker();if(S.pal.open)closePal();else if(S.modal)closeModal();else if(S.drawer){S.drawer=null;renderDrawer();updateLock()}return}
 if(S.pal.open){if(e.key==='ArrowDown'){e.preventDefault();S.pal.idx=Math.min(S.pal.idx+1,S.pal.items.length-1);renderPalList()}
 else if(e.key==='ArrowUp'){e.preventDefault();S.pal.idx=Math.max(S.pal.idx-1,0);renderPalList()}
 else if(e.key==='Enter'){e.preventDefault();const it=S.pal.items[S.pal.idx];closePal();if(it)it.run()}
