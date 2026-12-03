@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "verifiedAt": "2026-12-03T09:25:38.5308305Z",
+  "ciRun": "https://github.com/luch91/arkhai-work-agreements/actions/runs/47075345145",
+  "sourceCommit": "087226dd048dd9f95b7bf52599ba784c6532aaa4",
+  "target": "https://thesmia-reference-orders.judithorluchee.workers.dev",
+  "database": "thesmia-reference-orders",
+  "query": "SELECT idempotency_key, COUNT(*) AS count FROM orders WHERE idempotency_key IN (<five report keys>) GROUP BY idempotency_key",
+  "results": [
+    {
+      "idempotency_key": "probe_169ae4c23eeb4529b230d43bbeba15f9",
+      "count": 1
+    },
+    {
+      "idempotency_key": "probe_55489e02ef13453aab994f624600e827",
+      "count": 1
+    },
+    {
+      "idempotency_key": "probe_affa568e6dcc4b1ab22c4a48c52267ca",
+      "count": 1
+    },
+    {
+      "idempotency_key": "probe_d9b4eb0c1a2942fab9176a6accb298c1",
+      "count": 1
+    },
+    {
+      "idempotency_key": "probe_ef3cf26671c0415e9441efb815669b46",
+      "count": 1
+    }
+  ],
+  "allCountsOne": true,
+  "probeSha256": "82af7446f066d228e1b08c4d0f002a4a8ec16fb827f227c75ac020981c5168ab"
+}

@@ -11,15 +11,22 @@ jobs:
     timeout-minutes: 10
     env:
       ORDER_API_BASE_URL: ${{ vars.ORDER_API_BASE_URL }}
+      ORDER_API_DEPLOY_COMMIT: ${{ vars.ORDER_API_DEPLOY_COMMIT }}
       ORDER_API_TOKEN: ${{ secrets.ORDER_API_TOKEN }}
       ORDER_API_ROUNDS: '5'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24'
       - name: Require configured target and credential
         run: test -n "$ORDER_API_BASE_URL" && test -n "$ORDER_API_TOKEN"
+      - name: Verify deployed source against checkout
+        run: |
+          test -n "$ORDER_API_DEPLOY_COMMIT"
+          git diff --exit-code "$ORDER_API_DEPLOY_COMMIT" HEAD -- reference-orders/worker.mjs reference-orders/migrations/0001_orders.sql reference-orders/wrangler.jsonc
       - name: Probe deployed order API
         run: node scripts/probe-order-api.mjs order-api-proof.json
       - name: Retain exact result

@@ -19,7 +19,7 @@ const read = async response => ({ status: response.status, body: await response.
 const health = await read(await fetch(url('/health'), { signal: AbortSignal.timeout(10000) }));
 assert.equal(health.status, 200);
 assert.equal(health.body?.service, 'reference-orders');
-if (process.env.GITHUB_SHA) assert.equal(health.body?.sourceCommit, process.env.GITHUB_SHA, 'Deployed Worker does not match the workflow commit.');
+if (process.env.ORDER_API_DEPLOY_COMMIT) assert.equal(health.body?.sourceCommit, process.env.ORDER_API_DEPLOY_COMMIT, 'Deployed Worker does not match the pinned source commit.');
 const results = [];
 let passed = true;
 for (let round = 0; round < rounds; round++) {
@@ -47,7 +47,7 @@ for (let round = 0; round < rounds; round++) {
   if (!success) passed = false;
 }
 const report = { schemaVersion: 1, collectedAt: new Date().toISOString(), target: origin.origin,
-  sourceCommit: process.env.GITHUB_SHA ?? null, ciRun: process.env.GITHUB_RUN_ID ? 'https://github.com/' + process.env.GITHUB_REPOSITORY + '/actions/runs/' + process.env.GITHUB_RUN_ID : null,
+  workflowCommit: process.env.GITHUB_SHA ?? null, deployedSourceCommit: health.body.sourceCommit ?? null, ciRun: process.env.GITHUB_RUN_ID ? 'https://github.com/' + process.env.GITHUB_REPOSITORY + '/actions/runs/' + process.env.GITHUB_RUN_ID : null,
   environment: health.body, method: 'Two simultaneous HTTP POST requests per fresh key, followed by a sequential retry and D1-backed key inspection.',
   limitation: 'Client-side simultaneous dispatch does not prove server execution overlapped; the deployed database uniqueness constraint and authoritative lookup establish persisted cardinality.',
   rounds, passed, results };

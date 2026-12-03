@@ -1,0 +1,274 @@
+{
+  "schemaVersion": 1,
+  "collectedAt": "2026-12-03T09:22:37.666Z",
+  "target": "https://thesmia-reference-orders.judithorluchee.workers.dev",
+  "sourceCommit": "087226dd048dd9f95b7bf52599ba784c6532aaa4",
+  "ciRun": "https://github.com/luch91/arkhai-work-agreements/actions/runs/47075345145",
+  "environment": {
+    "service": "reference-orders",
+    "storage": "Cloudflare D1",
+    "schemaVersion": 1,
+    "sourceCommit": "087226dd048dd9f95b7bf52599ba784c6532aaa4"
+  },
+  "method": "Two simultaneous HTTP POST requests per fresh key, followed by a sequential retry and D1-backed key inspection.",
+  "limitation": "Client-side simultaneous dispatch does not prove server execution overlapped; the deployed database uniqueness constraint and authoritative lookup establish persisted cardinality.",
+  "rounds": 5,
+  "passed": true,
+  "results": [
+    {
+      "round": 1,
+      "key": "probe_169ae4c23eeb4529b230d43bbeba15f9",
+      "concurrent": [
+        {
+          "status": 201,
+          "body": {
+            "id": "a52faef7-faff-4628-a022-28b1aff55a03",
+            "product": "probe-notebook",
+            "quantity": 2
+          },
+          "startedAt": "2026-12-03T09:22:34.924Z",
+          "completedAt": "2026-12-03T09:22:35.064Z"
+        },
+        {
+          "status": 200,
+          "body": {
+            "id": "a52faef7-faff-4628-a022-28b1aff55a03",
+            "product": "probe-notebook",
+            "quantity": 2
+          },
+          "startedAt": "2026-12-03T09:22:34.927Z",
+          "completedAt": "2026-12-03T09:22:35.156Z"
+        }
+      ],
+      "sequential": {
+        "status": 200,
+        "body": {
+          "id": "a52faef7-faff-4628-a022-28b1aff55a03",
+          "product": "probe-notebook",
+          "quantity": 2
+        },
+        "startedAt": "2026-12-03T09:22:35.156Z",
+        "completedAt": "2026-12-03T09:22:35.353Z"
+      },
+      "inspection": {
+        "status": 200,
+        "body": {
+          "key": "probe_169ae4c23eeb4529b230d43bbeba15f9",
+          "count": 1,
+          "orders": [
+            {
+              "id": "a52faef7-faff-4628-a022-28b1aff55a03",
+              "product": "probe-notebook",
+              "quantity": 2
+            }
+          ]
+        }
+      },
+      "success": true
+    },
+    {
+      "round": 2,
+      "key": "probe_55489e02ef13453aab994f624600e827",
+      "concurrent": [
+        {
+          "status": 201,
+          "body": {
+            "id": "c6134a97-07c2-4ea7-ba48-a98e46fea278",
+            "product": "probe-notebook",
+            "quantity": 2
+          },
+          "startedAt": "2026-12-03T09:22:35.508Z",
+          "completedAt": "2026-12-03T09:22:35.648Z"
+        },
+        {
+          "status": 200,
+          "body": {
+            "id": "c6134a97-07c2-4ea7-ba48-a98e46fea278",
+            "product": "probe-notebook",
+            "quantity": 2
+          },
+          "startedAt": "2026-12-03T09:22:35.509Z",
+          "completedAt": "2026-12-03T09:22:35.740Z"
+        }
+      ],
+      "sequential": {
+        "status": 200,
+        "body": {
+          "id": "c6134a97-07c2-4ea7-ba48-a98e46fea278",
+          "product": "probe-notebook",
+          "quantity": 2
+        },
+        "startedAt": "2026-12-03T09:22:35.740Z",
+        "completedAt": "2026-12-03T09:22:35.954Z"
+      },
+      "inspection": {
+        "status": 200,
+        "body": {
+          "key": "probe_55489e02ef13453aab994f624600e827",
+          "count": 1,
+          "orders": [
+            {
+              "id": "c6134a97-07c2-4ea7-ba48-a98e46fea278",
+              "product": "probe-notebook",
+              "quantity": 2
+            }
+          ]
+        }
+      },
+      "success": true
+    },
+    {
+      "round": 3,
+      "key": "probe_affa568e6dcc4b1ab22c4a48c52267ca",
+      "concurrent": [
+        {
+          "status": 200,
+          "body": {
+            "id": "4a7704dc-73ab-4667-91be-99bbe4532f89",
+            "product": "probe-notebook",
+            "quantity": 2
+          },
+          "startedAt": "2026-12-03T09:22:36.053Z",
+          "completedAt": "2026-12-03T09:22:36.265Z"
+        },
+        {
+          "status": 201,
+          "body": {
+            "id": "4a7704dc-73ab-4667-91be-99bbe4532f89",
+            "product": "probe-notebook",
+            "quantity": 2
+          },
+          "startedAt": "2026-12-03T09:22:36.054Z",
+          "completedAt": "2026-12-03T09:22:36.168Z"
+        }
+      ],
+      "sequential": {
+        "status": 200,
+        "body": {
+          "id": "4a7704dc-73ab-4667-91be-99bbe4532f89",
+          "product": "probe-notebook",
+          "quantity": 2
+        },
+        "startedAt": "2026-12-03T09:22:36.265Z",
+        "completedAt": "2026-12-03T09:22:36.480Z"
+      },
+      "inspection": {
+        "status": 200,
+        "body": {
+          "key": "probe_affa568e6dcc4b1ab22c4a48c52267ca",
+          "count": 1,
+          "orders": [
+            {
+              "id": "4a7704dc-73ab-4667-91be-99bbe4532f89",
+              "product": "probe-notebook",
+              "quantity": 2
+            }
+          ]
+        }
+      },
+      "success": true
+    },
+    {
+      "round": 4,
+      "key": "probe_ef3cf26671c0415e9441efb815669b46",
+      "concurrent": [
+        {
+          "status": 200,
+          "body": {
+            "id": "4a5a88a8-4330-4cb6-92ab-0ebc1d60b814",
+            "product": "probe-notebook",
+            "quantity": 2
+          },
+          "startedAt": "2026-12-03T09:22:36.603Z",
+          "completedAt": "2026-12-03T09:22:36.823Z"
+        },
+        {
+          "status": 201,
+          "body": {
+            "id": "4a5a88a8-4330-4cb6-92ab-0ebc1d60b814",
+            "product": "probe-notebook",
+            "quantity": 2
+          },
+          "startedAt": "2026-12-03T09:22:36.603Z",
+          "completedAt": "2026-12-03T09:22:36.716Z"
+        }
+      ],
+      "sequential": {
+        "status": 200,
+        "body": {
+          "id": "4a5a88a8-4330-4cb6-92ab-0ebc1d60b814",
+          "product": "probe-notebook",
+          "quantity": 2
+        },
+        "startedAt": "2026-12-03T09:22:36.823Z",
+        "completedAt": "2026-12-03T09:22:37.010Z"
+      },
+      "inspection": {
+        "status": 200,
+        "body": {
+          "key": "probe_ef3cf26671c0415e9441efb815669b46",
+          "count": 1,
+          "orders": [
+            {
+              "id": "4a5a88a8-4330-4cb6-92ab-0ebc1d60b814",
+              "product": "probe-notebook",
+              "quantity": 2
+            }
+          ]
+        }
+      },
+      "success": true
+    },
+    {
+      "round": 5,
+      "key": "probe_d9b4eb0c1a2942fab9176a6accb298c1",
+      "concurrent": [
+        {
+          "status": 200,
+          "body": {
+            "id": "e7e12271-ceb8-4111-90db-811e8998f598",
+            "product": "probe-notebook",
+            "quantity": 2
+          },
+          "startedAt": "2026-12-03T09:22:37.134Z",
+          "completedAt": "2026-12-03T09:22:37.356Z"
+        },
+        {
+          "status": 201,
+          "body": {
+            "id": "e7e12271-ceb8-4111-90db-811e8998f598",
+            "product": "probe-notebook",
+            "quantity": 2
+          },
+          "startedAt": "2026-12-03T09:22:37.135Z",
+          "completedAt": "2026-12-03T09:22:37.265Z"
+        }
+      ],
+      "sequential": {
+        "status": 200,
+        "body": {
+          "id": "e7e12271-ceb8-4111-90db-811e8998f598",
+          "product": "probe-notebook",
+          "quantity": 2
+        },
+        "startedAt": "2026-12-03T09:22:37.356Z",
+        "completedAt": "2026-12-03T09:22:37.542Z"
+      },
+      "inspection": {
+        "status": 200,
+        "body": {
+          "key": "probe_d9b4eb0c1a2942fab9176a6accb298c1",
+          "count": 1,
+          "orders": [
+            {
+              "id": "e7e12271-ceb8-4111-90db-811e8998f598",
+              "product": "probe-notebook",
+              "quantity": 2
+            }
+          ]
+        }
+      },
+      "success": true
+    }
+  ]
+}
