@@ -1228,7 +1228,7 @@ else if(act==='edit')openWizard(a.id);
 else if(act==='withdraw')openConfirm('Withdraw proposal','This removes the proposed agreement from the journal. You can undo immediately after.','Withdraw','btn-danger',()=>{const idx=S.data.agreements.indexOf(a);S.data.agreements.splice(idx,1);if(S.drawer===a.id)S.drawer=null;persist();render();snd('warn');toast('warn','Proposal withdrawn',shortId(a),{label:'Undo',fn:()=>{S.data.agreements.splice(Math.min(idx,S.data.agreements.length),0,a);persist();render();toast('ok','Restored',shortId(a))}})});
 else if(act==='export'){download(shortId(a)+'-record.json',JSON.stringify(bundleAgr(a),null,2));toast('ok','Record exported',shortId(a)+' · agreement, evidence, receipts, timeline');}}
 function handleAction(act,el){const m=S.modal;
-if(['new-agr','wizard-save','attach-submit','dispute-submit','respond-submit','verify-ev','refetch-ev','verify-all','load-earlier','reset-data','bulk-archive','restore'].includes(act)){
+if(['new-agr','wizard-save','attach-submit','dispute-submit','respond-submit','verify-ev','refetch-ev','verify-all','load-earlier','bulk-archive','restore'].includes(act)){
   toast('info','Use a persisted agreement action','Demo records are read-only. Live actions are available in your signed-in agreement drawer.');return;
 }
 
