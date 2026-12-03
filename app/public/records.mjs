@@ -23,6 +23,7 @@ export function projectRecords(bundles, parties) {
       txHash: a.decision.txHash || a.decision.hash, finalizedAt: Date.parse(events.at(-1)?.created_at),
       reason: a.decision.reason || a.decision.rationale || '',
       findings: (a.decision.findings || []).map((f, i) => ({ ...f, criterion: f.criterion || i + 1,
+        result: ({ unmet: 'not_met', uncertain: 'unclear' })[f.result] || f.result,
         evidence: (f.evidence || f.evidenceIds || []).map(e => typeof e === 'string' ? e : e.id) })),
     } : null;
     data.agreements.push({ id: a.id, live: true, raw: a, jobs, title: a.version.terms.task, status,
