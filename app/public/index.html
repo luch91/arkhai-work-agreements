@@ -1224,7 +1224,7 @@ function actionsFor(a,role){
   if((payer||fulfiller)&&['fulfilment_pending','under_review'].includes(r.state))add('form:evidence','Submit evidence','plus');
   if(payer&&r.state==='under_review')add('form:dispute','Open dispute','alert');
   if(fulfiller&&r.state==='disputed')add('form:respond','Respond to dispute','send');
-  if(oracle&&r.state==='manual_review'&&r.decision?.outcome==='INDETERMINATE')add('retry-adjudication','Retry structured adjudication','refresh');
+  if(oracle&&r.state==='manual_review'&&r.decision?.outcome==='INDETERMINATE'&&/^0x[0-9a-f]{64}$/i.test(r.decision.txHash||''))add('retry-adjudication','Retry structured adjudication','refresh');
   if(payer&&r.state==='accepted')pay('approve','Approve test USDC');
   if(payer&&r.state==='token_approved')pay('fund','Fund escrow');
   if(fulfiller&&r.state==='fulfilment_pending')pay('fulfilment','Attest fulfilment');
