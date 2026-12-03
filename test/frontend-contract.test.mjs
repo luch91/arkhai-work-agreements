@@ -10,5 +10,6 @@ test('replacement console is the sole workspace document', () => {
   }
 });
 test('replacement retains the complete console surfaces', () => {
-  for (const name of ['renderDashboard', 'renderAgreements', 'renderEvidence', 'renderSettlements', 'renderActivity', 'renderDrawer', 'wizardModalHTML', 'renderPal', 'flowChartSVG', 'donutSVG']) assert.ok(html.includes(`function ${name}(`));
+  for (const name of ['renderWelcome', 'renderDashboard', 'renderAgreements', 'renderEvidence', 'renderSettlements', 'renderActivity', 'renderDrawer', 'renderPal', 'flowChartSVG', 'donutSVG']) assert.ok(html.includes(`function ${name}(`));
+  assert.match(html, /createWorkflows/);
 });

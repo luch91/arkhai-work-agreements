@@ -103,6 +103,23 @@ function agreementTerms(fulfiller) {
   };
 }
 
+test('oracle workspace retains manual review and completed settlement records without exposing drafts', async t => {
+  const h=harness(t), payer=signer(), fulfiller=signer(), oracle=signer(), stranger=signer();
+  h.env.SEPOLIA_ORACLE_WALLET=oracle.address;
+  h.env.REJECTION_REFUND_ENABLED='true';
+  const payerToken=await h.authenticate(payer), oracleToken=await h.authenticate(oracle), strangerToken=await h.authenticate(stranger);
+  const created=await (await h.call('agreements',{token:payerToken,data:{...agreementTerms(fulfiller.address),settlementMode:'rejection-refund'}})).json();
+  assert.deepEqual(await (await h.call('agreements',{token:oracleToken})).json(),[]);
+  for(const state of ['assessment_pending','manual_review','release_ready','arbitrated','settled','refund_ready','refund_claimed','refund_authorised','refunded']){
+    const previous=await getAgreement(h.env.DB,created.id);
+    await append(h.env.DB,{...previous,state,revision:previous.revision+1},'system:fixture','fixture:'+state,crypto.randomUUID(),'fixture',new Date().toISOString());
+    const list=await (await h.call('agreements',{token:oracleToken})).json();
+    assert.equal(list[0]?.id,created.id,state);
+    assert.equal((await h.call('agreements/'+created.id,{token:oracleToken})).status,200);
+    assert.deepEqual(await (await h.call('agreements',{token:strangerToken})).json(),[]);
+  }
+});
+
 test('two wallets accept the same immutable version and duplicate creates return the original agreement', async t => {
   const { call, authenticate } = harness(t);
   const payer = signer();

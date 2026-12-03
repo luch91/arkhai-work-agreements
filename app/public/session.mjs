@@ -54,6 +54,16 @@ export function createSession({ fetcher = fetch, storage = sessionStorage, onDis
   }
   return {
     request, disconnect,
+    async evidenceFile(agreementId, evidenceId) {
+      const response = await fetcher(`${base}/agreements/${encodeURIComponent(agreementId)}/file/${encodeURIComponent(evidenceId)}`, {
+        headers: { ...(token && { authorization: `Bearer ${token}` }) },
+      });
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({}));
+        throw new Error(result.error || `Evidence service returned HTTP ${response.status}.`);
+      }
+      return response.blob();
+    },
     get hasSavedSession() { return Boolean(token); },
     async restore(selected) {
       if (!token || !selected) return null;

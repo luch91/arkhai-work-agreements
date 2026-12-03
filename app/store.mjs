@@ -11,9 +11,9 @@ export async function getAgreement(db, id) {
 export async function listAgreements(db, actor) {
   const { results } = await db.prepare(`${head}
     WHERE h.payer = ? OR (h.fulfiller = ? AND json_extract(e.snapshot, '$.state') != 'draft')
-    OR json_extract(e.snapshot, '$.oracle') = ? AND (json_extract(e.snapshot, '$.state') IN ('assessment_pending', 'release_ready')
+    OR json_extract(e.snapshot, '$.oracle') = ? AND (json_extract(e.snapshot, '$.state') IN ('assessment_pending', 'manual_review', 'release_ready', 'arbitrated', 'settled')
       OR (json_extract(e.snapshot, '$.version.terms.settlementMode') = 'rejection-refund'
-        AND json_extract(e.snapshot, '$.state') = 'refund_claimed'))
+        AND json_extract(e.snapshot, '$.state') IN ('refund_ready', 'refund_claimed', 'refund_authorised', 'refunded')))
     ORDER BY h.updated_at DESC LIMIT 50`).bind(actor, actor, actor).all();
   return results.map(row => JSON.parse(row.snapshot));
 }

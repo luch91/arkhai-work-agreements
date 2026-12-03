@@ -16,9 +16,9 @@ flow chart with legend toggles, adjudication donut, lifecycle funnel, attention 
 telemetry, activity feed, agreements table with saved views and bulk actions and undo, record drawer
 with stepper and four tabs and verification ledger, evidence grid, settlements ledger, activity
 journal, command palette, wizard, quote and dispute modals, toasts, tooltips, and the inline icon set.
-backend seam: API.base defaults to /api which Pages already proxies to the Worker. implement
-GET and PUT /api/console returning {agreements,evidence,settlements,activity}. until then the
-embedded seed drives the console so the file is always runnable. no em dashes. no build step.
+live backend: authenticated granular Worker routes via session.mjs. Demonstration records are
+explicitly selected and never written to the Worker. Wallet assets are bundled separately.
+No em dashes.
 -->
 <html lang="en" data-theme="light">
 <head>
@@ -481,6 +481,10 @@ pre.code{font:400 10.5px/1.65 var(--mono);color:var(--tx2);background:var(--bg0)
 @media(max-width:900px){.grid3[style*="grid-template-columns"]{grid-template-columns:minmax(0,1fr)!important}.tb-main{gap:6px}.topsearch{min-width:0}.walletzone{min-width:0;margin-left:auto}.disconnect-btn{padding:6px 8px}.grid2,.grid3{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:640px){.tr{grid-template-columns:24px minmax(0,1fr) 102px 18px;gap:6px}.ledgrid .tr{grid-template-columns:minmax(0,1fr) 64px 96px;gap:6px}.card-b{padding:12px}.card-h{padding:12px}.hero-l,.hero-r{padding:14px}.c-head{flex-wrap:wrap}.c-text{min-width:160px}.c-find{padding-left:13px}.evrow .ev-a{width:100%}.ev-t{min-width:160px}.hash{font-size:9.5px}.fn-row{grid-template-columns:75px minmax(0,1fr) 32px;gap:6px}.netrow{flex-wrap:wrap}.netrow>div{min-width:0;flex:1}.legend{margin-left:0}.toolbar .search{min-width:0;flex-basis:100%}.pal-in input{min-width:0}.pi-sub{max-width:35%;overflow:hidden;text-overflow:ellipsis}.dr-id{gap:5px}.stp{width:38px}.stp span{font-size:7px}.dr-tabs button{padding:10px}.toasts{right:10px;bottom:10px;max-width:calc(100vw - 20px)}}
 @media(max-width:380px){.tb-main{padding:0 8px;gap:5px}.walletzone .btn{font-size:11px;padding:7px}.iconbtn{width:30px;height:32px}.topsearch{padding:7px}.wordmark .sig{width:24px;height:24px}.k-top{font-size:9px;letter-spacing:0}.kpi{padding:12px}.k-sub{font-size:9px}.k-spark{opacity:.35}}
+
+.workflow-field{display:block;margin-bottom:14px;min-width:0}.workflow-list{padding-left:22px;margin:8px 0;font-size:12px}.workflow-error{color:var(--coral);font-size:12px;margin-top:10px}.workflow-error:empty{display:none}
+.welcome{padding:clamp(22px,5vw,64px);margin-bottom:18px;background:linear-gradient(120deg,var(--hero-a),var(--hero-b),var(--hero-c))}.welcome h1{font-size:clamp(30px,5vw,58px);line-height:1.13;letter-spacing:-.035em;margin:18px 0}.welcome-lead{max-width:61ch;font-size:16px;color:var(--tx2);margin-bottom:24px}.welcome-nav{display:flex;align-items:center;padding:0 13px;font-size:12.5px;font-weight:600}.welcome-steps{scroll-margin-top:110px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}.welcome-steps h2,.welcome-case h2{font-size:16px;margin-bottom:8px}.welcome-steps p,.welcome-case p{color:var(--tx2);font-size:13px}.welcome-case{display:flex;align-items:center;gap:20px;justify-content:space-between}.demo-note{border:1px solid var(--line2);border-radius:8px;padding:12px 16px;margin-bottom:18px;display:flex;align-items:center;gap:12px;background:var(--bg2)}.demo-note p{font-size:12px;color:var(--tx2)}.demo-note .btn{margin-left:auto}.mv,.party,.rr b{overflow-wrap:anywhere}.workflow-field .inp{max-width:100%}
+@media(max-width:640px){.welcome-steps{grid-template-columns:1fr}.welcome-case,.demo-note{align-items:flex-start;flex-direction:column}.demo-note .btn{margin-left:0}.welcome-lead{font-size:14px}}
 </style>
 </head>
 <body>
@@ -491,7 +495,7 @@ pre.code{font:400 10.5px/1.65 var(--mono);color:var(--tx2);background:var(--bg0)
 <main class="main" data-thesmia id="main" tabindex="-1"></main>
 <div class="scrim" data-thesmia id="drawerScrim" data-action="drawer-close"></div>
 <aside class="drawer" data-thesmia id="drawer" role="dialog" aria-modal="true" aria-label="Agreement record"></aside>
-<div class="mroot" data-thesmia id="modalRoot" role="dialog" aria-modal="true"></div>
+<div class="mroot" data-thesmia id="modalRoot" role="dialog" aria-modal="true" aria-labelledby="modalTitle"></div>
 <div class="palroot" data-thesmia id="palRoot" role="dialog" aria-modal="true" aria-label="Command palette"></div>
 <div class="toasts" data-thesmia id="toasts"></div>
 <div class="tooltip" data-thesmia id="tooltip" aria-hidden="true"></div>
@@ -500,6 +504,8 @@ import { createSession } from "./session.mjs";
 import { walletError } from "./wallet.mjs";
 import { connectWallet, disconnectWallet, setWalletTheme, closeWalletPicker, restoreWallet } from "./connector.mjs";
 import { projectRecords } from "./records.mjs";
+import { createWorkflows, renderWorkflow } from "./workflows.mjs";
+import { applyPublishedCase } from "./reference-case.mjs";
 'use strict';
 /* ============ LEGACY PURGE · the old design cannot survive this boot ============ */
 (function purgeLegacyDesign(){
@@ -511,12 +517,6 @@ import { projectRecords } from "./records.mjs";
   document.body.removeAttribute('class');
   document.body.removeAttribute('style');
 })();
-/* ============ BACKEND SEAM · the only wiring point ============ */
-const API={
-  base:(window.THESMIA_API_BASE||'/api'),
-  async load(){try{const r=await fetch(this.base+'/console',{headers:{accept:'application/json'}});if(!r.ok)return null;const p=await r.json();return(p&&Array.isArray(p.agreements)&&p.agreements.length)?p:null}catch(e){return null}},
-  async save(d){try{await fetch(this.base+'/console',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(d)})}catch(e){/*offline: seed and localStorage remain source*/}}
-};
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const cv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const esc=s=>String(s??'').replace(/[&<>"'\n]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','\n':'&#10;'}[c]));
@@ -527,11 +527,10 @@ function mulberry(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Ma
 function hexHash(seed,len=64){const r=mulberry(seed);let s='';for(let i=0;i<len;i++)s+='0123456789abcdef'[Math.floor(r()*16)];return s}
 const txHash=seed=>'0x'+hexHash(seed);
 const short=(h,a=8,b=6)=>!h?'·':(h.length>a+b+3?h.slice(0,a)+'…'+h.slice(-b):h);
-function timeAgo(ts){const d=Date.now()-ts;if(d<60e3)return'just now';if(d<H)return Math.floor(d/60e3)+'m ago';if(d<D)return Math.floor(d/H)+'h ago';return Math.floor(d/D)+'d ago'}
-const fmtDay=ts=>new Date(ts).toLocaleDateString('en-GB',{day:'2-digit',month:'short'});
+function timeAgo(ts){if(!Number.isFinite(ts))return 'time not recorded';const d=Date.now()-ts;if(d<60e3)return'just now';if(d<H)return Math.floor(d/60e3)+'m ago';if(d<D)return Math.floor(d/H)+'h ago';return Math.floor(d/D)+'d ago'}
+const fmtDay=ts=>new Date(ts||Date.now()).toLocaleDateString('en-GB',{day:'2-digit',month:'short'});
 const fmtTime=ts=>new Date(ts).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
-const fmtFull=ts=>fmtDay(ts)+' · '+fmtTime(ts);
-async function sha256(str){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(str));return'0x'+[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return'0x'+hexHash([...str].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7))}}
+const fmtFull=ts=>Number.isFinite(ts)?fmtDay(ts)+' · '+fmtTime(ts):'time not recorded';
 function download(name,text,mime='application/json'){const b=new Blob([text],{type:mime});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
 async function copyText(t){try{await navigator.clipboard.writeText(t)}catch(e){const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(_){/*noop*/}ta.remove()}toast('ok','Copied to clipboard',short(t,14,8))}
 const debounce=(fn,ms)=>{let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms)}};
@@ -546,7 +545,7 @@ const ESCROW_UID='0xb58e4728224822d7e8e9fd6121ea104def358dc54ee3c0258933f7b07b6e
 const COUNSEL_TX='0xf5a20f384a78224a457e1b416c4becb71ce169c302991dcc079b3b64112321cb',INPUT_HASH='0x9162c9f29aae4d5ff3f3afa7aceee8da783227ccc5a7679c7be6ac4b9ac07075';
 const PARTIES={P1:{name:'Agent A · Treasury',addr:'0x7C4f9A2b8D1e6F3a5B0c9D8e7F6a5B4c3D2e1F0A',color:'#56c8ad'},F1:{name:'Agent B · Builder',addr:'0x3E9d1C4b7A2f5E8c0B3d6A9f2C5e8B1d4F7a0C3E',color:'#6ea8ff'},F2:{name:'Agent C · Systems',addr:'0xA6f2D9c4B1e8F3a7C0d5E2b9A4f1C8d3E6b0F5A2',color:'#b78cff'},OR:{name:'Counsel · GenLayer',addr:'0x5B2a8F1d4C7e0A3b6D9f2C5e8A1b4D7c0F3e6A9B',color:'#f4c16e'}};
 const ROLES={payer:{label:'Payer',party:'P1'},fulfiller:{label:'Fulfiller',party:'F1'},oracle:{label:'Oracle',party:'OR'}};
-const STAT={proposed:{l:'Proposed',tone:'slate',step:0},accepted:{l:'Accepted',tone:'blue',step:1},funded:{l:'Funded',tone:'amber',step:2},delivered:{l:'In review',tone:'cyan',step:3},disputed:{l:'Disputed',tone:'coral',step:3},adjudicating:{l:'Counsel reviewing',tone:'violet',step:4},manual_review:{l:'Manual review',tone:'amber',step:4},release_pending:{l:'Release pending',tone:'lime',step:5},refund_pending:{l:'Refund pending',tone:'amber',step:5},settled:{l:'Settled',tone:'teal',step:6},refunded:{l:'Refunded',tone:'amber',step:6},expired:{l:'Expired',tone:'slate',step:2}};
+const STAT={draft:{l:'Draft',tone:'slate',step:0},declined:{l:'Declined',tone:'coral',step:0},proposed:{l:'Proposed',tone:'slate',step:0},accepted:{l:'Accepted',tone:'blue',step:1},funded:{l:'Funded',tone:'amber',step:2},delivered:{l:'In review',tone:'cyan',step:3},disputed:{l:'Disputed',tone:'coral',step:3},adjudicating:{l:'Counsel reviewing',tone:'violet',step:4},manual_review:{l:'Manual review',tone:'amber',step:4},release_pending:{l:'Release pending',tone:'lime',step:5},refund_pending:{l:'Refund pending',tone:'amber',step:5},settled:{l:'Settled',tone:'teal',step:6},refunded:{l:'Refunded',tone:'amber',step:6},expired:{l:'Expired',tone:'slate',step:2}};
 const STEPS=['Proposed','Accepted','Funded','Evidence','Counsel','Settlement','Final'];
 const EVKIND={probe:{l:'Probe',icon:'zap',c:'var(--cyan)'},audit:{l:'D1 audit',icon:'db',c:'var(--blue)'},source:{l:'Source',icon:'file',c:'var(--teal2)'},report:{l:'Report',icon:'doc',c:'var(--amber)'},receipt:{l:'Receipt',icon:'shield',c:'var(--violet)'},job:{l:'Case job',icon:'box',c:'var(--slate)'}};
 const TXTYPE={funding:{l:'Funding',icon:'coins',c:'var(--amber)'},attestation:{l:'Attestation',icon:'shield',c:'var(--cyan)'},approve:{l:'USDC approve',icon:'check',c:'var(--slate)'},adjudication:{l:'Adjudication',icon:'scale',c:'var(--violet)'},arbitration:{l:'Arbitration',icon:'scale',c:'var(--blue)'},collection:{l:'Collection',icon:'dl',c:'var(--teal2)'},refund:{l:'Refund',icon:'refresh',c:'var(--coral)'},reclaim:{l:'Expiry reclaim',icon:'clock',c:'var(--amber)'}};
@@ -645,33 +644,22 @@ activity.push({id:uid(),t:now-4*H,actor:'system',type:'audit',text:'Security gat
 activity.push({id:uid(),t:now-6*H,actor:'system',type:'deploy',text:'Hosted order proof published · deployed source pinned to '+short(SRC_COMMIT,10,6),agrId:null});
 activity.push({id:uid(),t:now-5*D,actor:'system',type:'deploy',text:'Thesmia Pages frontend deployed · /api/* proxied to agreement Worker',agrId:null});
 activity.sort((x,y)=>y.t-x.t);
-return {v:1,agreements:A,evidence:E,settlements:T,activity};
+return applyPublishedCase({v:1,agreements:A,evidence:E,settlements:T,activity},PARTIES);
 }
 const LS='thesmia-console-v1';
 const BUILTIN_SV=[{id:'all',name:'All active',f:{}},{id:'mine',name:'Needs my action',f:{}},{id:'disputes',name:'In dispute',f:{st:['disputed','adjudicating','manual_review']}},{id:'final',name:'Finalised',f:{st:['settled','refunded']}},{id:'high',name:'≥ 1.00 tUSDC',f:{min:1}}];
-const S={view:'dashboard',role:'payer',wallet:null,data:null,theme:'light',f:{q:'',st:[],party:'all',min:0,archived:false},sort:{key:'updated',dir:-1},sv:'all',savedViews:[],sel:new Set(),drawer:null,tab:'overview',modal:null,pal:{open:false,q:'',idx:0,items:[]},evF:{q:'',kind:'all',status:'all'},setF:{type:'all',net:'all',status:'all'},actF:{actor:'all',type:'all'},live:true,sound:true,runs:{},evVerify:{},chartOff:new Set(),net:{block:7214882,round:1204,d1:1284,lat:{worker:[],orders:[],sepolia:[],studio:[]}},_lastView:null,_welcomed:false,_drKey:null};
-const mirror=()=>{};
-function persist(){if(S.wallet)return;try{localStorage.setItem(LS,JSON.stringify({v:1,data:S.data,savedViews:S.savedViews,sound:S.sound,theme:S.theme}))}catch(e){/*storage unavailable*/}mirror();}
-function loadState(){let ok=false;try{const raw=localStorage.getItem(LS);if(raw){const p=JSON.parse(raw);if(p&&p.v===1&&p.data&&Array.isArray(p.data.agreements)&&p.data.agreements.length){S.data=p.data;S.savedViews=p.savedViews||[];S.sound=p.sound!==false;S.theme=p.theme==='dark'?'dark':'light';ok=true}}}catch(e){/*corrupt*/}
-S.data=buildSeed();
-const r=mulberry(2026);
-[['worker',64],['orders',48],['sepolia',120],['studio',210]].forEach(([k,base])=>{let v=base;S.net.lat[k]=Array.from({length:24},()=>{v=clamp(v+(r()*30-15),28,320);return Math.round(v)})});}
+const DEMO=new URLSearchParams(location.search).get('demo')==='1';
+const emptyData=()=>({agreements:[],evidence:[],settlements:[],activity:[]});
+const S={archives:{},demo:DEMO,view:DEMO?'dashboard':'welcome',role:'payer',wallet:null,data:null,theme:'light',f:{q:'',st:[],party:'all',min:0,archived:false},sort:{key:'updated',dir:-1},sv:'all',savedViews:[],sel:new Set(),drawer:null,tab:'overview',modal:null,pal:{open:false,q:'',idx:0,items:[]},evF:{q:'',kind:'all',status:'all'},setF:{type:'all',net:'all',status:'all'},actF:{actor:'all',type:'all'},live:true,sound:true,runs:{},evVerify:{},chartOff:new Set(),net:{block:7214882,round:1204,d1:1284,lat:{worker:[],orders:[],sepolia:[],studio:[]}},_lastView:null,_welcomed:false,_drKey:null};
+function persist(){try{localStorage.setItem(LS,JSON.stringify({v:1,archives:S.archives,savedViews:S.savedViews,sound:S.sound,theme:S.theme}))}catch(e){/*storage unavailable*/}}
+function loadState(){try{const p=JSON.parse(localStorage.getItem(LS)||'null');if(p){S.archives=p.archives||{};S.savedViews=p.savedViews||[];S.sound=p.sound!==false;S.theme=p.theme==='dark'?'dark':'light';}}catch{}
+S.data=S.demo?buildSeed():emptyData();S.data.agreements.forEach(a=>a.archived=(S.archives.demo||[]).includes(a.id));
+for(const n of ['worker','orders','sepolia','studio'])S.net.lat[n]=[];
+}
 const agrById=id=>S.data.agreements.find(a=>a.id===id),evById=id=>S.data.evidence.find(e=>e.id===id);
 const evFor=a=>S.data.evidence.filter(e=>a.evidenceIds.includes(e.id));
 const txFor=a=>S.data.settlements.filter(t=>t.agrId===a.id).sort((x,y)=>x.ts-y.ts);
 const shortId=a=>a.id===HOSTED_ID?'AG-18818732':'AG-'+a.id.replace(/^ag-/,'').slice(0,8);
-function demoActionsFor(a,role){const L=[];const add=(act,label,icon,cls,primary=true,wallet=true)=>L.push({act,label,icon,cls,primary,wallet});const s=a.status;
-if(s==='proposed'){if(role==='fulfiller')add('accept','Accept & sign','check','btn-pri');if(role==='payer'){add('edit','Edit terms','edit','btn-ghost',false,false);add('withdraw','Withdraw','trash','btn-danger',false,false)}}
-else if(s==='accepted'&&role==='payer')add('fund','Fund escrow','coins','btn-pri');
-else if(s==='funded'&&role==='fulfiller')add('submit','Submit evidence','send','btn-pri');
-else if(s==='delivered'){if(role==='payer'){add('counsel','Send to Counsel','scale','btn-pri');add('dispute','Raise dispute','alert','btn-danger',false)}if(role==='fulfiller')add('counsel','Send to Counsel','scale','btn-pri')}
-else if(s==='disputed'){if(role==='payer'||role==='fulfiller')add('counsel','Send to Counsel','scale','btn-pri');if(role==='fulfiller')add('respond','Respond','send','btn-ghost',false)}
-else if(s==='manual_review'&&role==='oracle'){add('resolve_release','Approve work','check','btn-pri');add('resolve_refund','Order refund','refresh','btn-amber')}
-else if(s==='release_pending'){if(role==='oracle'&&!a.payment.arbitrated)add('arbitrate','Authorize release','scale','btn-pri');if(role==='fulfiller'&&a.payment.arbitrated)add('collect','Collect payment','dl','btn-pri')}
-else if(s==='refund_pending'&&role==='payer')add('refund','Execute refund','refresh','btn-amber');
-else if(s==='expired'&&role==='payer')add('reclaim','Reclaim escrow','clock','btn-amber');
-if(s==='settled'||s==='refunded')add('export','Export record','dl','btn-ghost',false,false);
-return L;}
 function nextRoleFor(a){for(const r of ['payer','fulfiller','oracle']){if(actionsFor(a,r).length)return r}return null}
 function filteredAgreements(){let L=S.data.agreements.filter(a=>S.f.archived?a.archived:!a.archived);
 if(S.sv==='mine')L=L.filter(a=>actionsFor(a,S.role).length>0);
@@ -683,8 +671,6 @@ if(S.f.min>0)L=L.filter(a=>a.amount>=S.f.min);
 const {key,dir}=S.sort;
 L.sort((x,y)=>{let r=0;if(key==='title')r=x.title.localeCompare(y.title);else if(key==='amount')r=x.amount-y.amount;else if(key==='status')r=STAT[x.status].step-STAT[y.status].step;else if(key==='criteria')r=x.criteria.length-y.criteria.length;else r=x.updatedAt-y.updatedAt;return r*dir});
 return L;}
-function logActivity(actor,type,text,agr,hash){S.data.activity.unshift({id:uid(),t:Date.now(),actor,type,text,agrId:agr?agr.id:null,agrTitle:agr?agr.title:null,hash,fresh:true});if(S.data.activity.length>240)S.data.activity.length=240}
-function pushTl(a,actor,type,text,hash){a.timeline.push({t:Date.now(),actor,type,text,hash});a.updatedAt=Date.now();logActivity(actor,type,text,a,hash)}
 function sparkSVG(pts,w,h,color){if(!pts.length)pts=[0,0];const max=Math.max(...pts,1),min=Math.min(...pts,0),rng=(max-min)||1;
 const P=pts.map((v,i)=>[(i/(pts.length-1||1))*(w-2)+1,h-2-((v-min)/rng)*(h-6)]);
 const line=P.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
@@ -740,8 +726,7 @@ const counts=stages.map(([,i])=>A.filter(a=>a.reached>=i).length),base=counts[0]
 return `<div class="funnel">${stages.map(([l],i)=>{const conv=i===0?100:(counts[i-1]?Math.round(counts[i]/counts[i-1]*100):0);
 return `<div class="fn-row"><span class="fn-l">${l}</span><div class="fn-track"><div class="fn-bar" data-w="${(counts[i]/base*100).toFixed(1)}" style="width:0;background:linear-gradient(90deg,${stages[i][2]},${stages[i][2]}cc)">${counts[i]}</div></div><span class="fn-c">${i===0?'·':conv+'%'}</span></div>`;}).join('')}</div>`;}
 const NETSVC=[{k:'worker',name:'Agreement Worker',sub:'identity · journal · verification',c:'var(--teal2)'},{k:'orders',name:'Reference orders API',sub:'retry-safe · separate D1',c:'var(--cyan)'},{k:'sepolia',name:'Sepolia RPC',sub:'chain 11155111 · payments',c:'var(--blue)'},{k:'studio',name:'GenLayer Studio-dev',sub:'counsel-structured-2',c:'var(--violet)'}];
-function netRowsHTML(){if(S.wallet)return NETSVC.map(n=>`<div class="netrow"><i style="background:var(--slate)"></i><div><div class="nt">${n.name}</div><div class="ns">${n.sub}</div></div><span class="nl">No live telemetry</span></div>`).join('');return NETSVC.map(n=>{const lat=S.net.lat[n.k],last=lat[lat.length-1],ok=last<260;
-return `<div class="netrow"><i style="background:${ok?'var(--teal2)':'var(--amber)'}"></i><div><div class="nt">${n.name}</div><div class="ns">${n.sub}</div></div>${sparkSVG(lat,64,20,n.c)}<span class="nl">${last}ms</span></div>`;}).join('')+`<div class="netrow"><i style="background:var(--blue)"></i><div><div class="nt">thesmia-reference-orders</div><div class="ns">authoritative D1 store</div></div><span class="nl">${S.net.d1.toLocaleString('en-GB')} rows</span></div>`;}
+function netRowsHTML(){return NETSVC.map(n=>`<div class="netrow"><i style="background:var(--slate)"></i><div><div class="nt">${n.name}</div><div class="ns">${n.sub}</div></div><span class="nl">${n.k==='worker'&&S.wallet?'Connected':'Not measured'}</span></div>`).join('');}
 function feedHTML(n){return S.data.activity.slice(0,n).map(x=>{const col=ACTOR_COLOR[x.actor]||'var(--slate)';
 return `<div class="feed-row"><span class="feed-ic" style="color:${col};border-color:color-mix(in srgb,${col} 40%,transparent);background:color-mix(in srgb,${col} 9%,transparent)">${ic(ACT_ICON[x.type]||'pulse',12)}</span><div style="flex:1;min-width:0"><div class="ft">${esc(x.text)}</div><div class="fm">${timeAgo(x.t)} · ${esc(x.actor)}${x.agrTitle?' · '+esc(shortId(agrById(x.agrId)||{id:x.agrId})):''}</div></div></div>`;}).join('');}
 function heroHTML(){const a=agrById(HOSTED_ID);if(!a||a.archived||a.live)return '';
@@ -754,20 +739,21 @@ return `<section class="card hero rise" style="animation-delay:40ms"><div class=
 <p>Five rounds of paired same-key requests against the deployed reference Worker returned a single order ID per key; an independent D1 audit confirmed one persisted row each. Counsel approved with the client-timing limitation recorded, and the fulfiller collected exactly 1.00 test USDC.</p>
 <div class="hero-crit"><span class="critpill" data-tip="${esc(a.criteria[0])}"><span class="met">C1 · MET</span> One key, one order, one row</span><span class="critpill" data-tip="${esc(a.criteria[1])}"><span class="met">C2 · MET</span> Deployment &amp; commit provenance</span></div>
 <div class="limtags"><span class="limtag">${ic('alert',11)} Client dispatch overlap does not prove server execution overlap.</span><span class="limtag">${ic('alert',11)} Retained reports assessed, not a live database inspection.</span></div>
-<div class="hero-ids">${hashChip(a.id,'AGREEMENT')}${hashChip(ESCROW_UID,'ESCROW UID')}${hashChip(FULFIL_UID,'FULFILMENT UID')}</div>
+<div class="hero-ids">${hashChip(a.id,'AGREEMENT')}${hashChip(a.payment.escrowUid,'ESCROW UID')}${hashChip(a.payment.fulfilmentUid,'FULFILMENT UID')}</div>
 <div class="hero-links"><a class="rchip" href="${BLOB('docs/hosted-order-adjudication.md')}" target="_blank" rel="noopener">${ic('doc',11)} Case record ${ic('ext',9)}</a><a class="rchip" href="${CI_RUN}" target="_blank" rel="noopener">${ic('check',11)} CI run ${ic('ext',9)}</a><a class="rchip" href="${REPO}/tree/main/evidence/reference-orders" target="_blank" rel="noopener">${ic('box',11)} Evidence ${ic('ext',9)}</a><button class="rchip" data-action="copy" data-copy="${esc(cmd)}" data-tip="Copy the read-only adjudication replay command">${ic('copy',11)} Replay command</button></div>
 </div><div class="hero-r"><div class="sec-t" style="margin-bottom:10px">Payment record</div><div class="payflow">
-${pf('Funded','Sepolia · '+(fund?timeAgo(fund.ts):''),'1.00')}${pf('Counsel · FULFILLED','GenLayer Studio-dev · finalized','2/2 met')}${pf('Arbitration','same-nonce replacement verified','release')}${pf('Collected','fulfiller balance +1.00 exactly','1.00')}
+${pf('Funded','Sepolia · published receipt verified','1.00')}${pf('Counsel · FULFILLED','GenLayer Studio-dev · finalized','2/2 met')}${pf('Arbitration','same-nonce replacement verified','release')}${pf('Collected','fulfiller balance +1.00 exactly','1.00')}
 </div><div class="hero-rev">${ic('shield',12)} Worker recorded <b>settled</b> · revision ${a.revision} · 5 receipts verified</div>
 <button class="btn btn-pri u-w100 u-mt12" data-action="drawer-open" data-id="${a.id}">${ic('eye',14)} Open full record</button></div></section>`;}
-function footerHTML(){return `<div class="footer"><span>${S.wallet?'Authenticated wallet workspace · Worker records':'Read-only demonstration · connect to load your agreements'}</span><a href="${REPO}" target="_blank" rel="noopener">GitHub</a><a href="https://thesmia.pages.dev" target="_blank" rel="noopener">thesmia.pages.dev</a><a href="${BLOB('docs/operations.md')}" target="_blank" rel="noopener">Operations runbook</a><button class="u-right" data-action="reset-data" style="font:inherit;color:var(--tx3)" data-tip="Restore the seeded demo records">${ic('refresh',10)} Reset demo</button></div>`;}
+function footerHTML(){return `<div class="footer"><span>Thesmia · Sepolia testnet</span><a href="${REPO}" target="_blank" rel="noopener">Source code</a><a href="${REPO}#how-to-use-the-app" target="_blank" rel="noopener">User guide</a>${S.demo?'<button class="u-right" data-action="reset-data" style="font:inherit;color:var(--tx3)">Reset demo</button>':''}</div>`;}
+function renderWelcome(){return `<section class="card welcome rise"><div class="hero-eyebrow">EVIDENCE-BOUND WORK AGREEMENTS · TESTNET</div><h1>Agree on the work.<br>Settle with evidence.</h1><p class="welcome-lead">Thesmia helps a payer and a developer or agent agree on clear acceptance criteria, submit verifiable evidence, and resolve disputed work before payment leaves escrow.</p><div class="u-flexw"><button class="btn btn-pri" data-action="connect">${ic('wallet',16)} Open my workspace</button><a class="btn btn-ghost" href="?demo=1">Explore demo ${ic('arrowR',14)}</a></div><p class="u-11 u-2 u-mt12">Ethereum Sepolia · test USDC only · GenLayer Studio-dev decisions</p></section><div class="welcome-steps" id="how-it-works"><article class="card card-b"><span class="sec-t">01 · Agree</span><h2>Define success together</h2><p>Record the scope, deliverables, acceptance criteria and deadline. Both participants sign the same terms.</p></article><article class="card card-b"><span class="sec-t">02 · Prove</span><h2>Keep evidence attached</h2><p>Fund escrow, deliver the work and submit commit-pinned evidence. The payer can accept or open a dispute.</p></article><article class="card card-b"><span class="sec-t">03 · Settle</span><h2>Verify before payment</h2><p>Counsel evaluates disputed criteria. The Worker verifies the result and payment receipts before recording settlement.</p></article></div><div class="card card-b welcome-case"><div><h2>A completed testnet case</h2><p>A retry-safe orders API, five request-pair rounds, a D1 audit, a recorded timing limitation and exactly 1 test USDC collected.</p></div><a class="btn btn-ghost" href="${BLOB('docs/hosted-order-adjudication.md')}" target="_blank" rel="noopener">Read the case ${ic('ext',13)}</a></div>${footerHTML()}`;}
 function renderDashboard(){const k=kpiData(),pend=S.data.evidence.filter(e=>e.verificationStatus==='pending').length;
 const kpi=(icon,color,label,val,fmt,unit,sub,series)=>`<div class="card kpi"><div class="k-top" style="color:${color}">${ic(icon,13)}<span style="color:var(--tx2)">${label}</span></div><div class="k-val"><span data-count="${val}" data-fmt="${fmt}">0</span><small>${unit}</small></div><div class="k-sub">${sub}</div><div class="k-spark">${sparkSVG(series,86,30,color)}</div></div>`;
 const queue=S.data.agreements.filter(a=>!a.archived&&actionsFor(a,S.role).length).sort((x,y)=>y.updatedAt-x.updatedAt).slice(0,5);
 const qhtml=queue.length?queue.map(a=>{const act=actionsFor(a,S.role)[0];return `<div class="q-row"><span style="color:${ACTOR_COLOR[S.role]}">${ic(act.icon,15)}</span><div class="q-t"><b>${esc(a.title)}</b><span>${shortId(a)} · ${STAT[a.status].l} · ${usd(a.amount)} tUSDC</span></div><button class="btn btn-sm ${act.cls}" data-action="drawer-open" data-id="${a.id}">${act.label}</button></div>`}).join(''):`<div class="empty">${ic('check',26)}<b>Nothing needs the ${ROLES[S.role].label.toLowerCase()}</b>Switch roles or create a new agreement.</div>`;
 return `<div class="vhead rise"><div><h1>Settlement console</h1><div class="vsub">Evidence-bound adjudication · fair payment settlement · all amounts in Sepolia test USDC</div>
 <div class="repo-chips"><a class="rchip" href="${REPO}" target="_blank" rel="noopener">${ic('gh',11)} luch91/arkhai-work-agreements</a><a class="rchip" href="${REPO}/actions" target="_blank" rel="noopener">${ic('check',11)} GitHub Actions</a><span class="rchip">${ic('lock',11)} Testnet workspace</span><span class="rchip">${ic('box',11)} Authenticated Worker routes</span></div></div>
-<div class="vacts"><button class="btn btn-ghost" data-action="verify-all" ${pend?'':'disabled'}>${ic('shield',14)} Verify pending (${pend})</button><button class="btn btn-pri" data-action="new-agr">${ic('plus',14)} New agreement</button></div></div>
+<div class="vacts"><button class="btn btn-ghost" data-action="verify-all" disabled>${ic('shield',14)} Verify pending (${pend})</button><button class="btn btn-pri" data-action="new-agr">${ic('plus',14)} New agreement</button></div></div>
 ${heroHTML()}
 <div class="kpis rise" style="animation-delay:90ms">
 ${kpi('lock','var(--amber)','Escrow active',k.escrow,'usdc','tUSDC','across open agreements',k.escSeries)}
@@ -787,7 +773,7 @@ ${kpi('shield','var(--blue)','Evidence integrity',k.integrity,'pct','',k.verifie
 <div class="card"><div class="card-h"><h3>Lifecycle pipeline</h3><span class="sub">furthest stage reached</span></div><div class="card-b">${funnelHTML()}</div></div>
 <div class="card"><div class="card-h"><h3>Attention queue</h3>${bdg(ACTOR_TONE[S.role].slice(2),ROLES[S.role].label)}<span class="sub u-right">${queue.length} actionable</span></div><div class="card-b"><div class="queue">${qhtml}</div></div></div></div>
 <div class="grid3 rise" style="animation-delay:240ms;grid-template-columns:1fr 1.35fr">
-<div class="card" id="netCard"><div class="card-h"><h3>Network &amp; services</h3><span class="sub">live telemetry</span></div><div class="card-b" id="netRows">${netRowsHTML()}</div></div>
+<div class="card" id="netCard"><div class="card-h"><h3>Network &amp; services</h3><span class="sub">${S.demo?'illustrative demo metrics':'service connections'}</span></div><div class="card-b" id="netRows">${netRowsHTML()}</div></div>
 <div class="card"><div class="card-h"><h3>Recent activity</h3><button class="btn btn-xs btn-ghost u-right" data-action="goto" data-view="activity">View all ${ic('arrowR',11)}</button></div><div class="card-b">${feedHTML(6)}</div></div></div>
 ${footerHTML()}`;}
 const NAV_ITEMS=[['dashboard','dash','Dashboard'],['agreements','doc','Agreements'],['evidence','shield','Evidence'],['settlements','coins','Settlements'],['activity','pulse','Activity']];
@@ -797,18 +783,17 @@ $('#topbar').innerHTML=`<div class="tb-main">
 <div class="wordmark"><span class="sig">${ic('scale',15)}</span><span class="wm-t">Thesmia</span></div>
 <span class="testnet"><i></i>TESTNET · SEPOLIA</span>
 <button class="topsearch" data-action="pal-open" aria-label="Search or jump to">${ic('search',13)}<span class="ts-label">Search or jump to…</span><kbd>⌘K</kbd></button>
-<span class="netpill"><i></i>Sepolia <b id="npBlock">#${S.wallet?'configured':S.net.block.toLocaleString('en-GB')}</b></span>
-<span class="netpill gen"><i></i>Studio-dev <b id="npRound">r${S.wallet?'configured':S.net.round.toLocaleString('en-GB')}</b></span>
+<span class="netpill"><i></i>Sepolia <b>11155111</b></span>
+<span class="netpill gen"><i></i>Studio-dev <b>61997</b></span>
 <button class="iconbtn" data-action="theme" aria-pressed="${S.theme==='light'}" data-tip="${S.theme==='light'?'Light mode. Click for dark':'Dark mode. Click for light'}" aria-label="Toggle color theme">${ic(S.theme==='light'?'moon':'sun',15)}</button>
 <button class="iconbtn" data-action="sound" aria-pressed="${S.sound}" data-tip="${S.sound?'Sound on. Click to mute all':'Muted. Click to unmute'}" aria-label="Toggle sound">${ic(S.sound?'vol':'volX',15)}</button>
-<div class="walletzone">${w?`<div class="roleseg" role="group" aria-label="Role view">${Object.entries(ROLES).map(([r,o])=>`<button data-action="role" data-role="${r}" class="${S.role===r?'on':''}" data-tip="${esc(PARTIES[o.party].name)}">${o.label}</button>`).join('')}</div><span class="addrchip" data-tip="${esc(w.provider)} · ${esc(addr)}"><span class="av"></span>${short(addr,6,4)}</span><button class="btn btn-sm btn-ghost disconnect-btn" data-action="disconnect" aria-label="Disconnect wallet">${ic('x',14)} Disconnect</button>`:`<button class="btn btn-pri" data-action="connect">${ic('wallet',14)} Connect wallet</button>`}</div></div>
-<nav class="navtabs" aria-label="Workspace sections">${NAV_ITEMS.map(([v,i,l])=>`<button data-action="goto" data-view="${v}" class="${S.view===v?'on':''}" ${S.view===v?'aria-current="page"':''}>${ic(i,15)}${l}${c[v]!=null?`<span class="cnt">${c[v]}</span>`:''}</button>`).join('')}</nav>`;}
-function updateNetUI(){const b=$('#npBlock');if(b)b.textContent='#'+S.net.block.toLocaleString('en-GB');const r=$('#npRound');if(r)r.textContent='r'+S.net.round.toLocaleString('en-GB');const nr=$('#netRows');if(nr)nr.innerHTML=netRowsHTML();}
+<div class="walletzone">${w?`<div class="roleseg" role="group" aria-label="Role view">${Object.entries(ROLES).map(([r,o])=>`<button data-action="role" data-role="${r}" class="${S.role===r?'on':''}" data-tip="${esc(o.label)} view. Your connected wallet determines authority.">${o.label}</button>`).join('')}</div><span class="addrchip" data-tip="${esc(w.provider)} · ${esc(addr)}"><span class="av"></span>${short(addr,6,4)}</span><button class="btn btn-sm btn-ghost disconnect-btn" data-action="disconnect" aria-label="Disconnect wallet">${ic('x',14)} Disconnect</button>`:`<button class="btn btn-pri" data-action="connect">${ic('wallet',14)} Connect wallet</button>`}</div></div>
+<nav class="navtabs" aria-label="Workspace sections">${S.view==='welcome'?`<a class="welcome-nav" href="#how-it-works">How it works</a><a class="welcome-nav" href="${REPO}#how-to-use-the-app" target="_blank" rel="noopener">User guide</a>`:NAV_ITEMS.map(([v,i,l])=>`<button data-action="goto" data-view="${v}" class="${S.view===v?'on':''}" ${S.view===v?'aria-current="page"':''}>${ic(i,15)}${l}${c[v]!=null?`<span class="cnt">${c[v]}</span>`:''}</button>`).join('')}</nav>`;}
 function render(){const ae=document.activeElement,fk=ae&&ae.dataset?ae.dataset.focus:null;
 let ss=null,se=null;try{ss=ae.selectionStart;se=ae.selectionEnd}catch(e){/*not text*/}
 renderTopbar();
-const views={dashboard:renderDashboard,agreements:renderAgreements,evidence:renderEvidence,settlements:renderSettlements,activity:renderActivity};
-$('#main').innerHTML=(views[S.view]||renderDashboard)();
+const views={welcome:renderWelcome,dashboard:renderDashboard,agreements:renderAgreements,evidence:renderEvidence,settlements:renderSettlements,activity:renderActivity};
+$('#main').innerHTML=(S.demo?'<div class="demo-note" role="note"><div><b>Demo workspace</b><p>Illustrative sample records. The hosted reference case uses its published testnet replay. Connect to load your own agreements.</p></div><a class="btn btn-sm btn-ghost" href="/">Exit demo</a></div>':'')+(views[S.view]||renderDashboard)();
 renderDrawer();postRender();
 if(fk){const el=document.querySelector(`[data-focus="${fk}"]`);if(el){el.focus();try{if(ss!=null)el.setSelectionRange(ss,se)}catch(e){/*number*/}}}
 updateLock();S._lastView=S.view;}
@@ -870,22 +855,20 @@ STEPS.forEach((l,i)=>{const done=i<step||step===6,cur=i===step&&step<6,fail=cur&
 h+=`<div class="stp ${done?'done':''} ${cur?'cur':''} ${fail?'fail':''}"><span class="sd">${done?ic('check',9):''}</span><span>${l}</span></div>`;
 if(i<STEPS.length-1)h+=`<div class="stline ${i<step?'done':''}"></div>`;});
 return h+'</div>';}
-function sealsFor(a){const evs=evFor(a),failed=evs.filter(e=>e.verificationStatus==='failed').length,pend=evs.filter(e=>e.verificationStatus==='pending').length,run=S.runs[a.id];
+function sealsFor(a){const evs=evFor(a),failed=evs.filter(e=>e.verificationStatus==='failed').length,pend=evs.filter(e=>e.verificationStatus!=='verified'&&e.verificationStatus!=='failed').length,run=S.runs[a.id];
 const payTx=txFor(a).filter(t=>t.network==='sepolia'&&t.status!=='replaced'),pendTx=payTx.filter(t=>t.status==='pending'),out=[];
 out.push(a.reached>=1?{cls:'ok',icon:'check',t:'Terms accepted',s:'v'+a.version+' · terms hash frozen'}:{cls:'warn',icon:'clock',t:'Awaiting signatures',s:'proposed · not yet binding'});
 if(!evs.length)out.push({cls:'',icon:'box',t:'No evidence yet',s:'fulfiller has not delivered'});
 else if(failed)out.push({cls:'bad',icon:'alert',t:'Integrity failure',s:failed+' artifact'+(failed>1?'s':'')+' failed hash check'});
-else if(pend)out.push({cls:'warn',icon:'clock',t:'Verification pending',s:(evs.length-pend)+'/'+evs.length+' hash-verified'});
-else out.push({cls:'ok',icon:'shield',t:'Evidence frozen',s:evs.length+' artifacts hash-verified'});
+else if(pend)out.push({cls:'warn',icon:'clock',t:'Evidence needs review',s:(evs.length-pend)+'/'+evs.length+' hash-verified'});
+else out.push({cls:'ok',icon:'shield',t:a.live&&!a.raw.dispute?'Evidence verified':'Evidence frozen',s:evs.length+' artifacts hash-verified'});
 if(run)out.push({cls:'warn',icon:'scale',t:'Counsel running',s:run.stages[run.stage]||'finalizing'});
 else if(a.decision)out.push({cls:'ok',icon:'scale',t:'Decision recorded',s:a.decision.outcome+' · '+a.decision.policy});
 else out.push({cls:'',icon:'scale',t:'Not adjudicated',s:'a raw verdict alone cannot pay'});
-if(a.status==='settled'||a.status==='refunded'){if(pendTx.length)out.push({cls:'warn',icon:'clock',t:'Awaiting finality',s:pendTx[0].conf+'/12 confirmations'});else out.push({cls:'ok',icon:'coins',t:'Settlement verified',s:'receipts accepted by verifier'});}
+if(a.status==='settled'||a.status==='refunded'){if(pendTx.length)out.push({cls:'warn',icon:'clock',t:'Awaiting finality',s:'Worker is checking transaction finality'});else out.push({cls:'ok',icon:'coins',t:'Settlement verified',s:'receipts accepted by verifier'});}
 else out.push({cls:'',icon:'coins',t:'Not settled',s:'escrow '+STAT[a.status].l.toLowerCase()});
 return out;}
-function stageListHTML(a){const run=S.runs[a.id];if(!run)return '';
-return `<div class="sec"><div class="stage-list">${run.stages.map((s,i)=>{const cls=i<run.stage?'done':i===run.stage?'cur':'';
-return `<div class="stage ${cls}">${i<run.stage?ic('check',12):i===run.stage?'<span class="spin"></span>':ic('clock',12)} ${s}</div>`;}).join('')}</div></div>`;}
+function stageListHTML(a){if(!a.live)return '';const jobs=a.jobs.filter(j=>j.status!=='verified');if(!jobs.length)return '';return `<div class="sec"><div class="sec-t">Pending work</div><div class="stage-list">${jobs.map(j=>`<div><b>${esc(j.kind.replace('payment:',''))} · ${esc(j.status)}</b><p class="u-11 u-2">${esc(j.last_error||'Awaiting Worker verification')}</p></div>`).join('')}</div></div>`;}
 function critCardsHTML(a){const run=S.runs[a.id];
 return a.criteria.map((c,i)=>{const f=a.decision?a.decision.findings.find(x=>x.criterion===i+1):null;
 const stamp=f?`<span class="c-stamp cs-${f.result}">${f.result==='met'?'MET':f.result==='not_met'?'NOT MET':'UNCLEAR'}</span>`:'';
@@ -899,9 +882,9 @@ return `${stageListHTML(a)}
 <div class="meta-cell"><div class="ml">Version</div><div class="mv">v${a.version} · revision ${a.revision}</div></div>
 <div class="meta-cell"><div class="ml">Created</div><div class="mv">${fmtFull(a.createdAt)}</div></div>
 <div class="meta-cell"><div class="ml">Updated</div><div class="mv">${timeAgo(a.updatedAt)}</div></div>
-<div class="meta-cell"><div class="ml">Refund policy</div><div class="mv">${a.refundPolicy==='full'?'Full refund to payer':'50% partial refund'}</div></div>
+<div class="meta-cell"><div class="ml">Refund policy</div><div class="mv">${a.refundPolicy==='full'?'Verified rejection refund; expiry reclaim':'Payer reclaim after expiry'}</div></div>
 <div class="meta-cell"><div class="ml">Escrow</div><div class="mv" style="color:var(--amber)">${usd(a.amount)} test USDC</div></div></div></div>
-<div class="sec"><div class="sec-t">Parties</div><div class="parties">
+${a.live?`<div class="sec"><div class="sec-t">Signed terms</div><div class="reviewbox"><p>${esc(a.raw.version.terms.task)}</p><ol class="workflow-list">${a.raw.version.terms.deliverables.map(d=>`<li>${esc(d)}</li>`).join('')}</ol><p><b>Delivery deadline:</b> ${esc(a.raw.version.terms.deadline)}</p><p><b>Escrow expiry:</b> ${esc(a.raw.version.terms.expiry)}</p><p class="u-mt8"><b>Evidence:</b> ${esc(a.raw.version.terms.evidenceRequirements)}</p><p class="u-mt8"><b>Disputes:</b> ${esc(a.raw.version.terms.disputeProcedure)}</p></div></div>`:''}<div class="sec"><div class="sec-t">Parties</div><div class="parties">
 <div class="party"><span class="pav" style="background:linear-gradient(135deg,${p.color},var(--bg4))">${esc(p.name.charAt(6))}</span><div><b>${esc(p.name)}</b><span>Payer · ${short(p.addr,8,6)}</span></div></div>
 <div class="party"><span class="pav" style="background:linear-gradient(135deg,${f.color},var(--bg4))">${esc(f.name.charAt(6))}</span><div><b>${esc(f.name)}</b><span>Fulfiller · ${short(f.addr,8,6)}</span></div></div></div>
 <div class="u-10 u-3 u-mono u-mt8">Adjudication oracle: GenLayer Counsel · counsel-structured-2 · Studio-dev</div></div>
@@ -913,21 +896,21 @@ ${d?`<div class="sec"><div class="sec-t">Counsel decision</div><div class="decis
 <div class="sec"><div class="sec-t">Acceptance criteria</div>${critCardsHTML(a)}</div>
 <div class="sec"><div class="sec-t">Verification ledger</div><div class="ledger">${sealsFor(a).map(s=>`<div class="seal ${s.cls}"><span class="sg">${ic(s.icon,14)}</span><div><b>${s.t}</b><span>${s.s}</span></div></div>`).join('')}</div></div>`;}
 function evRowHTML(e){const k=EVKIND[e.kind]||EVKIND.report,verifying=S.evVerify[e.id];
-const st=e.verificationStatus==='verified'?bdg('teal','verified'):e.verificationStatus==='pending'?bdg('amber','pending'):bdg('coral','failed');
+const st=e.verificationStatus==='verified'?bdg('teal','verified'):bdg('amber',esc(e.verificationStatus));
 return `<div class="evrow"><span class="ev-ic" style="color:${k.c}">${ic(k.icon,15)}</span>
-<div class="ev-t"><b>${esc(e.name)}</b><div class="ev-m"><span>${k.l}</span><span>${(e.mediaSize/1024).toFixed(1)} KB</span><span>by ${esc(e.submittedBy)}</span><span>${timeAgo(e.submittedAt)}</span></div>
-<div class="ev-m">${hashChip(e.contentHash)}<a class="refchip" href="${REPO}/commit/${e.commitSha}" target="_blank" rel="noopener" data-tip="Commit pin">${short(e.commitSha,8,6)}</a></div>
+<div class="ev-t"><b>${esc(e.name)}</b><div class="ev-m"><span>${k.l}</span><span>${e.mediaSize==null?'Size not recorded':(e.mediaSize/1024).toFixed(1)+' KB'}</span><span>by ${esc(e.submittedBy)}</span><span>${timeAgo(e.submittedAt)}</span></div>
+<div class="ev-m">${hashChip(e.contentHash)}${e.commitSha?`<a class="refchip" href="https://github.com/${esc(e.source||'luch91/arkhai-work-agreements')}/commit/${e.commitSha}" target="_blank" rel="noopener" data-tip="Commit pin">${short(e.commitSha,8,6)}</a>`:bdg('slate','Private')}</div>
 ${verifying?'<div class="evprog u-mt8"><i></i></div>':''}</div>
 <div class="ev-a">${st}<button class="btn btn-xs btn-ghost" data-action="preview-ev" data-eid="${e.id}" data-tip="Preview content">${ic('eye',11)}</button>
-${e.verificationStatus==='pending'&&!verifying?`<button class="btn btn-xs btn-violet" data-action="verify-ev" data-eid="${e.id}">${ic('shield',10)} Verify</button>`:''}
-${e.verificationStatus==='failed'&&!verifying?`<button class="btn btn-xs btn-amber" data-action="refetch-ev" data-eid="${e.id}">${ic('refresh',10)} Re-fetch</button>`:''}</div></div>`;}
-function drEvidence(a){const evs=evFor(a),canAttach=S.role==='fulfiller'&&['funded','delivered','disputed'].includes(a.status);
-return `${canAttach?`<div class="u-flex u-mb10"><button class="btn btn-pri btn-sm" data-action="attach-ev" data-id="${a.id}">${ic('plus',12)} Attach evidence</button><span class="u-10 u-3 u-mono">SHA-256 computed locally · commit-pinned</span></div>`:''}
+
+</div></div>`;}
+function drEvidence(a){const evs=evFor(a),canAttach=a.live&&actionsFor(a,S.role).some(x=>x.act==='form:evidence');
+return `${canAttach?`<div class="u-flex u-mb10"><button class="btn btn-pri btn-sm" data-action="attach-ev" data-id="${a.id}">${ic('plus',12)} Attach evidence</button><span class="u-10 u-3 u-mono">Worker verifies intake bytes</span></div>`:''}
 ${evs.length?evs.map(evRowHTML).join(''):`<div class="empty">${ic('box',26)}<b>No evidence attached</b>The fulfiller has not delivered artifacts for this agreement.</div>`}
 <div class="u-10 u-3 u-mono u-mt12">Private files download as attachments after participant authorisation and integrity checks.</div>`;}
 function txRowHTML(t){const ty=TXTYPE[t.type]||TXTYPE.funding;
 const net=t.network==='genlayer'?bdg('violet','GenLayer'):bdg('blue','Sepolia');
-const st=t.status==='verified'?bdg('teal','verified'):t.status==='pending'?`${bdg('amber','pending')}<span class="confbar" data-tip="${t.conf}/12 confirmations"><i style="width:${(t.conf/12*100).toFixed(0)}%"></i></span>`:bdg('slate','replaced');
+const st=t.status==='verified'?bdg('teal','verified'):t.status==='pending'?bdg('amber','pending'):bdg(t.status==='failed'?'coral':'slate',esc(t.status));
 const href=t.network==='genlayer'?BLOB('evidence/reference-orders'):'https://sepolia.etherscan.io/tx/'+t.txHash;
 return `<div class="txrow ${t.status==='replaced'?'replaced':''}"><span class="tx-ic" style="color:${ty.c};border-color:color-mix(in srgb,${ty.c} 40%,transparent);background:color-mix(in srgb,${ty.c} 8%,transparent)">${ic(ty.icon,13)}</span>
 <div class="tx-t"><b>${ty.l} ${net}${t.note?`<span data-tip="${esc(t.note)}" style="color:var(--tx3);display:inline-flex">${ic('info',11)}</span>`:''}</b>
@@ -940,7 +923,7 @@ return `<div class="sec"><div class="sec-t">Escrow</div><div class="meta-cell" s
 <div class="u-flexw u-mt8">${hashChip(a.payment.escrowUid||'','ESCROW UID')}${a.payment.fulfilmentUid?hashChip(a.payment.fulfilmentUid,'FULFILMENT UID'):''}</div></div>
 ${a.payment.gasNote?`<div class="limtag u-mt8" style="max-width:none">${ic('alert',11)} ${esc(a.payment.gasNote)}</div>`:''}</div>
 <div class="sec"><div class="sec-t">Transactions</div>${T.length?T.map(txRowHTML).join(''):'<div class="empty">'+ic('coins',24)+'<b>No transactions yet</b>Funding opens the payment record.</div>'}</div>
-<div class="u-10 u-3 u-mono">Quotes are supplied by the Worker. Chain status stays pending until the finality verifier accepts the exact transaction and its events.</div>`;}
+${a.id===HOSTED_ID?'<p class="u-11 u-2 u-mb10">Receipt times below are when the published replay was verified. The replay does not record individual transaction timestamps.</p>':''}<div class="u-10 u-3 u-mono">Quotes are supplied by the Worker. Chain status stays pending until the finality verifier accepts the exact transaction and its events.</div>`;}
 function drTimeline(a){return `<div class="tl">${a.timeline.slice().reverse().map(t=>`<div class="tl-item"><span class="td" style="background:${ACTOR_COLOR[t.actor]||'var(--slate)'}"></span><div class="tt">${esc(t.text)}</div><div class="tm"><span>${fmtFull(t.t)}</span><span class="actchip ${ACTOR_TONE[t.actor]||'t-slate'}">${esc(t.actor)}</span><span>${esc(t.type)}</span>${t.hash?hashChip(t.hash):''}</div></div>`).join('')}</div>`;}
 function renderDrawer(){const dr=$('#drawer'),sc=$('#drawerScrim'),a=S.drawer?agrById(S.drawer):null;
 if(!a){dr.classList.remove('open');sc.classList.remove('open');dr.innerHTML='';S._drKey=null;return}
@@ -961,22 +944,22 @@ if(S.evF.kind!=='all')L=L.filter(e=>e.kind===S.evF.kind);
 if(S.evF.status!=='all')L=L.filter(e=>e.verificationStatus===S.evF.status);
 return L.sort((x,y)=>y.submittedAt-x.submittedAt);}
 function evCardHTML(e){const k=EVKIND[e.kind]||EVKIND.report,verifying=S.evVerify[e.id],a=agrById(e.agrId);
-const st=e.verificationStatus==='verified'?bdg('teal','verified'):e.verificationStatus==='pending'?bdg('amber','pending'):bdg('coral','failed');
+const st=e.verificationStatus==='verified'?bdg('teal','verified'):bdg('amber',esc(e.verificationStatus));
 return `<div class="card evcard" id="evc-${e.id}"><div class="ec-h"><span class="ev-ic" style="color:${k.c}">${ic(k.icon,15)}</span><b data-tip="${esc(e.name)}">${esc(e.name)}</b>${st}</div>
 ${hashChip(e.contentHash,'SHA-256')}
-<div class="ec-meta"><span>${k.l}</span><span>·</span><span>${(e.mediaSize/1024).toFixed(1)} KB</span><span>·</span><span>by ${esc(e.submittedBy)}</span><span>·</span><span>${timeAgo(e.submittedAt)}</span></div>
-<div class="ec-meta"><a class="refchip" href="${REPO}/commit/${e.commitSha}" target="_blank" rel="noopener" data-tip="Commit pin ${esc(e.commitSha)}">${ic('box',9)} ${short(e.commitSha,8,6)}</a>${a?`<button class="refchip" data-action="drawer-open" data-id="${a.id}" data-tip="${esc(a.title)}">${shortId(a)}</button>`:''}</div>
+<div class="ec-meta"><span>${k.l}</span><span>·</span><span>${e.mediaSize==null?'Size not recorded':(e.mediaSize/1024).toFixed(1)+' KB'}</span><span>·</span><span>by ${esc(e.submittedBy)}</span><span>·</span><span>${timeAgo(e.submittedAt)}</span></div>
+<div class="ec-meta">${e.commitSha?`<a class="refchip" href="https://github.com/${esc(e.source||'luch91/arkhai-work-agreements')}/commit/${e.commitSha}" target="_blank" rel="noopener" data-tip="Commit pin ${esc(e.commitSha)}">${ic('box',9)} ${short(e.commitSha,8,6)}</a>`:''}${a?`<button class="refchip" data-action="drawer-open" data-id="${a.id}" data-tip="${esc(a.title)}">${shortId(a)}</button>`:''}</div>
 ${verifying?'<div class="evprog"><i></i></div>':''}
 <div class="ec-f"><button class="btn btn-xs btn-ghost" data-action="preview-ev" data-eid="${e.id}">${ic('eye',10)} Preview</button>
-${e.verificationStatus==='pending'&&!verifying?`<button class="btn btn-xs btn-violet" data-action="verify-ev" data-eid="${e.id}">${ic('shield',10)} Verify hash</button>`:''}
-${e.verificationStatus==='failed'&&!verifying?`<button class="btn btn-xs btn-amber" data-action="refetch-ev" data-eid="${e.id}">${ic('refresh',10)} Re-fetch from pin</button>`:''}
-<a class="btn btn-xs btn-ghost u-right" href="${esc(e.url)}" target="_blank" rel="noopener">${ic('ext',10)} Source</a></div></div>`;}
+
+
+${e.url?`<a class="btn btn-xs btn-ghost u-right" href="${esc(e.url)}" target="_blank" rel="noopener">${ic('ext',10)} Source</a>`:bdg('slate','Private')}</div></div>`;}
 function evGridHTML(){const L=filteredEvidence();
 if(!L.length)return `<div class="card"><div class="empty">${ic('box',26)}<b>No artifacts match</b>Adjust the filters.</div></div>`;
 return `<div class="evgrid">${L.map(evCardHTML).join('')}</div>`;}
 function renderEvidence(){const E=S.data.evidence,v=E.filter(e=>e.verificationStatus==='verified').length,p=E.filter(e=>e.verificationStatus==='pending').length,f=E.filter(e=>e.verificationStatus==='failed').length,commits=new Set(E.map(e=>e.commitSha)).size;
 const ms=(icon,tone,val,label)=>`<div class="card miniStat"><span class="ms-ic t-${tone}">${ic(icon,15)}</span><div><b>${val}</b><span>${label}</span></div></div>`;
-return `<div class="vhead rise"><div><h1>Evidence</h1><div class="vsub">Hash-verified, commit-pinned artifacts: the only material Counsel may cite</div></div><div class="vacts"><button class="btn btn-ghost" data-action="verify-all" ${p?'':'disabled'}>${ic('shield',14)} Verify pending (${p})</button></div></div>
+return `<div class="vhead rise"><div><h1>Evidence</h1><div class="vsub">Hash-verified, commit-pinned artifacts: the only material Counsel may cite</div></div><div class="vacts"><button class="btn btn-ghost" data-action="verify-all" disabled>${ic('shield',14)} Verify pending (${p})</button></div></div>
 <div class="statline rise" style="animation-delay:50ms">${ms('box','blue',E.length,'Artifacts')}${ms('shield','teal',v,'Verified')}${ms('clock','amber',p,'Pending')}${ms('alert','coral',f,'Failed')}${ms('gh','slate',commits,'Pinned commits')}</div>
 <div class="toolbar rise" style="animation-delay:80ms"><div class="search">${ic('search',13)}<input class="inp" type="search" placeholder="Search name or hash…" value="${esc(S.evF.q)}" data-input="ev-q" data-focus="ev-q" aria-label="Search evidence"></div>
 <select class="inp" style="width:auto" data-change="ev-status" data-focus="ev-status" aria-label="Verification status">${[['all','Any status'],['verified','Verified'],['pending','Pending'],['failed','Failed']].map(([val,l])=>`<option value="${val}" ${S.evF.status===val?'selected':''}>${l}</option>`).join('')}</select></div>
@@ -992,7 +975,7 @@ function setRowsHTML(){const L=filteredSettlements();
 if(!L.length)return `<div class="empty">${ic('coins',26)}<b>No receipts match</b>Adjust the filters.</div>`;
 const head=`<div class="tr head"><span class="hide-s">Time</span><span>Type</span><span class="hide-s">Agreement</span><span class="hide-m">Network</span><span style="text-align:right">Amount</span><span class="hide-s">Transaction</span><span>Finality</span></div>`;
 const rows=L.map(t=>{const ty=TXTYPE[t.type]||TXTYPE.funding,a=agrById(t.agrId);
-const st=t.status==='verified'?bdg('teal','verified'):t.status==='pending'?`${bdg('amber',t.conf+'/12')}<span class="confbar"><i style="width:${(t.conf/12*100).toFixed(0)}%"></i></span>`:bdg('slate','replaced');
+const st=t.status==='verified'?bdg('teal','verified'):t.status==='pending'?bdg('amber','pending'):bdg(t.status==='failed'?'coral':'slate',esc(t.status));
 const href=t.network==='genlayer'?BLOB('evidence/reference-orders'):'https://sepolia.etherscan.io/tx/'+t.txHash;
 return `<div class="tr body ${t.status==='replaced'?'replaced':''}" data-action="drawer-open" data-id="${t.agrId}" data-tab="payment" role="button" tabindex="0">
 <span class="t-upd hide-s">${fmtFull(t.ts)}</span>
@@ -1009,7 +992,7 @@ return `<div class="vhead rise"><div><h1>Settlements</h1><div class="vsub">Appen
 <div class="statline rise" style="animation-delay:50ms">${ms('coins','teal',usd(k.released),'Released tUSDC')}${ms('refresh','coral',usd(k.refunded),'Refunded tUSDC')}${ms('lock','amber',usd(k.escrow),'In escrow tUSDC')}${ms('clock','blue',pend,'Pending finality')}</div>
 <div class="chiprow rise" style="animation-delay:80ms"><button class="chip ${S.setF.type==='all'?'on':''}" data-action="set-type" data-tt="all">All types</button>${types.map(tt=>`<button class="chip ${S.setF.type===tt?'on':''}" data-action="set-type" data-tt="${tt}">${TXTYPE[tt]?TXTYPE[tt].l:tt}</button>`).join('')}
 <select class="inp u-right" style="width:auto" data-change="set-net" data-focus="set-net" aria-label="Network">${[['all','Both networks'],['sepolia','Sepolia'],['genlayer','GenLayer']].map(([val,l])=>`<option value="${val}" ${S.setF.net===val?'selected':''}>${l}</option>`).join('')}</select>
-<select class="inp" style="width:auto" data-change="set-status" data-focus="set-status" aria-label="Finality status">${[['all','Any finality'],['verified','Verified'],['pending','Pending'],['replaced','Replaced']].map(([val,l])=>`<option value="${val}" ${S.setF.status===val?'selected':''}>${l}</option>`).join('')}</select></div>
+<select class="inp" style="width:auto" data-change="set-status" data-focus="set-status" aria-label="Finality status">${[['all','Any finality'],['verified','Verified'],['pending','Pending'],['replaced','Replaced'],['failed','Failed'],['blocked','Blocked']].map(([val,l])=>`<option value="${val}" ${S.setF.status===val?'selected':''}>${l}</option>`).join('')}</select></div>
 <div class="card tbl ledgrid rise" style="animation-delay:110ms" id="setWrap">${setRowsHTML()}</div>
 ${footerHTML()}`;}
 function filteredActivity(){let L=S.data.activity.slice();
@@ -1031,88 +1014,36 @@ return `<div class="vhead rise"><div><h1>Activity</h1><div class="vsub">Append-o
 <div class="vacts"><button class="btn livebtn ${S.live?'on':''}" data-action="live-toggle">${S.live?'<span class="livedot"></span>':ic('play',13)} ${S.live?'Live · pause':'Paused · resume'}</button></div></div>
 <div class="chiprow rise" style="animation-delay:60ms">${['all','payer','fulfiller','oracle','system'].map(r=>`<button class="chip ${S.actF.actor===r?'on':''}" data-action="act-actor" data-actor="${r}">${r==='all'?'All actors':r}</button>`).join('')}
 <select class="inp u-right" style="width:auto" data-change="act-type" data-focus="act-type" aria-label="Event type"><option value="all" ${S.actF.type==='all'?'selected':''}>All types</option>${types.map(tt=>`<option value="${tt}" ${S.actF.type===tt?'selected':''}>${tt}</option>`).join('')}</select>
-<button class="btn btn-sm btn-ghost" data-action="load-earlier">${ic('clock',12)} Load earlier</button></div>
+</div>
 <div id="actListWrap" class="rise" style="animation-delay:90ms">${actListHTML()}</div>
 ${footerHTML()}`;}
 function updateLock(){document.documentElement.classList.toggle('lock',!!(S.drawer||S.modal||S.pal.open))}
 function openModal(m){S.modal=m;renderModal();updateLock()}
 function closeModal(){const m=S.modal;if(m?.type==="wallet"&&liveBusy)session.cancelConnect();if(m&&m.timers)m.timers.forEach(t=>clearTimeout(t));S.modal=null;const r=$('#modalRoot');r.classList.remove('open');r.innerHTML='';updateLock();}
-function modalShell(title,body,footer,wide){return `<div class="mscrim" data-action="modal-close"></div><div class="modal ${wide?'wide':''}"><div class="m-h"><h3>${title}</h3><button class="iconbtn" data-action="modal-close" aria-label="Close">${ic('x',13)}</button></div><div class="m-b">${body}</div>${footer?`<div class="m-f">${footer}</div>`:''}</div>`;}
-const PROVIDERS=[{id:'metamask',name:'MetaMask',sub:'Browser extension',c:'#f4c16e',det:true},{id:'rabby',name:'Rabby',sub:'Browser extension',c:'#6ea8ff',det:true},{id:'walletconnect',name:'WalletConnect',sub:'QR · mobile wallets',c:'#4dd0e1',det:false},{id:'coinbase',name:'Coinbase Wallet',sub:'Smart wallet',c:'#b78cff',det:false}];
-function legacyWalletBody(m){if(m.stage===0)return `<p class="u-11 u-2 u-mb10">Connect to sign agreements, fund escrow and settle. The workspace requests <b>Ethereum Sepolia (11155111)</b> before the authentication challenge is signed; a rejected network change stops authentication.</p>${PROVIDERS.map(p=>`<button class="provider" data-action="wallet-pick" data-provider="${p.id}"><span class="pv-ic" style="background:linear-gradient(135deg,${p.c},var(--bg4))">${ic('wallet',16)}</span><span><b>${p.name}</b><span>${p.sub}</span></span>${p.det?'<span class="det">DETECTED</span>':''}</button>`).join('')}`;
-const sp='<span class="spin" style="border-color:rgba(110,168,255,.3);border-top-color:var(--blue)"></span>';
-return `<div class="wstage ${m.stage>=1?'done':'cur'}">${m.stage>=1?ic('check',13):sp} Request Ethereum Sepolia · chain 11155111</div>
-<div class="wstage ${m.stage>=2?'done':m.stage===1?'cur':''}">${m.stage>=2?ic('check',13):m.stage===1?sp:ic('clock',13)} Verify active chain &amp; account</div>
-<div class="wstage ${m.stage===2?'cur':''}">${m.stage===2?sp:ic('clock',13)} Sign one-time authentication challenge</div>
-${m.stage===2?`<pre class="code u-mt8">Thesmia workspace authentication\nchain: 11155111 (Sepolia)\nnonce: ${m.challenge||''}\nstatement: I control this account and accept the workspace terms.</pre>`:''}`;}
+function modalShell(title,body,footer,wide){return `<div class="mscrim" data-action="modal-close"></div><div class="modal ${wide?'wide':''}"><div class="m-h"><h3 id="modalTitle">${title}</h3><button class="iconbtn" data-action="modal-close" aria-label="Close">${ic('x',13)}</button></div><div class="m-b">${body}</div>${footer?`<div class="m-f">${footer}</div>`:''}</div>`;}
 function renderModal(){const m=S.modal,r=$('#modalRoot');
 if(!m){r.classList.remove('open');r.innerHTML='';return}
 let html='';
-if(m.type==='wallet')html=modalShell('Connect wallet',walletBody(m),m.stage>0?`<button class="btn btn-ghost" data-action="modal-close">Cancel</button>`:'');
+if(m.type==='workflow')html=renderWorkflow(m);
+else if(m.type==='wallet')html=modalShell('Connect wallet',walletBody(m),m.stage>0?`<button class="btn btn-ghost" data-action="modal-close">Cancel</button>`:'');
 else if(m.type==='confirm')html=modalShell(m.title,`<div style="font-size:12.5px;line-height:1.6;color:var(--tx2)">${m.msg}</div>`,`<button class="btn btn-ghost" data-action="modal-close">Cancel</button><button class="btn ${m.tone||'btn-pri'}" data-action="modal-yes" data-autofocus>${m.label||'Confirm'}</button>`);
 else if(m.type==='quote'){const q=`<div class="quote"><div class="q-h">${ic('wallet',12)} Worker quote · ${esc(m.title)}</div>${m.rows.map(([k,v])=>`<div class="q-r"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>`;
 const body=m.stage==='pending'?q+`<div class="wstage cur"><span class="spin" style="border-color:rgba(110,168,255,.3);border-top-color:var(--blue)"></span> Awaiting wallet confirmation…</div>`:q+`<div class="u-10 u-3 u-mono">Network is re-checked before broadcast. Chain status stays pending until the finality verifier accepts the exact transaction and its events.</div>`;
 html=modalShell('Confirm in wallet',body,`<button class="btn btn-ghost" data-action="modal-close" ${m.stage==='pending'?'disabled':''}>Cancel</button><button class="btn btn-pri" data-action="quote-confirm" ${m.stage==='pending'?'disabled':''} data-autofocus>${ic('wallet',13)} ${m.stage==='pending'?'Confirming…':m.label}</button>`);}
-else if(m.type==='dispute'||m.type==='respond'){const a=agrById(m.agrId),isD=m.type==='dispute';
-html=modalShell(isD?'Raise a dispute':'Respond to objection',`<div class="u-11 u-2 u-mb10">${isD?'The objection is frozen into the Counsel input alongside the criteria':'The response is appended to the timeline and frozen into the Counsel input'} · <b>${esc(a.title)}</b></div>
-${isD?`<div class="u-mb10">${a.criteria.map((c,i)=>`<div class="u-10 u-3 u-mono" style="padding:3px 0">C${i+1} · ${esc(c)}</div>`).join('')}</div>`:`<div class="objection u-mb10"><div class="ot">${ic('alert',11)} Objection</div><p>“${esc(a.objection||'')}”</p></div>`}
-<label class="lbl" for="dispText">${isD?'Objection':'Response'}</label>
-<textarea class="inp" id="dispText" rows="4" data-input="disp-text" data-autofocus placeholder="${isD?'State precisely which criterion is not met and why…':'Address the objection with observed evidence…'}">${esc(m.text)}</textarea>
-<div class="u-10 u-3 u-mono u-mt8"><span id="dispCount">${m.text.trim().length}</span>/10 characters minimum</div>`,
-`<button class="btn btn-ghost" data-action="modal-close">Cancel</button><button class="btn ${isD?'btn-danger':'btn-pri'}" data-action="${isD?'dispute-submit':'respond-submit'}">${ic(isD?'alert':'send',13)} ${isD?'Freeze objection':'Append response'}</button>`);}
-else if(m.type==='attach'){const f=m.f;
-html=modalShell('Attach evidence',`<div class="u-grid2"><div><label class="lbl">Artifact name</label><input class="inp mono" value="${esc(f.name)}" data-input="attach-name" data-autofocus></div>
-<div><label class="lbl">Kind</label><select class="inp" data-change="attach-kind">${Object.entries(EVKIND).map(([k,o])=>`<option value="${k}" ${f.kind===k?'selected':''}>${o.l}</option>`).join('')}</select></div></div>
-<div class="u-mt12"><label class="lbl">Source URL (optional)</label><input class="inp mono" value="${esc(f.url)}" data-input="attach-url" placeholder="https://raw.githubusercontent.com/…"></div>
-<div class="u-mt12"><label class="lbl">Commit pin</label><input class="inp mono" value="${esc(f.commit)}" data-input="attach-commit"></div>
-<div class="u-mt12"><label class="lbl">Content (hashed locally)</label><textarea class="inp" rows="6" data-input="attach-content">${esc(f.content)}</textarea></div>
-<div class="u-flex u-mt12"><input type="checkbox" class="ck" id="tamperCk" data-change="attach-tamper" ${f.tamper?'checked':''}><label for="tamperCk" class="u-11 u-2">Simulate a tampered artifact: integrity check will fail</label></div>
-<div class="u-flex u-mt12"><span class="lbl" style="margin:0">SHA-256</span><span class="mono u-11 u-2" id="attachHash">${m.hash?short(m.hash,18,10):'computing…'}</span></div>`,
-`<button class="btn btn-ghost" data-action="modal-close">Cancel</button><button class="btn btn-pri" data-action="attach-submit">${ic('send',13)} Attach &amp; verify</button>`,true);}
-else if(m.type==='wizard')html=wizardModalHTML(m);
 else if(m.type==='savedview')html=modalShell('Save current view',`<label class="lbl">View name</label><input class="inp" value="${esc(m.name)}" data-input="sv-name" data-autofocus placeholder="e.g. High-value disputes"><div class="u-10 u-3 u-mono u-mt8">Captures search, status filters, party, minimum escrow and sort.</div>`,`<button class="btn btn-ghost" data-action="modal-close">Cancel</button><button class="btn btn-pri" data-action="savedview-save">${ic('check',13)} Save view</button>`);
 else if(m.type==='preview'){const e=evById(m.eid);if(!e){closeModal();return}
 const k=EVKIND[e.kind]||EVKIND.report;
-html=modalShell(esc(e.name),`<div class="u-flexw u-mb10">${bdg('slate',k.l)}${e.verificationStatus==='verified'?bdg('teal','verified'):e.verificationStatus==='pending'?bdg('amber','pending'):bdg('coral','failed')}<span class="u-10 u-3 u-mono">${(e.mediaSize/1024).toFixed(1)} KB · by ${esc(e.submittedBy)} · ${fmtFull(e.submittedAt)}</span></div>
-<div class="u-flexw u-mb10">${hashChip(e.contentHash,'SHA-256')}<a class="refchip" href="${REPO}/commit/${e.commitSha}" target="_blank" rel="noopener">${ic('box',9)} ${short(e.commitSha,10,8)}</a></div>
+html=modalShell(esc(e.name),`<div class="u-flexw u-mb10">${bdg('slate',k.l)}${e.verificationStatus==='verified'?bdg('teal','verified'):bdg('amber',esc(e.verificationStatus))}<span class="u-10 u-3 u-mono">${e.mediaSize==null?'Size not recorded':(e.mediaSize/1024).toFixed(1)+' KB'} · by ${esc(e.submittedBy)} · ${fmtFull(e.submittedAt)}</span></div>
+<div class="u-flexw u-mb10">${hashChip(e.contentHash,'SHA-256')}${e.commitSha?`<a class="refchip" href="https://github.com/${esc(e.source||'luch91/arkhai-work-agreements')}/commit/${e.commitSha}" target="_blank" rel="noopener">${ic('box',9)} ${short(e.commitSha,10,8)}</a>`:''}</div>
 <pre class="code">${esc(e.content)}</pre>`,
-`<button class="btn btn-ghost" data-action="preview-download" data-eid="${e.id}">${ic('dl',13)} Download</button><a class="btn btn-ghost" href="${esc(e.url)}" target="_blank" rel="noopener">${ic('ext',13)} Open source</a><button class="btn btn-pri" data-action="modal-close">Done</button>`,true);}
+`<button class="btn btn-ghost" data-action="preview-download" data-eid="${e.id}">${ic('dl',13)} Download</button>${e.url?`<a class="btn btn-ghost" href="${esc(e.url)}" target="_blank" rel="noopener">${ic('ext',13)} Open source</a>`:''}<button class="btn btn-pri" data-action="modal-close">Done</button>`,true);}
 r.innerHTML=html;r.classList.add('open');
-const af=r.querySelector('[data-autofocus]');if(af)setTimeout(()=>af.focus(),30);}
-function wizardModalHTML(m){const f=m.f,steps=['Terms','Criteria','Escrow','Review'];
-const ind=`<div class="wsteps">${steps.map((s,i)=>`<div class="wstep ${i===m.step?'on':i<m.step?'done':''}">${i+1} · ${s}</div>`).join('')}</div>`;
-let body='';
-if(m.step===0)body=`<label class="lbl">Agreement title</label><input class="inp" value="${esc(f.title)}" data-input="wiz-title" data-autofocus placeholder="e.g. Idempotent export endpoint">
-<div class="u-mt12"><label class="lbl">Summary</label><textarea class="inp" rows="3" data-input="wiz-desc" placeholder="What is being agreed, in one or two sentences…">${esc(f.desc)}</textarea></div>
-<div class="u-mt12"><label class="lbl">Fulfiller</label><select class="inp" data-change="wiz-fulfiller">${['F1','F2'].map(k=>`<option value="${k}" ${f.fulfiller===k?'selected':''}>${esc(PARTIES[k].name)} · ${short(PARTIES[k].addr,8,6)}</option>`).join('')}</select></div>`;
-else if(m.step===1)body=`<div class="u-11 u-2 u-mb10">Criteria are frozen at acceptance and evaluated one-by-one by Counsel. Drag to reorder; order is preserved in the terms hash.</div>
-<div class="crit-edit" id="critEdit">${f.criteria.map((c,i)=>`<div class="crit-row" draggable="true" data-i="${i}"><span class="grip" data-tip="Drag to reorder">${ic('grip',13)}</span><span class="cidx">C${i+1}</span><input class="inp" value="${esc(c)}" data-input="wiz-crit" data-i="${i}" placeholder="Observable, testable statement…"><span class="cbtns"><button data-action="crit-up" data-i="${i}" aria-label="Move up" ${i===0?'disabled':''}>${ic('chevU',12)}</button><button data-action="crit-down" data-i="${i}" aria-label="Move down" ${i===f.criteria.length-1?'disabled':''}>${ic('chevD',12)}</button><button class="del" data-action="crit-del" data-i="${i}" aria-label="Remove criterion">${ic('x',12)}</button></span></div>`).join('')}</div>
-<button class="btn btn-sm btn-ghost u-mt12" data-action="crit-add">${ic('plus',12)} Add criterion</button>`;
-else if(m.step===2)body=`<div class="u-grid2"><div><label class="lbl">Escrow amount (test USDC)</label><input class="inp mono" type="number" min="0.05" max="100" step="0.05" value="${esc(f.amount)}" data-input="wiz-amount" data-autofocus></div>
-<div><label class="lbl">Refund policy</label><select class="inp" data-change="wiz-refund"><option value="full" ${f.refund==='full'?'selected':''}>Full refund to payer</option><option value="partial" ${f.refund==='partial'?'selected':''}>50% partial refund</option></select></div></div>
-<div class="limtag u-mt12" style="max-width:none">${ic('alert',11)} Testnet demonstration: funding uses Sepolia test USDC. NOT_FULFILLED follows this policy; INDETERMINATE enters manual review and never reserves a release.</div>`;
-else body=`<div class="reviewbox">
-<div class="rr"><span>Title</span><b>${esc(f.title)}</b></div>
-<div class="rr"><span>Fulfiller</span><b>${esc(PARTIES[f.fulfiller].name)}</b></div>
-<div class="rr"><span>Criteria</span><b>${f.criteria.filter(c=>c.trim()).length}</b></div>
-<div class="rr"><span>Escrow</span><b style="color:var(--amber)">${usd(parseFloat(f.amount)||0)} test USDC</b></div>
-<div class="rr"><span>Refund policy</span><b>${f.refund==='full'?'Full refund to payer':'50% partial refund'}</b></div>
-<div class="rr"><span>Terms hash</span><b class="mono u-11" id="wizHash">${m.hash?short(m.hash,14,8):'computing…'}</b></div></div>
-<ol class="u-mt12" style="padding-left:20px;font-size:12px;color:var(--tx2)">${f.criteria.filter(c=>c.trim()).map(c=>`<li style="padding:2px 0">${esc(c)}</li>`).join('')}</ol>
-<div class="u-10 u-3 u-mono u-mt12">Proposing records version 1 in the journal. The fulfiller's signature freezes these terms; funding opens the escrow.</div>`;
-const footer=`${m.step>0?`<button class="btn btn-ghost" data-action="wizard-back">${ic('chevL',12)} Back</button>`:''}${m.step<3?`<button class="btn btn-pri" data-action="wizard-next">Next ${ic('arrowR',12)}</button>`:`<button class="btn btn-pri" data-action="wizard-save">${ic('check',13)} ${m.editId?'Save changes':'Propose agreement'}</button>`}`;
-return modalShell(m.editId?'Edit agreement':'New work agreement',ind+body,footer,true);}
-function openWizard(editId){toast("info","Draft creation is not connected yet","Existing signed agreement actions are available in the drawer.");return;const a=editId?agrById(editId):null;
-openModal({type:'wizard',step:0,editId:editId||null,hash:a?a.termsHash:'',dragFrom:null,f:a?{title:a.title,desc:a.desc||'',criteria:a.criteria.slice(),amount:String(a.amount),refund:a.refundPolicy,fulfiller:a.fulfiller}:{title:'',desc:'',criteria:['',''],amount:'1.00',refund:'full',fulfiller:'F1'}});}
-function openAttach(agrId){toast("info","Evidence submission is not connected yet","Existing evidence is read from the Worker.");return;const n=Math.floor(Math.random()*900+100);
-const m={type:'attach',agrId,hash:'',f:{name:'artifact-'+n+'.json',kind:'probe',url:'',commit:EV_COMMIT,tamper:false,content:JSON.stringify({probe:'sample',rounds:3,rowsPerKey:1,ts:new Date().toISOString()},null,2)}};
-openModal(m);
-sha256(m.f.content).then(h=>{if(S.modal===m){m.hash=h;const el=$('#attachHash');if(el)el.textContent=short(h,18,10)}});}
-const attachHashUpdate=debounce(()=>{const m=S.modal;if(!m||m.type!=='attach')return;
-sha256(m.f.content).then(h=>{if(S.modal===m){m.hash=h;const el=$('#attachHash');if(el)el.textContent=short(h,18,10)}});},250);
+const af=r.querySelector('[data-autofocus],form input,form textarea,form select')||r.querySelector('button');if(af)setTimeout(()=>af.focus(),30);}
+function openWizard(editId){if(!S.wallet){void connectViaAppKit();return;}workflows.open('draft',editId?agrById(editId):null);}
+function openAttach(agrId){workflows.open('evidence',agrById(agrId));}
 function openQuote(title,rows,label,onYes){openModal({type:'quote',title,rows,label,onYes,stage:'review',timers:[]})}
 function openConfirm(title,msg,label,tone,onYes){openModal({type:'confirm',title,msg,label,tone,onYes})}
-function nav(view){S.view=view;S.sel.clear();S.drawer=null;render();window.scrollTo(0,0)}
+function nav(view){if(!S.wallet&&!S.demo){S.view='welcome';render();return;}S.view=view;S.sel.clear();S.drawer=null;render();window.scrollTo(0,0)}
 function toggleTheme(){S.theme=S.theme==='light'?'dark':'light';document.documentElement.dataset.theme=S.theme;setWalletTheme(S.theme);persist();render();if(S.modal)renderModal();if(S.pal.open)renderPal();toast('info',S.theme==='light'?'Light mode':'Dark mode','Theme preference saved');}
 function openPal(){S.pal={open:true,q:'',idx:0,items:[]};renderPal();updateLock()}
 function closePal(){S.pal.open=false;const r=$('#palRoot');r.classList.remove('open');r.innerHTML='';updateLock()}
@@ -1122,9 +1053,9 @@ const acts=[...NAV_ITEMS.map(([v,i,l])=>({g:'Navigate',label:'Go to '+l,icon:i,r
 {g:'Actions',label:S.theme==='light'?'Switch to dark mode':'Switch to light mode',icon:S.theme==='light'?'moon':'sun',run:()=>toggleTheme()},
 {g:'Actions',label:S.wallet?'Disconnect wallet':'Connect wallet',icon:'wallet',run:()=>{if(S.wallet){void disconnectLiveWallet()}else void connectViaAppKit()}},
 {g:'Actions',label:S.sound?'Mute sound':'Unmute sound',icon:S.sound?'volX':'vol',run:()=>{S.sound=!S.sound;persist();renderTopbar()}},
-{g:'Actions',label:'Verify pending evidence',icon:'shield',run:()=>verifyAllPending()},
+
 {g:'Actions',label:'Export workspace snapshot',icon:'dl',run:()=>{download('thesmia-snapshot.json',JSON.stringify({exportedAt:new Date().toISOString(),project:'Thesmia',repo:REPO,...S.data},null,2));toast('ok','Snapshot exported','JSON · agreements, evidence, settlements, activity')}},
-{g:'Actions',label:'Reset demo data',icon:'refresh',run:()=>resetData()}];
+...(S.demo?[{g:'Actions',label:'Reset demo data',icon:'refresh',run:()=>resetData()}]:[])];
 acts.forEach(a=>{if(!q||a.label.toLowerCase().includes(q))items.push(a)});
 S.data.agreements.filter(a=>!q||(a.title+' '+a.id+' '+shortId(a)).toLowerCase().includes(q)).slice(0,q?5:3).forEach(a=>items.push({g:'Agreements',label:a.title,sub:shortId(a)+' · '+STAT[a.status].l,icon:'doc',run:()=>{S.drawer=a.id;S.tab='overview';renderDrawer();updateLock()}}));
 if(q){S.data.evidence.filter(e=>(e.name+' '+e.contentHash).toLowerCase().includes(q)).slice(0,4).forEach(e=>items.push({g:'Evidence',label:e.name,sub:(EVKIND[e.kind]||{}).l||e.kind,icon:'shield',run:()=>{S.view='evidence';render();setTimeout(()=>{const c=document.getElementById('evc-'+e.id);if(c){c.scrollIntoView({block:'center',behavior:'smooth'});c.classList.add('flash');setTimeout(()=>c.classList.remove('flash'),2600)}},80)}}));
@@ -1158,83 +1089,14 @@ try{if(AC.state==='suspended')AC.resume();
 const notes={tick:[[880,.07,0]],ok:[[523,.09,0],[784,.13,.09]],verdict:[[392,.11,0],[587,.15,.11]],settle:[[523,.09,0],[659,.09,.1],[784,.18,.2]],warn:[[196,.16,0]]}[kind]||[[660,.06,0]];
 const t0=AC.currentTime;
 notes.forEach(([f,d,off])=>{const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0.0001,t0+off);g.gain.exponentialRampToValueAtTime(0.05,t0+off+0.015);g.gain.exponentialRampToValueAtTime(0.0001,t0+off+d);o.connect(g);g.connect(AC.destination);o.start(t0+off);o.stop(t0+off+d+0.05)});}catch(e){/*audio blocked*/}}
-function afterMutate(a,kind,title,sub){persist();render();toast(kind,title,sub)}
-function addTx(o){S.data.settlements.push(Object.assign({id:uid(),network:'sepolia',amount:null,note:''},o))}
-function bundleAgr(a){return {agreement:a,evidence:evFor(a),settlements:txFor(a),timeline:a.timeline}}
-const rnd=()=>Math.floor(Math.random()*1e9);
-function verifyEvidence(eid,forceFail){const e=evById(eid);if(!e||S.evVerify[eid])return;
-S.evVerify[eid]=true;render();
-setTimeout(()=>{delete S.evVerify[eid];e.verificationStatus=forceFail?'failed':'verified';e.verifiedAt=Date.now();
-logActivity('system','verify',(forceFail?'Integrity check FAILED · ':'Evidence hash verified · ')+e.name,agrById(e.agrId),e.contentHash);
-persist();render();
-toast(forceFail?'err':'ok',forceFail?'Integrity failure':'Evidence verified',e.name);
-snd(forceFail?'warn':'tick');},1300);}
-function verifyAllPending(){toast("info","Verification comes from the Worker","Refresh your persisted record to read its verified evidence status.");return;const pend=S.data.evidence.filter(e=>e.verificationStatus==='pending'&&!S.evVerify[e.id]);
-if(!pend.length){toast('info','Nothing pending','All artifacts are already verified');return}
-toast('info','Verifying '+pend.length+' artifact'+(pend.length>1?'s':''),'SHA-256 against commit pins');
-pend.forEach((e,i)=>setTimeout(()=>verifyEvidence(e.id,false),i*350));}
-function startAdjudication(a){a.status='adjudicating';
-pushTl(a,S.role,'counsel','Frozen input submitted to GenLayer Counsel','0x'+hexHash(rnd()));
-const stages=['Freezing agreement & evidence','Hashing input snapshot','Submitting to Studio-dev','Counsel evaluating criteria','Finalizing transaction','Mapping structured findings'];
-S.runs[a.id]={stage:0,stages};
-afterMutate(a,'info','Counsel run started','GenLayer Studio-dev · counsel-structured-2');
-const iv=setInterval(()=>{const r=S.runs[a.id];
-if(!r||!agrById(a.id)){clearInterval(iv);delete S.runs[a.id];return}
-r.stage++;
-if(r.stage>=stages.length){clearInterval(iv);delete S.runs[a.id];computeDecision(a)}
-else if(S.drawer===a.id)renderDrawer();},750);
-S.runs[a.id].timer=iv;}
-function computeDecision(a){const evs=evFor(a),failed=evs.filter(e=>e.verificationStatus==='failed'),pending=evs.filter(e=>e.verificationStatus==='pending'),hasAudit=evs.some(e=>e.kind==='audit'&&e.verificationStatus==='verified');
-let outcome,verdict,reason;
-if(failed.length){outcome='NOT_FULFILLED';verdict='reject';reason='Integrity failure: '+failed.map(e=>e.name).join(', ')+' did not match the commit-pinned hash. Criteria depending on altered artifacts cannot be met.'}
-else if(!evs.length||pending.length||!hasAudit){outcome='INDETERMINATE';verdict='inconclusive';reason=!evs.length?'No evidence was supplied for adjudication.':pending.length?'Some artifacts remain unverified; Counsel cannot cite unverified material.':'The independent D1 audit required for provenance was not supplied.'}
-else{outcome='FULFILLED';verdict='approve';reason='Every criterion is covered by cited, hash-verified evidence, including the independent D1 audit. Limitations are recorded rather than ignored.'}
-const hasProbe=evs.some(e=>e.kind==='probe');
-const findings=a.criteria.map((c,i)=>{const result=outcome==='FULFILLED'?'met':outcome==='NOT_FULFILLED'?'not_met':'unclear';
-const finding=result==='met'?'Criterion '+(i+1)+' is supported by '+evs.map(e=>e.name).join(', ')+'. Hashes match the commit pins and the independent audit corroborates the observed counts.':result==='not_met'?'The cited artifact(s) '+failed.map(e=>e.name).join(', ')+' failed integrity verification; this criterion cannot be established from altered material.':'The supplied material does not independently establish this criterion; a verified artifact or authenticated audit is missing.';
-const limitation=result==='met'?(hasProbe?'Client-side dispatch timing alone does not prove server execution overlap. ':'')+'Assessed retained, commit-pinned artifacts rather than a live inspection during validation.':'';
-return {criterion:i+1,result,finding,limitation,evidence:result==='not_met'?failed.map(e=>e.id):evs.map(e=>e.id)};});
-const inputHash='0x'+hexHash(rnd()),txh=txHash(rnd());
-a.decision={outcome,verdict,policy:'counsel-structured-2',inputHash,txHash:txh,finalizedAt:Date.now(),reason,findings,resolution:null};
-addTx({ts:Date.now(),type:'adjudication',agrId:a.id,network:'genlayer',txHash:txh,status:'verified',conf:12,verifiedAt:Date.now(),note:'Studio-dev · counsel-structured-2 · FINALIZED'});
-a.status=outcome==='FULFILLED'?'release_pending':outcome==='NOT_FULFILLED'?'refund_pending':'manual_review';
-a.reached=Math.max(a.reached,a.status==='manual_review'?4:5);
-pushTl(a,'oracle','verdict','Counsel finalized · '+verdict+' → '+outcome+(outcome==='INDETERMINATE'?' · manual review, no release reserved':''),txh);
-persist();render();
-toast(outcome==='FULFILLED'?'ok':outcome==='NOT_FULFILLED'?'err':'warn','Counsel · '+outcome.replace('_',' '),reason.length>96?reason.slice(0,96)+'…':reason);
-snd('verdict');}
-function resetData(){if(S.wallet){toast("info","Authenticated records cannot be reset","Disconnect to view demonstration records.");return;}openConfirm('Reset demo data','Restores the seeded Thesmia records and clears saved views. Your local mutations will be lost.','Reset workspace','btn-danger',()=>{
-try{localStorage.removeItem(LS)}catch(e){/*noop*/}
-Object.values(S.runs).forEach(r=>clearInterval(r.timer));
-S.data=buildSeed();S.savedViews=[];S.sel.clear();S.drawer=null;S.runs={};S.evVerify={};
-S.f={q:'',st:[],party:'all',min:0,archived:false};S.sv='all';
-persist();render();toast('ok','Workspace reset','Seeded testnet records restored');});}
-function doAct(id,act){const a=agrById(id);if(!a)return; if(act!=="export"){void liveAction(a,act);return;}
-const meta=actionsFor(a,S.role).find(x=>x.act===act);
-if(meta&&meta.wallet&&!S.wallet){openModal({type:'wallet',stage:0,provider:null,timers:[]});toast('info','Connect a wallet to act','Role actions unlock after the challenge is signed');return}
-if(act==='accept')openQuote('Accept & sign',[['Agreement',shortId(a)],['Version','v'+a.version],['Terms hash',short(a.termsHash,12,8)],['Network','Sepolia · 11155111']],'Sign acceptance',()=>{a.status='accepted';a.reached=Math.max(a.reached,1);pushTl(a,'fulfiller','accept','Fulfiller accepted and signed the frozen terms',a.termsHash);afterMutate(a,'ok','Terms accepted','Funding is now open to the payer');snd('tick')});
-else if(act==='fund')openQuote('Fund escrow',[['Amount',usd(a.amount)+' test USDC'],['Token','USDC (test)'],['Gas ceiling','0.00042 ETH'],['Nonce','auto'],['Network','Sepolia · 11155111']],'Confirm funding',()=>{const h=txHash(rnd());a.payment.escrowUid=h;addTx({ts:Date.now(),type:'funding',agrId:a.id,amount:a.amount,txHash:h,status:'pending',conf:0,verifiedAt:null,note:'Finality verifier watching receipt'});a.status='funded';a.reached=Math.max(a.reached,2);pushTl(a,'payer','fund','Funded '+usd(a.amount)+' test USDC · awaiting finality',h);afterMutate(a,'ok','Funding broadcast','Chain status pending until the verifier accepts the receipt')});
-else if(act==='submit')openAttach(a.id);
-else if(act==='dispute')openModal({type:'dispute',agrId:a.id,text:''});
-else if(act==='respond')openModal({type:'respond',agrId:a.id,text:''});
-else if(act==='counsel')openConfirm('Send to GenLayer Counsel','The agreement, <b>'+evFor(a).length+' evidence artifact(s)</b> and any objection will be frozen and hashed into one Counsel input. A raw verdict alone cannot trigger payment: the Worker maps the verified result first.','Freeze & submit','btn-violet',()=>startAdjudication(a));
-else if(act==='arbitrate')openQuote('Authorize release',[['Agreement',shortId(a)],['Outcome',a.decision?a.decision.outcome:'·'],['Amount',usd(a.amount)+' test USDC'],['Gas ceiling','0.00031 ETH'],['Network','Sepolia · 11155111']],'Sign arbitration',()=>{const h=txHash(rnd());addTx({ts:Date.now(),type:'arbitration',agrId:a.id,txHash:h,status:'pending',conf:0,verifiedAt:null,note:'Oracle authorization · release reserved'});a.payment.arbitrated=true;pushTl(a,'oracle','arbitrate','Oracle arbitration broadcast · release authorized pending finality',h);afterMutate(a,'ok','Arbitration broadcast','Collection is now open to the fulfiller')});
-else if(act==='collect')openQuote('Collect payment',[['Amount',usd(a.amount)+' test USDC'],['To',PARTIES[a.fulfiller].name],['Escrow',short(a.payment.escrowUid||'',10,6)],['Network','Sepolia · 11155111']],'Confirm collection',()=>{const h=txHash(rnd());addTx({ts:Date.now(),type:'collection',agrId:a.id,amount:a.amount,txHash:h,status:'pending',conf:0,verifiedAt:null});a.status='settled';a.reached=6;pushTl(a,'fulfiller','collect','Collection broadcast · '+usd(a.amount)+' test USDC to fulfiller',h);afterMutate(a,'ok','Collection broadcast','Settlement completes when finality is verified');snd('ok')});
-else if(act==='refund'||act==='reclaim'){const amt=a.refundPolicy==='full'?a.amount:a.amount/2;
-openQuote(act==='refund'?'Execute refund':'Expiry reclaim',[['Policy',act==='reclaim'?'Expiry recovery to payer':a.refundPolicy==='full'?'Full refund to payer':'50% partial refund'],['Amount',usd(amt)+' test USDC'],['Network','Sepolia · 11155111']],act==='refund'?'Sign refund':'Sign reclaim',()=>{const h=txHash(rnd());addTx({ts:Date.now(),type:act==='refund'?'refund':'reclaim',agrId:a.id,amount:amt,txHash:h,status:'pending',conf:0,verifiedAt:null});a.status='refunded';a.reached=6;pushTl(a,'payer',act==='refund'?'refund':'reclaim',(act==='refund'?'Refund':'Expiry reclaim')+' broadcast · '+usd(amt)+' test USDC to payer',h);afterMutate(a,'ok',act==='refund'?'Refund broadcast':'Reclaim broadcast','Payer recovery pending finality')});}
-else if(act==='resolve_release'||act==='resolve_refund'){const rel=act==='resolve_release';
-openConfirm('Oracle resolution',rel?'Manual review resolves to release. INDETERMINATE never reserved a release; this authorization creates one.':'Manual review resolves to refund under the agreed policy. No release will be reserved.',rel?'Authorize release':'Order refund',rel?'btn-pri':'btn-amber',()=>{a.decision.resolution=rel?'release':'refund';a.status=rel?'release_pending':'refund_pending';a.reached=Math.max(a.reached,5);pushTl(a,'oracle','resolve','Manual review resolved · '+(rel?'release path authorized':'refund ordered'));afterMutate(a,'ok',rel?'Resolved to release':'Resolved to refund',rel?'Oracle arbitration is next':'Payer may execute the refund')});}
-else if(act==='edit')openWizard(a.id);
-else if(act==='withdraw')openConfirm('Withdraw proposal','This removes the proposed agreement from the journal. You can undo immediately after.','Withdraw','btn-danger',()=>{const idx=S.data.agreements.indexOf(a);S.data.agreements.splice(idx,1);if(S.drawer===a.id)S.drawer=null;persist();render();snd('warn');toast('warn','Proposal withdrawn',shortId(a),{label:'Undo',fn:()=>{S.data.agreements.splice(Math.min(idx,S.data.agreements.length),0,a);persist();render();toast('ok','Restored',shortId(a))}})});
-else if(act==='export'){download(shortId(a)+'-record.json',JSON.stringify(bundleAgr(a),null,2));toast('ok','Record exported',shortId(a)+' · agreement, evidence, receipts, timeline');}}
+function setArchived(a,value){a.archived=value;const key=S.wallet?.address||'demo',ids=new Set(S.archives[key]||[]);if(value)ids.add(a.id);else ids.delete(a.id);S.archives[key]=[...ids];}
+function bundleAgr(a){return {agreement:a,evidence:evFor(a),settlements:txFor(a),timeline:a.timeline};}
+function resetData(){if(S.wallet||!S.demo){toast('info','Demo only','Live agreement records cannot be reset.');return;}openConfirm('Reset demo data','Restore the sample records and clear saved views?','Reset workspace','btn-danger',()=>{S.data=buildSeed();S.archives.demo=[];S.savedViews=[];S.sel.clear();S.drawer=null;S.view='dashboard';S.sort={key:'updated',dir:-1};S.chartOff.clear();S.f={q:'',st:[],party:'all',min:0,archived:false};S.sv='all';S.evF={q:'',kind:'all',status:'all'};S.setF={type:'all',net:'all',status:'all'};S.actF={actor:'all',type:'all'};persist();render();toast('ok','Workspace reset','Sample records restored');});}
+function doAct(id,act){const a=agrById(id);if(!a)return;if(act==='export'){download(shortId(a)+'-record.json',JSON.stringify(bundleAgr(a),null,2));return;}void liveAction(a,act);}
 function handleAction(act,el){const m=S.modal;
-if(['new-agr','wizard-save','attach-submit','dispute-submit','respond-submit','verify-ev','refetch-ev','verify-all','load-earlier','bulk-archive','restore'].includes(act)){
-  toast('info','Use a persisted agreement action','Demo records are read-only. Live actions are available in your signed-in agreement drawer.');return;
-}
-
 switch(act){
 case 'goto':nav(el.dataset.view);break;
-case 'drawer-open':{const a=agrById(el.dataset.id);if(!a){toast('warn','Record unavailable','It may have been withdrawn');break}S.drawer=a.id;S.tab=el.dataset.tab||'overview';renderDrawer();updateLock();break}
+case 'drawer-open':{const a=agrById(el.dataset.id);if(!a){toast('warn','Record unavailable','It may have been withdrawn');break}S.drawer=a.id;if(a.live)S.role=['payer','fulfiller','oracle'].find(r=>a.raw[r]===S.wallet?.address)||S.role;S.tab=el.dataset.tab||'overview';renderDrawer();updateLock();setTimeout(()=>$('#drawer [data-action="drawer-close"]')?.focus(),0);break}
 case 'drawer-close':S.drawer=null;renderDrawer();updateLock();break;
 case 'drawer-tab':S.tab=el.dataset.tab;renderDrawer();break;
 case 'role':S.role=el.dataset.role;render();announce('Acting as '+ROLES[S.role].label);break;
@@ -1254,62 +1116,26 @@ case 'savedview-save':{if(!m)break;const name=m.name.trim()||('View '+(S.savedVi
 case 'clear-filters':S.f={q:'',st:[],party:'all',min:0,archived:false};S.sv='all';render();break;
 case 'bulk-clear':S.sel.clear();refreshAgrList();break;
 case 'bulk-export':{const L=S.data.agreements.filter(a=>S.sel.has(a.id));download('thesmia-agreements.json',JSON.stringify(L.map(bundleAgr),null,2));toast('ok','Exported '+L.length+' records','JSON bundles with evidence and receipts');break}
-case 'bulk-archive':{const ids=[...S.sel];if(!ids.length)break;ids.forEach(id=>{const a=agrById(id);if(a)a.archived=true});if(ids.includes(S.drawer))S.drawer=null;S.sel.clear();persist();render();snd('warn');
-toast('warn','Archived '+ids.length+' agreement'+(ids.length>1?'s':''),'Hidden from active views',{label:'Undo',fn:()=>{ids.forEach(id=>{const a=agrById(id);if(a)a.archived=false});persist();render();toast('ok','Archive undone','Records restored')}});break}
-case 'restore':{const a=agrById(el.dataset.id);if(a){a.archived=false;persist();refreshAgrList();toast('ok','Restored',shortId(a))}break}
+case 'bulk-archive':{const ids=[...S.sel];if(!ids.length)break;ids.forEach(id=>{const a=agrById(id);if(a)setArchived(a,true)});if(ids.includes(S.drawer))S.drawer=null;S.sel.clear();persist();render();snd('warn');
+toast('warn','Archived '+ids.length+' agreement'+(ids.length>1?'s':''),'Hidden from active views',{label:'Undo',fn:()=>{ids.forEach(id=>{const a=agrById(id);if(a)setArchived(a,false)});persist();render();toast('ok','Archive undone','Records restored')}});break}
+case 'restore':{const a=agrById(el.dataset.id);if(a){setArchived(a,false);persist();refreshAgrList();toast('ok','Restored',shortId(a))}break}
 case 'new-agr':openWizard();break;
-case 'wizard-back':if(m&&m.type==='wizard'){m.step=Math.max(0,m.step-1);renderModal()}break;
-case 'wizard-next':{if(!m||m.type!=='wizard')break;const f=m.f;
-if(m.step===0&&f.title.trim().length<4){toast('warn','Title too short','At least 4 characters');break}
-if(m.step===1){f.criteria=f.criteria.map(c=>c.trim()).filter(Boolean);if(!f.criteria.length){toast('warn','No criteria','Add at least one acceptance criterion');f.criteria=[''];renderModal();break}}
-if(m.step===2){const amt=parseFloat(f.amount);if(!(amt>=0.05&&amt<=100)){toast('warn','Invalid escrow','Amount must be 0.05 to 100 test USDC');break}}
-m.step++;
-if(m.step===3){m.hash='';renderModal();sha256(JSON.stringify(f)).then(h=>{if(S.modal===m){m.hash=h;const elh=$('#wizHash');if(elh)elh.textContent=short(h,14,8)}})}
-else renderModal();break}
-case 'wizard-save':{if(!m||m.type!=='wizard')break;const f=m.f,crit=f.criteria.map(c=>c.trim()).filter(Boolean),amt=clamp(parseFloat(f.amount)||1,0.05,100);
-if(m.editId){const a=agrById(m.editId);if(a){a.title=f.title.trim();a.desc=f.desc;a.criteria=crit;a.amount=amt;a.refundPolicy=f.refund;a.fulfiller=f.fulfiller;a.termsHash=m.hash||a.termsHash;pushTl(a,'payer','edit','Terms edited · re-hashed before acceptance',a.termsHash);persist();closeModal();S.drawer=a.id;render();toast('ok','Agreement updated',shortId(a))}}
-else{const a={id:'ag-'+hexHash(rnd(),8),version:1,payer:'P1',fulfiller:f.fulfiller,refundPolicy:f.refund,tags:['draft'],evidenceIds:[],timeline:[],decision:null,objection:null,archived:false,reached:0,revision:1,payment:{escrowUid:null,fulfilmentUid:null,arbitrated:false,gasNote:null},termsHash:m.hash||'0x'+hexHash(rnd()),title:f.title.trim(),desc:f.desc,criteria:crit,amount:amt,status:'proposed',createdAt:Date.now(),updatedAt:Date.now()};
-S.data.agreements.unshift(a);pushTl(a,'payer','propose','Agreement proposed · version 1 · awaiting fulfiller signature',a.termsHash);persist();closeModal();S.drawer=a.id;S.tab='overview';render();toast('ok','Agreement proposed',shortId(a)+' · fulfiller signature is next');snd('tick')}
-break}
-case 'crit-add':if(m&&m.type==='wizard'){m.f.criteria.push('');renderModal()}break;
-case 'crit-del':if(m&&m.type==='wizard'){m.f.criteria.splice(+el.dataset.i,1);if(!m.f.criteria.length)m.f.criteria=[''];renderModal()}break;
-case 'crit-up':case 'crit-down':{if(m&&m.type==='wizard'){const i=+el.dataset.i,j=act==='crit-up'?i-1:i+1,arr=m.f.criteria;if(j>=0&&j<arr.length){const t=arr[i];arr[i]=arr[j];arr[j]=t;renderModal()}}break}
+case 'verify-all':case 'load-earlier':toast('info','Worker verification','Live evidence is verified during intake. The journal shows all available records.');break;
 case 'act':doAct(el.dataset.id,el.dataset.act);break;
 case 'attach-ev':openAttach(el.dataset.id);break;
-case 'attach-submit':{if(!m||m.type!=='attach')break;const f=m.f,name=f.name.trim();if(!name){toast('warn','Name required','Give the artifact a file name');break}
-const ev={id:uid(),name,kind:f.kind,agrId:m.agrId,mediaType:f.kind==='source'?'text/javascript':'application/json',mediaSize:Math.max(f.content.length,1),verificationStatus:'pending',url:f.url.trim()||REPO,content:f.content,contentHash:m.hash||'0x'+hexHash(rnd()),commitSha:f.commit.trim()||EV_COMMIT,submittedBy:'fulfiller',submittedAt:Date.now()};
-S.data.evidence.unshift(ev);
-const a=agrById(m.agrId);
-if(a){a.evidenceIds.push(ev.id);pushTl(a,'fulfiller','evidence','Attached '+name+' · integrity check running',ev.contentHash);
-if(a.status==='funded'){a.status='delivered';a.reached=Math.max(a.reached,3);pushTl(a,'fulfiller','claim','Claimed completion against '+a.criteria.length+' criteria')}}
-const tamper=f.tamper;closeModal();persist();render();
-toast('info','Evidence attached',name+' · SHA-256 verification running');
-setTimeout(()=>verifyEvidence(ev.id,tamper),900);break}
-case 'dispute-submit':{if(!m||m.type!=='dispute')break;const text=m.text.trim();if(text.length<10){toast('warn','Objection too short','At least 10 characters');break}
-const a=agrById(m.agrId);if(a){a.objection=text;a.status='disputed';pushTl(a,'payer','dispute','Disputed: '+text)}
-closeModal();persist();render();toast('warn','Objection frozen','It will be included in the Counsel input');snd('warn');break}
-case 'respond-submit':{if(!m||m.type!=='respond')break;const text=m.text.trim();if(text.length<10){toast('warn','Response too short','At least 10 characters');break}
-const a=agrById(m.agrId);if(a)pushTl(a,'fulfiller','respond',text);
-closeModal();persist();render();toast('ok','Response appended','Frozen into the next Counsel input');break}
-case 'verify-ev':verifyEvidence(el.dataset.eid,false);break;
-case 'refetch-ev':toast('info','Re-fetching from commit pin','Byte stream will be re-hashed');verifyEvidence(el.dataset.eid,false);break;
-case 'verify-all':verifyAllPending();break;
-case 'preview-ev':openModal({type:'preview',eid:el.dataset.eid});break;
-case 'preview-download':{const ev=evById(el.dataset.eid);if(ev){download(ev.name,ev.content,ev.mediaType);toast('ok','Artifact downloaded',ev.name)}break}
+case 'preview-ev':void previewEvidence(el.dataset.eid);break;
+case 'preview-download':{const ev=evById(el.dataset.eid);if(ev){download(ev.name,ev.blob||ev.content,ev.mediaType);toast('ok','Artifact downloaded',ev.name)}break}
 case 'ev-kind':S.evF.kind=el.dataset.kind;render();break;
 case 'set-type':S.setF.type=el.dataset.tt;render();break;
 case 'act-actor':S.actF.actor=el.dataset.actor;render();break;
 case 'live-toggle':S.live=!S.live;render();toast('info',S.live?'Live feed resumed':'Live feed paused',S.live?'System events stream every few seconds':'Existing journal remains browsable');break;
-case 'load-earlier':{const oldest=Math.min(...S.data.activity.map(x=>x.t)),pool=[['ci','Check workflow green on earlier commit · 60/60 tests'],['audit','Security gate audited three lockfiles'],['deploy','Worker deployment pinned to deployed source commit'],['verify','Lifecycle verification replay accepted'],['system','Studio-dev compatibility readback verified'],['verify','Timeout dispute judgments finalized']];
-pool.forEach(([type,text],i)=>S.data.activity.push({id:uid(),t:oldest-(i+1)*3*H,actor:'system',type,text,agrId:null,agrTitle:null,hash:null}));
-S.data.activity.sort((x,y)=>y.t-x.t);render();toast('info','Earlier events loaded','6 system records');break}
 case 'export-ledger':{const rows=[['time','type','network','agreement','amount_tUSDC','status','tx_hash'],...filteredSettlements().map(t=>[new Date(t.ts).toISOString(),t.type,t.network,t.agrId,t.amount!=null?usd(t.amount):'',t.status,t.txHash])];
 download('thesmia-settlements.csv',rows.map(r=>r.join(',')).join('\n'),'text/csv');toast('ok','Ledger exported','CSV · '+filteredSettlements().length+' receipts');break}
 case 'legend-toggle':{const k=el.dataset.series;if(S.chartOff.has(k))S.chartOff.delete(k);else S.chartOff.add(k);const w=$('#flowCard .chartwrap');if(w)w.innerHTML=flowChartSVG();el.classList.toggle('off');break}
 case 'reset-data':resetData();break;
 case 'modal-close':closeModal();break;
 case 'modal-yes':{if(m){const fn=m.onYes;closeModal();if(fn)fn()}break}
-case 'quote-confirm':{if(m&&m.type==='quote'&&m.stage!=='pending'){m.stage='pending';renderModal();m.timers.push(setTimeout(()=>{if(S.modal===m){const fn=m.onYes;closeModal();if(fn)fn()}},1300))}break}
+case 'quote-confirm':{if(m&&m.type==='quote'&&m.stage!=='pending'){const fn=m.onYes;closeModal();if(fn)fn();}break;}
 case 'pal-open':openPal();break;
 case 'pal-close':closePal();break;
 case 'pal-run':{const it=S.pal.items[+el.dataset.idx];closePal();if(it)it.run();break}
@@ -1327,25 +1153,14 @@ else if(k==='ev-status'){S.evF.status=el.value;const w=$('#evGridWrap');if(w)w.i
 else if(k==='set-net'){S.setF.net=el.value;const w=$('#setWrap');if(w)w.innerHTML=setRowsHTML()}
 else if(k==='set-status'){S.setF.status=el.value;const w=$('#setWrap');if(w)w.innerHTML=setRowsHTML()}
 else if(k==='act-type'){S.actF.type=el.value;const w=$('#actListWrap');if(w)w.innerHTML=actListHTML()}
-else if(k==='attach-kind'&&m&&m.type==='attach')m.f.kind=el.value;
-else if(k==='attach-tamper'&&m&&m.type==='attach')m.f.tamper=el.checked;
-else if(k==='wiz-fulfiller'&&m&&m.type==='wizard')m.f.fulfiller=el.value;
-else if(k==='wiz-refund'&&m&&m.type==='wizard')m.f.refund=el.value;});
+});
 document.addEventListener('input',e=>{const el=e.target.closest('[data-input]');if(!el)return;const k=el.dataset.input,v=el.value,m=S.modal;
 if(k==='agr-q'){S.f.q=v;S.sv='';refreshAgrList()}
 else if(k==='ev-q'){S.evF.q=v;const w=$('#evGridWrap');if(w)w.innerHTML=evGridHTML()}
-else if(k==='disp-text'&&m){m.text=v;const c=$('#dispCount');if(c)c.textContent=v.trim().length}
-else if(k==='attach-name'&&m)m.f.name=v;
-else if(k==='attach-url'&&m)m.f.url=v;
-else if(k==='attach-commit'&&m)m.f.commit=v;
-else if(k==='attach-content'&&m){m.f.content=v;attachHashUpdate()}
-else if(k==='wiz-title'&&m)m.f.title=v;
-else if(k==='wiz-desc'&&m)m.f.desc=v;
-else if(k==='wiz-amount'&&m)m.f.amount=v;
-else if(k==='wiz-crit'&&m)m.f.criteria[+el.dataset.i]=v;
 else if(k==='sv-name'&&m)m.name=v;
 else if(k==='pal-q'){S.pal.q=v;S.pal.idx=0;renderPalList()}});
 document.addEventListener('keydown',e=>{
+if(e.key==='Tab'){const root=S.pal.open?$('#palRoot'):S.modal?$('#modalRoot'):S.drawer?$('#drawer'):null;if(root){const focusable=[...root.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select,textarea,[tabindex="0"]')].filter(el=>el.getClientRects().length);const first=focusable[0],last=focusable.at(-1);if(first&&(!root.contains(document.activeElement)||(e.shiftKey&&document.activeElement===first)||(!e.shiftKey&&document.activeElement===last))){e.preventDefault();(e.shiftKey?last:first).focus();}}}
 if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(S.pal.open)closePal();else openPal();return}
 if(e.key==='Escape'){closeWalletPicker();if(S.pal.open)closePal();else if(S.modal)closeModal();else if(S.drawer){S.drawer=null;renderDrawer();updateLock()}return}
 if(S.pal.open){if(e.key==='ArrowDown'){e.preventDefault();S.pal.idx=Math.min(S.pal.idx+1,S.pal.items.length-1);renderPalList()}
@@ -1353,13 +1168,6 @@ else if(e.key==='ArrowUp'){e.preventDefault();S.pal.idx=Math.max(S.pal.idx-1,0);
 else if(e.key==='Enter'){e.preventDefault();const it=S.pal.items[S.pal.idx];closePal();if(it)it.run()}
 return}
 if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[role="button"][data-action]')){e.preventDefault();e.target.click()}});
-document.addEventListener('dragstart',e=>{const row=e.target.closest('.crit-row');if(!row||!S.modal||S.modal.type!=='wizard')return;S.modal.dragFrom=+row.dataset.i;row.classList.add('dragging');if(e.dataTransfer){e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',row.dataset.i)}catch(_){/*noop*/}}});
-document.addEventListener('dragover',e=>{const row=e.target.closest('.crit-row');if(!row||!S.modal||S.modal.type!=='wizard')return;e.preventDefault();row.classList.add('dragover');});
-document.addEventListener('dragleave',e=>{const row=e.target.closest('.crit-row');if(row)row.classList.remove('dragover');});
-document.addEventListener('drop',e=>{const row=e.target.closest('.crit-row');if(!row||!S.modal||S.modal.type!=='wizard')return;e.preventDefault();
-const from=S.modal.dragFrom,to=+row.dataset.i;
-if(from!=null&&from!==to){const arr=S.modal.f.criteria,item=arr.splice(from,1)[0];arr.splice(to,0,item);S.modal.dragFrom=null;renderModal()}});
-document.addEventListener('dragend',()=>{$$('.crit-row').forEach(r=>r.classList.remove('dragging','dragover'));if(S.modal&&S.modal.type==='wizard')S.modal.dragFrom=null;});
 const tipEl=document.getElementById('tooltip');
 function positionTip(e){if(!tipEl)return;const w=tipEl.offsetWidth||200,h=tipEl.offsetHeight||40;
 tipEl.style.left=clamp(e.clientX+14,8,window.innerWidth-w-8)+'px';tipEl.style.top=clamp(e.clientY+16,8,window.innerHeight-h-8)+'px';}
@@ -1367,33 +1175,12 @@ document.addEventListener('mouseover',e=>{if(!window.matchMedia('(pointer:fine)'
 document.addEventListener('mousemove',e=>{if(tipEl&&tipEl.classList.contains('show'))positionTip(e)});
 document.addEventListener('mouseout',e=>{const t=e.target.closest('[data-tip]');if(t&&tipEl&&(!e.relatedTarget||!t.contains(e.relatedTarget)))tipEl.classList.remove('show');});
 document.addEventListener('pointerdown',ensureAudio);
-function genLiveEvent(){const pool=[['verify','Finality verifier re-checked settlement receipts, all finalized'],['system','Sepolia RPC heartbeat · block #'+S.net.block.toLocaleString('en-GB')],['verify','Evidence hash re-verified against commit pin '+short(EV_COMMIT,10,6)],['system','Counsel supervisor round '+S.net.round.toLocaleString('en-GB')+' finalized on Studio-dev'],['audit','D1 audit snapshot · thesmia-reference-orders · '+S.net.d1.toLocaleString('en-GB')+' rows'],['ci','Check workflow green · 60/60 tests · 3 lockfiles audited']];
-const p=pool[Math.floor(Math.random()*pool.length)];logActivity('system',p[0],p[1],null);}
-function legacyTickers(){
-setInterval(()=>{let changed=false,verifiedNow=false;const touched=new Set();
-S.data.settlements.forEach(t=>{if(t.status!=='pending')return;
-t.conf=Math.min(12,t.conf+3);changed=true;touched.add(t.agrId);
-if(t.conf>=12){t.status='verified';t.verifiedAt=Date.now();verifiedNow=true;
-const a=agrById(t.agrId);
-logActivity('system','verify','Finality verified · '+(TXTYPE[t.type]?TXTYPE[t.type].l:t.type)+' '+short(t.txHash,10,6),a,t.txHash);
-toast('info','Finality verified',(TXTYPE[t.type]?TXTYPE[t.type].l:t.type)+' · '+short(t.txHash,10,6));snd('tick');
-if(a&&a.status==='settled'&&!a._announced){const all=txFor(a).filter(x=>x.network==='sepolia'&&x.status!=='replaced').every(x=>x.status==='verified');
-if(all){a._announced=true;a.revision++;pushTl(a,'system','verify','Settlement receipts finality-verified · Worker recorded settled at revision '+a.revision);toast('ok','Settlement verified',shortId(a)+' · '+usd(a.amount)+' test USDC released');snd('settle')}}}});
-if(changed){persist();
-if(S.view==='settlements'){const w=$('#setWrap');if(w)w.innerHTML=setRowsHTML()}
-else if(S.view==='dashboard'&&verifiedNow)render();
-if(S.view==='activity'&&verifiedNow){const w=$('#actListWrap');if(w)w.innerHTML=actListHTML()}
-if(S.drawer&&touched.has(S.drawer))renderDrawer();}},2000);
-setInterval(()=>{NETSVC.forEach(n=>{const arr=S.net.lat[n.k],last=arr[arr.length-1];arr.push(Math.round(clamp(last+(Math.random()*30-15),28,320)));if(arr.length>24)arr.shift()});
-if(Math.random()<0.3)S.net.d1+=1;updateNetUI();},5000);
-setInterval(()=>{S.net.block+=1;if(Math.random()<0.5)S.net.round+=1;updateNetUI()},12000);
-setInterval(()=>{if(!S.live)return;genLiveEvent();
-if(S.view==='activity'){const w=$('#actListWrap');if(w)w.innerHTML=actListHTML();setTimeout(()=>S.data.activity.forEach(x=>x.fresh=false),700);}},7000);}
-
 let liveBusy=false;
 const session=createSession({onDisconnect:reason=>{
-  S.wallet=null;S.data=buildSeed();S.drawer=null;S.sel.clear();closeModal();render();toast('info',reason,'Showing read-only demonstration records');
+  S.wallet=null;S.data=S.demo?buildSeed():emptyData();S.view=S.demo?'dashboard':'welcome';S.drawer=null;S.sel.clear();closeModal();render();toast('info',reason,'Your Worker records remain saved.');
 }});
+const workflows=createWorkflows({open:openModal,close:closeModal,request:(path,body)=>session.request(path,body),refresh:refreshLive,wallet:()=>S.wallet?.address,notify:toast,saved:id=>{if(id&&agrById(id)){S.drawer=id;S.role=['payer','fulfiller','oracle'].find(r=>agrById(id).raw[r]===S.wallet?.address)||S.role;S.tab='overview';renderDrawer();updateLock();}}});
+async function previewEvidence(id){const e=evById(id);if(!e)return;try{if(e.content==null){let blob;if(e.visibility==='private'){blob=await session.evidenceFile(e.agrId,e.id);}else{const url=new URL(e.url);if(!['raw.githubusercontent.com','api.github.com'].includes(url.hostname))throw new Error('Open the source link to inspect this artifact.');const response=await fetch(url,{signal:AbortSignal.timeout(15000)});if(!response.ok)throw new Error('The evidence source is unavailable.');blob=await response.blob();}if(blob.size>262144)throw new Error('The evidence exceeds the preview size limit.');const bytes=await blob.arrayBuffer();const hash='0x'+[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(x=>x.toString(16).padStart(2,'0')).join('');if(!e.contentHash||hash.toLowerCase()!==e.contentHash.toLowerCase())throw new Error('The downloaded bytes do not match the recorded evidence hash.');e.blob=blob;e.content=await blob.text();e.mediaSize=blob.size;}openModal({type:'preview',eid:id});}catch(error){toast('err','Evidence preview unavailable',error.message);}}
 function walletBody(){return '<div class="wstage cur"><span class="spin"></span> Confirm the one-time sign-in challenge in your wallet.</div>';}
 async function disconnectLiveWallet(){session.disconnect();await disconnectWallet().catch(e=>toast('warn','Transport disconnect failed',e.message));}
 async function connectViaAppKit(){
@@ -1407,7 +1194,7 @@ async function connectViaAppKit(){
     const identity=await session.connect(selected.provider);
     authenticated=true;
     S.wallet={provider:selected.name,address:identity.wallet};
-    closeModal();S.data={agreements:[],evidence:[],settlements:[],activity:[]};S.drawer=null;render();
+    closeModal();S.demo=false;S.view='dashboard';history.replaceState(null,'',location.pathname);S.data=emptyData();S.drawer=null;render();
     await refreshLive();toast('ok','Wallet authenticated',short(identity.wallet));snd('ok');
   }catch(e){
     if(!authenticated){session.disconnect('Sign-in was not completed.');await disconnectWallet().catch(()=>{});}
@@ -1420,16 +1207,24 @@ async function refreshLive(){
   const list=await session.request('agreements');
   const bundles=await Promise.all(list.map(a=>session.request('agreements/'+a.id)));
   if(S.wallet?.address!==owner)return;
-  S.data=projectRecords(bundles,PARTIES);render();
+  S.data=projectRecords(bundles,PARTIES);const archived=new Set(S.archives[owner]||[]);S.data.agreements.forEach(a=>a.archived=archived.has(a.id));render();
 }
 function actionsFor(a,role){
   if(!a.live)return ['settled','refunded'].includes(a.status)?[{act:'export',label:'Export record',icon:'dl',cls:'btn-ghost',wallet:false}]:[];
   const owner=session.identity?.wallet,r=a.raw,acts=[];
   const add=(act,label,icon='wallet')=>acts.push({act,label,icon,cls:'btn-pri',wallet:true});
+  if(role&&r[role]!==owner)return acts;
   const payer=owner===r.payer,fulfiller=owner===r.fulfiller,oracle=owner===r.oracle;
   const pay=(step,label)=>{if(!a.jobs.some(j=>j.kind==='payment:'+step&&!j.receipt?.reverted))add('pay:'+step,label)};
+  if(payer&&['draft','proposed','declined'].includes(r.state))add('form:draft','Revise terms','edit');
+  if(oracle&&a.jobs.some(j=>j.kind==='assessment'&&j.status==='blocked'&&!j.tx_hash))add('recover-assessment','Recover assessment hash','refresh');
   if(payer&&r.state==='draft')add('sign:propose','Sign and propose','check');
-  if(fulfiller&&r.state==='proposed')add('sign:accept','Accept & sign','check');
+  if(fulfiller&&r.state==='proposed'){add('sign:accept','Accept & sign','check');add('decline','Decline proposal','x');}
+  if(fulfiller&&r.state==='funded')add('form:fulfil','Submit fulfilment','send');
+  if((payer||fulfiller)&&['fulfilment_pending','under_review'].includes(r.state))add('form:evidence','Submit evidence','plus');
+  if(payer&&r.state==='under_review')add('form:dispute','Open dispute','alert');
+  if(fulfiller&&r.state==='disputed')add('form:respond','Respond to dispute','send');
+  if(oracle&&r.state==='manual_review'&&r.decision?.outcome==='INDETERMINATE')add('retry-adjudication','Retry structured adjudication','refresh');
   if(payer&&r.state==='accepted')pay('approve','Approve test USDC');
   if(payer&&r.state==='token_approved')pay('fund','Fund escrow');
   if(fulfiller&&r.state==='fulfilment_pending')pay('fulfilment','Attest fulfilment');
@@ -1440,15 +1235,18 @@ function actionsFor(a,role){
   if(oracle&&r.state==='refund_claimed')pay('authorise-refund','Authorize refund');
   if(payer&&r.state==='refund_authorised')pay('refund-on-rejection','Execute refund');
   if(payer&&Date.now()>=Date.parse(r.version.terms.expiry)&&r.escrow&&!r.settlement)pay('refund','Reclaim expired escrow');
-  for(const j of a.jobs){if(j.kind.startsWith('payment:')&&!j.tx_hash&&!j.receipt?.reverted){let intent;try{intent=typeof j.intent==='string'?JSON.parse(j.intent):j.intent}catch{}if(intent?.from===owner)add('recover:'+j.id,'Recover transaction hash','refresh')}}
+  for(const j of a.jobs){if(j.kind.startsWith('payment:')&&!j.tx_hash&&!j.receipt?.reverted){if(j.signer===owner)add('recover:'+j.id,'Recover transaction hash','refresh')}}
   add('poll','Refresh verified status','refresh');
   return acts;
 }
 async function performLive(a,act){
   if(liveBusy)return;liveBusy=true;
   try{
-    if(act.startsWith('sign:'))await session.signedAction(a.id,act.slice(5));
+    if(act==='decline')await session.request('agreements/'+a.id+'/decline',{});
+    else if(act==='retry-adjudication')await session.request('agreements/'+a.id+'/retry-adjudication',{previousDecisionTxHash:a.raw.decision.txHash});
+    else if(act.startsWith('sign:'))await session.signedAction(a.id,act.slice(5));
     else if(act.startsWith('pay:')){const hash=await session.payment(a.id,act.slice(4));toast('info','Transaction submitted',short(hash)+' · awaiting Worker verification');}
+    else if(act==='recover-assessment'){const hash=prompt('Studio-dev transaction hash from the authorized signer history');if(!hash)return;if(!/^0x[0-9a-f]{64}$/i.test(hash))throw new Error('Enter a valid transaction hash.');await session.request('agreements/'+a.id+'/resume-assessment',{hash});}
     else if(act==='poll')await session.request('agreements/'+a.id+'/poll',{});
     else if(act.startsWith('recover:')){
       const id=act.slice(8),hash=sessionStorage.getItem('arkhai.tx.'+id)||prompt('Transaction hash from this reservation in your wallet history');
@@ -1462,6 +1260,8 @@ async function performLive(a,act){
 async function liveAction(a,act){
   if(!a.live||!S.wallet){toast('info','Read-only demonstration','Connect your wallet to load and act on your persisted agreements.');return;}
   if(!actionsFor(a,S.role).some(x=>x.act===act))return;
+  if(act.startsWith('form:')){workflows.open(act.slice(5),a);return;}
+  if(act==='retry-adjudication'){openConfirm('Retry structured adjudication','Submit a new structured review of the same frozen evidence? This retains the prior indeterminate decision and does not authorize payment.','Request review','btn-pri',()=>void performLive(a,act));return;}
   if(act.startsWith('pay:'))openQuote('Worker transaction reservation',[
     ['Agreement',shortId(a)],['Action',act.slice(4)],['Network','Ethereum Sepolia'],
     ['Verification','Exact Worker quote; status pending until receipt verification']
@@ -1473,10 +1273,8 @@ function startTickers(){setInterval(()=>{
 },15000);}
 async function boot(){
 loadState();document.documentElement.dataset.theme=S.theme;render();startTickers();
-if(session.hasSavedSession){liveBusy=true;try{const saved=await restoreWallet();const identity=saved?await session.restore(saved.provider):null;if(identity){S.wallet={provider:saved.name,address:identity.wallet};S.data={agreements:[],evidence:[],settlements:[],activity:[]};render();await refreshLive();}}catch(e){toast("warn","Could not restore wallet",e.message);}finally{liveBusy=false;}}
-const live=null;
-if(live){S.data=live;render();toast('ok','Connected to Worker','Live agreement journal loaded from '+API.base+'/console');}
-setTimeout(()=>{if(!S.wallet&&!S._welcomed){S._welcomed=true;toast('info','Observer mode','Browse every record freely. Connect a wallet to sign, fund and settle.')}},1200);
+if(session.hasSavedSession&&!S.demo){liveBusy=true;try{const saved=await restoreWallet();const identity=saved?await session.restore(saved.provider):null;if(identity){S.wallet={provider:saved.name,address:identity.wallet};S.demo=false;S.view='dashboard';history.replaceState(null,'',location.pathname);S.data=emptyData();render();await refreshLive();}}catch(e){toast("warn","Could not restore wallet",e.message);}finally{liveBusy=false;}}
+
 }
 boot();
 </script>

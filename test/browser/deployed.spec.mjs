@@ -2,8 +2,8 @@ import { test, expect } from '@playwright/test';
 test.use({ reducedMotion: 'reduce' });
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/console', route => route.fulfill({status: 503, contentType:'application/json', body:'{}'}));
-  await page.goto('/');
-  await page.waitForTimeout(9000);
+  await page.goto('/?demo=1');
+  await expect(page.locator('.demo-note')).toBeVisible();
 });
 test('complete replacement renders and navigates every section', async ({ page }) => {
   await expect(page.locator('.hero')).toBeVisible();

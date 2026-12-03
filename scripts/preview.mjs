@@ -8,6 +8,8 @@ const assets = new Map([
   ['/wallet.mjs', ['wallet.mjs', 'text/javascript']],
   ['/session.mjs', ['session.mjs', 'text/javascript']],
   ['/records.mjs', ['records.mjs', 'text/javascript']],
+  ['/workflows.mjs', ['workflows.mjs', 'text/javascript']],
+  ['/reference-case.mjs', ['reference-case.mjs', 'text/javascript']],
   ['/connector.mjs', ['connector.mjs', 'text/javascript']],
   ['/icon.svg', ['icon.svg', 'image/svg+xml']],
   ['/evidence/idempotency-check.json', ['evidence/idempotency-check.json', 'application/json']],
