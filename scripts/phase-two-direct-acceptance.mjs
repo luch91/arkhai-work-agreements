@@ -232,13 +232,14 @@ if (agreement.state === 'under_review') {
   if (!agreement.evidence.some(item => item.reference === reference)) await api(`${path}/evidence`, 'fulfiller', evidence, 'evidence');
   if (reviewDispute && runId) {
     const report = JSON.parse(new TextDecoder().decode(sourceBytes));
-    assert(/^[a-f0-9]{40}$/.test(report.sourceCommit ?? ''), 'The retained report must bind a full implementation commit.');
+    const implementationCommit = report.deployedSourceCommit ?? report.sourceCommit;
+    assert(/^[a-f0-9]{40}$/.test(implementationCommit ?? ''), 'The retained report must bind a full implementation commit.');
     for (const [label, item] of (hosted ? [
       ['d1-audit', { type: 'source', repository: evidence.repository, commitSha: pin, path: `evidence/reference-orders/${runId}-d1-audit.json` }],
-      ['implementation', { type: 'source', repository: evidence.repository, commitSha: report.sourceCommit, path: 'reference-orders/worker.mjs' }],
+      ['implementation', { type: 'source', repository: evidence.repository, commitSha: implementationCommit, path: 'reference-orders/worker.mjs' }],
     ] : [
       ['review', { type: 'source', repository: evidence.repository, commitSha: pin, path: 'app/public/evidence/review-and-ci.json' }],
-      ['implementation', { type: 'source', repository: evidence.repository, commitSha: report.sourceCommit, path: 'fixtures/order-service/deficient-orders.mjs' }],
+      ['implementation', { type: 'source', repository: evidence.repository, commitSha: implementationCommit, path: 'fixtures/order-service/deficient-orders.mjs' }],
     ])) {
       const itemReference = `https://raw.githubusercontent.com/${item.repository}/${item.commitSha}/${item.path}`;
       const snapshot = await current();

@@ -39,7 +39,7 @@ The [Studio-dev compatibility report](docs/studio-next-compatibility.md) records
 
 See [lifecycle verification](docs/lifecycle-verification.md) for the deficient-fix adjudication and the fresh Sepolia operator flow.
 
-The later [hosted order adjudication](docs/hosted-order-adjudication.md) uses a deployed reference order API, a successful GitHub Actions probe, an independent D1 count and a new finalized GenLayer decision. It is adjudication-only with synthetic escrow identifiers; it does not claim a payment or behavior of an unrelated production orders API.
+The [hosted order adjudication](docs/hosted-order-adjudication.md) uses a deployed reference order API, a GitHub Actions concurrency probe, an independent D1 count and finalized GenLayer decisions. The later signed testnet case funded 1 test USDC and settled it after Counsel approved the disputed work. The earlier adjudication-only case remains separate and had no payment. Neither case claims behavior of an unrelated production orders API.
 
 The [requirements traceability matrix](docs/requirements-traceability.md) maps every applicable handover requirement to source, automated, deployed and live-chain evidence. It also distinguishes fixture coverage from live financial execution and records the remaining gates; the project is not declared demo-ready while those gates remain.
 
