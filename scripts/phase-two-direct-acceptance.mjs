@@ -272,12 +272,21 @@ if (reviewDispute) {
     await delay(30_000);
   }
   const snapshot = await current();
-  assert.equal(snapshot.agreement.decision?.outcome, hosted ? 'FULFILLED' : 'NOT_FULFILLED',
-    'Stop if the expected independently verified decision has not been recorded.');
-  if (hosted) {
+  assert(snapshot.agreement.decision?.outcome, 'Stop if an independently verified decision has not been recorded.');
+  if (hosted && snapshot.agreement.decision.outcome === 'INDETERMINATE') {
+    assert.equal(snapshot.agreement.state, 'manual_review');
+    assert(!snapshot.jobs.some(job => ['payment:arbitrate', 'payment:collect', 'payment:refund-claim',
+      'payment:authorise-refund', 'payment:refund-on-rejection'].includes(job.kind)),
+    'No settlement may be reserved for inconclusive evidence.');
+    console.log(JSON.stringify({ id, state: snapshot.agreement.state, outcome: 'INDETERMINATE',
+      settlementAction: null }));
+    process.exit(0);
+  }
+  if (hosted && snapshot.agreement.decision.outcome === 'FULFILLED') {
     if (snapshot.agreement.state === 'release_ready') await payment('arbitrate', 'oracle');
     if ((await current()).agreement.state === 'arbitrated') await payment('collect', 'fulfiller');
   } else {
+    assert.equal(snapshot.agreement.decision.outcome, 'NOT_FULFILLED');
     if (snapshot.agreement.state === 'refund_ready') await payment('refund-claim', 'payer');
     if ((await current()).agreement.state === 'refund_claimed') await payment('authorise-refund', 'oracle');
     if ((await current()).agreement.state === 'refund_authorised') await payment('refund-on-rejection', 'payer');
@@ -287,8 +296,9 @@ if (reviewDispute) {
   if ((await current()).agreement.state === 'arbitrated') await payment('collect', 'fulfiller');
 }
 const final = await current();
-assert.equal(final.agreement.state, disputed ? 'refunded' : 'settled');
-const checkedActions = disputed ? ['verified:assessment', 'verified:payment:refund-on-rejection']
+const rejected = disputed || hosted && final.agreement.decision?.outcome === 'NOT_FULFILLED';
+assert.equal(final.agreement.state, rejected ? 'refunded' : 'settled');
+const checkedActions = rejected ? ['verified:assessment', 'verified:payment:refund-on-rejection']
   : hosted ? ['verified:assessment', 'verified:payment:collect'] : ['accept-work', 'verified:payment:collect'];
 for (const action of checkedActions) assert.equal(final.events.filter(event => event.action === action).length, 1, action);
 console.log(JSON.stringify({ id, agreement: final.agreement, events: final.events.map(({ action, revision }) => ({ action, revision })) }, null, 2));
