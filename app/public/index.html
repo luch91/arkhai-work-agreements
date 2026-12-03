@@ -20,7 +20,7 @@ backend seam: API.base defaults to /api which Pages already proxies to the Worke
 GET and PUT /api/console returning {agreements,evidence,settlements,activity}. until then the
 embedded seed drives the console so the file is always runnable. no em dashes. no build step.
 -->
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -628,10 +628,10 @@ return {v:1,agreements:A,evidence:E,settlements:T,activity};
 }
 const LS='thesmia-console-v1';
 const BUILTIN_SV=[{id:'all',name:'All active',f:{}},{id:'mine',name:'Needs my action',f:{}},{id:'disputes',name:'In dispute',f:{st:['disputed','adjudicating','manual_review']}},{id:'final',name:'Finalised',f:{st:['settled','refunded']}},{id:'high',name:'≥ 1.00 tUSDC',f:{min:1}}];
-const S={view:'dashboard',role:'payer',wallet:null,data:null,theme:'dark',f:{q:'',st:[],party:'all',min:0,archived:false},sort:{key:'updated',dir:-1},sv:'all',savedViews:[],sel:new Set(),drawer:null,tab:'overview',modal:null,pal:{open:false,q:'',idx:0,items:[]},evF:{q:'',kind:'all',status:'all'},setF:{type:'all',net:'all',status:'all'},actF:{actor:'all',type:'all'},live:true,sound:true,runs:{},evVerify:{},chartOff:new Set(),net:{block:7214882,round:1204,d1:1284,lat:{worker:[],orders:[],sepolia:[],studio:[]}},_lastView:null,_welcomed:false,_drKey:null};
+const S={view:'dashboard',role:'payer',wallet:null,data:null,theme:'light',f:{q:'',st:[],party:'all',min:0,archived:false},sort:{key:'updated',dir:-1},sv:'all',savedViews:[],sel:new Set(),drawer:null,tab:'overview',modal:null,pal:{open:false,q:'',idx:0,items:[]},evF:{q:'',kind:'all',status:'all'},setF:{type:'all',net:'all',status:'all'},actF:{actor:'all',type:'all'},live:true,sound:true,runs:{},evVerify:{},chartOff:new Set(),net:{block:7214882,round:1204,d1:1284,lat:{worker:[],orders:[],sepolia:[],studio:[]}},_lastView:null,_welcomed:false,_drKey:null};
 const mirror=debounce(()=>{API.save(S.data)},600);
 function persist(){try{localStorage.setItem(LS,JSON.stringify({v:1,data:S.data,savedViews:S.savedViews,sound:S.sound,theme:S.theme}))}catch(e){/*storage unavailable*/}mirror();}
-function loadState(){let ok=false;try{const raw=localStorage.getItem(LS);if(raw){const p=JSON.parse(raw);if(p&&p.v===1&&p.data&&Array.isArray(p.data.agreements)&&p.data.agreements.length){S.data=p.data;S.savedViews=p.savedViews||[];S.sound=p.sound!==false;S.theme=p.theme==='light'?'light':'dark';ok=true}}}catch(e){/*corrupt*/}
+function loadState(){let ok=false;try{const raw=localStorage.getItem(LS);if(raw){const p=JSON.parse(raw);if(p&&p.v===1&&p.data&&Array.isArray(p.data.agreements)&&p.data.agreements.length){S.data=p.data;S.savedViews=p.savedViews||[];S.sound=p.sound!==false;S.theme=p.theme==='dark'?'dark':'light';ok=true}}}catch(e){/*corrupt*/}
 if(!ok)S.data=buildSeed();
 const r=mulberry(2026);
 [['worker',64],['orders',48],['sepolia',120],['studio',210]].forEach(([k,base])=>{let v=base;S.net.lat[k]=Array.from({length:24},()=>{v=clamp(v+(r()*30-15),28,320);return Math.round(v)})});}

@@ -21,7 +21,7 @@ test('drawer, palette and theme work independently of legacy assets', async ({ p
   await expect(page.locator('#drBody .txrow').first()).toBeVisible();
   await page.keyboard.press('Escape');
   await page.locator('[data-action="theme"]').click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme','light');
+  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
   await page.locator('[data-action="pal-open"]').click();
   await expect(page.locator('#palRoot')).toHaveClass(/open/);
   await page.keyboard.press('Escape');
