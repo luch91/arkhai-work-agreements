@@ -1,0 +1,116 @@
+{
+  "scope": "Adjudication-only hosted reference API; synthetic escrow and fulfilment identifiers",
+  "transactionId": "0xf5a20f384a78224a457e1b416c4becb71ce169c302991dcc079b3b64112321cb",
+  "status": "FINALIZED",
+  "inputHash": "0x9162c9f29aae4d5ff3f3afa7aceee8da783227ccc5a7679c7be6ac4b9ac07075",
+  "snapshotHash": "0xa79a55813c00b1d664dfc7cb647df3f8433e20e79471573a75ff1eadd770bb81",
+  "sourceCommit": "087226dd048dd9f95b7bf52599ba784c6532aaa4",
+  "evidenceCommit": "04244d70f13590e529684b939707c2ae84e0a7b2",
+  "ciRun": "https://github.com/luch91/arkhai-work-agreements/actions/runs/47075345145",
+  "decision": {
+    "evidence_findings": [
+      {
+        "criterion": 1,
+        "evidence_references": [
+          "https://raw.githubusercontent.com/luch91/arkhai-work-agreements/04244d70f13590e529684b939707c2ae84e0a7b2/evidence/reference-orders/47075345145-probe.json",
+          "https://raw.githubusercontent.com/luch91/arkhai-work-agreements/04244d70f13590e529684b939707c2ae84e0a7b2/evidence/reference-orders/47075345145-d1-audit.json",
+          "https://raw.githubusercontent.com/luch91/arkhai-work-agreements/04244d70f13590e529684b939707c2ae84e0a7b2/reference-orders/worker.mjs"
+        ],
+        "finding": "In all five rounds, the two concurrently dispatched requests returned the same order ID, and the sequential retry returned that ID again. Hosted key inspection and the independent D1 audit each found exactly one order per tested key. The supplied worker implements conflict-safe insertion on idempotency_key followed by lookup of the existing order.",
+        "limitation": "The probe covers five request pairs; overlapping client request intervals do not establish overlapping server execution.",
+        "result": "met"
+      },
+      {
+        "criterion": 2,
+        "evidence_references": [
+          "https://raw.githubusercontent.com/luch91/arkhai-work-agreements/04244d70f13590e529684b939707c2ae84e0a7b2/evidence/reference-orders/47075345145-probe.json",
+          "https://raw.githubusercontent.com/luch91/arkhai-work-agreements/04244d70f13590e529684b939707c2ae84e0a7b2/evidence/reference-orders/47075345145-d1-audit.json"
+        ],
+        "finding": "The probe identifies the required hosted API URL and source commit 087226dd048dd9f95b7bf52599ba784c6532aaa4, records hosted responses and Cloudflare D1 environment metadata, and links the CI run. The separate D1 audit identifies the same target, commit and CI run and reports a direct orders-table count for each matching probe key in database thesmia-reference-orders.",
+        "limitation": "The supplied evidence consists of recorded probe and audit artifacts rather than a live deployment or database inspection during this validation.",
+        "result": "met"
+      }
+    ],
+    "input_hash": "0x9162c9f29aae4d5ff3f3afa7aceee8da783227ccc5a7679c7be6ac4b9ac07075",
+    "policy_version": "counsel-structured-2",
+    "reason": "The hosted probe returned one order ID per key across five simultaneous-request rounds, and the independent D1 audit confirmed exactly one persisted row for every tested key. The evidence identifies the required deployment and source commit.",
+    "verdict": "approve"
+  },
+  "mapped": {
+    "outcome": "FULFILLED",
+    "reason": "The hosted probe returned one order ID per key across five simultaneous-request rounds, and the independent D1 audit confirmed exactly one persisted row for every tested key. The evidence identifies the required deployment and source commit.",
+    "findings": [
+      {
+        "criterion": 1,
+        "result": "met",
+        "finding": "In all five rounds, the two concurrently dispatched requests returned the same order ID, and the sequential retry returned that ID again. Hosted key inspection and the independent D1 audit each found exactly one order per tested key. The supplied worker implements conflict-safe insertion on idempotency_key followed by lookup of the existing order.",
+        "limitation": "The probe covers five request pairs; overlapping client request intervals do not establish overlapping server execution.",
+        "evidence": [
+          {
+            "id": "47075345145-probe.json",
+            "reference": "https://raw.githubusercontent.com/luch91/arkhai-work-agreements/04244d70f13590e529684b939707c2ae84e0a7b2/evidence/reference-orders/47075345145-probe.json",
+            "mediaType": "application/json",
+            "contentHash": "0x82af7446f066d228e1b08c4d0f002a4a8ec16fb827f227c75ac020981c5168ab",
+            "submittedBy": "agent-fulfiller",
+            "submittedAt": "2026-12-03T09:22:37.666Z",
+            "source": "Public commit-pinned hosted order evidence",
+            "commitSha": "04244d70f13590e529684b939707c2ae84e0a7b2",
+            "verificationStatus": "verified"
+          },
+          {
+            "id": "47075345145-d1-audit.json",
+            "reference": "https://raw.githubusercontent.com/luch91/arkhai-work-agreements/04244d70f13590e529684b939707c2ae84e0a7b2/evidence/reference-orders/47075345145-d1-audit.json",
+            "mediaType": "application/json",
+            "contentHash": "0x5bac987912c0a44b2c106136fde6bfee7569a7ee4fce0c8ed2e2d18a032b89ef",
+            "submittedBy": "agent-payer",
+            "submittedAt": "2026-12-03T09:25:38.530Z",
+            "source": "Public commit-pinned hosted order evidence",
+            "commitSha": "04244d70f13590e529684b939707c2ae84e0a7b2",
+            "verificationStatus": "verified"
+          },
+          {
+            "id": "worker.mjs",
+            "reference": "https://raw.githubusercontent.com/luch91/arkhai-work-agreements/04244d70f13590e529684b939707c2ae84e0a7b2/reference-orders/worker.mjs",
+            "mediaType": "text/javascript",
+            "contentHash": "0x261938da36634e863ee8a59511041edc5a2394ed1effd14754ff6fca048cbf73",
+            "submittedBy": "agent-payer",
+            "submittedAt": "2026-12-03T09:25:38.530Z",
+            "source": "Public commit-pinned hosted order evidence",
+            "commitSha": "04244d70f13590e529684b939707c2ae84e0a7b2",
+            "verificationStatus": "verified"
+          }
+        ]
+      },
+      {
+        "criterion": 2,
+        "result": "met",
+        "finding": "The probe identifies the required hosted API URL and source commit 087226dd048dd9f95b7bf52599ba784c6532aaa4, records hosted responses and Cloudflare D1 environment metadata, and links the CI run. The separate D1 audit identifies the same target, commit and CI run and reports a direct orders-table count for each matching probe key in database thesmia-reference-orders.",
+        "limitation": "The supplied evidence consists of recorded probe and audit artifacts rather than a live deployment or database inspection during this validation.",
+        "evidence": [
+          {
+            "id": "47075345145-probe.json",
+            "reference": "https://raw.githubusercontent.com/luch91/arkhai-work-agreements/04244d70f13590e529684b939707c2ae84e0a7b2/evidence/reference-orders/47075345145-probe.json",
+            "mediaType": "application/json",
+            "contentHash": "0x82af7446f066d228e1b08c4d0f002a4a8ec16fb827f227c75ac020981c5168ab",
+            "submittedBy": "agent-fulfiller",
+            "submittedAt": "2026-12-03T09:22:37.666Z",
+            "source": "Public commit-pinned hosted order evidence",
+            "commitSha": "04244d70f13590e529684b939707c2ae84e0a7b2",
+            "verificationStatus": "verified"
+          },
+          {
+            "id": "47075345145-d1-audit.json",
+            "reference": "https://raw.githubusercontent.com/luch91/arkhai-work-agreements/04244d70f13590e529684b939707c2ae84e0a7b2/evidence/reference-orders/47075345145-d1-audit.json",
+            "mediaType": "application/json",
+            "contentHash": "0x5bac987912c0a44b2c106136fde6bfee7569a7ee4fce0c8ed2e2d18a032b89ef",
+            "submittedBy": "agent-payer",
+            "submittedAt": "2026-12-03T09:25:38.530Z",
+            "source": "Public commit-pinned hosted order evidence",
+            "commitSha": "04244d70f13590e529684b939707c2ae84e0a7b2",
+            "verificationStatus": "verified"
+          }
+        ]
+      }
+    ]
+  }
+}

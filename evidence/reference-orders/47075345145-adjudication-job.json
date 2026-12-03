@@ -1,0 +1,59 @@
+{
+  "id": "hosted-order-9162c9f29aae4d5ff3f3afa7",
+  "scope": "Adjudication-only hosted reference API; synthetic escrow and fulfilment identifiers",
+  "sourceCommit": "087226dd048dd9f95b7bf52599ba784c6532aaa4",
+  "evidenceCommit": "04244d70f13590e529684b939707c2ae84e0a7b2",
+  "ciRun": "https://github.com/luch91/arkhai-work-agreements/actions/runs/47075345145",
+  "criteria": [
+    "For the deployed reference orders API, simultaneous requests with the same idempotency key and payload must return one order ID and leave exactly one persisted order.",
+    "The submitted evidence must identify the tested deployment and demonstrate that the result came from the hosted API and its authoritative D1 store rather than a local SQLite fixture."
+  ],
+  "opening": {
+    "canonical": "{\"schemaVersion\":1,\"agreementId\":\"hosted-order-47075345145\",\"agreementVersion\":1,\"termsHash\":\"0x446b6ab9a933dc0a99645671e726c48aee6cc509e2d5c890bfe2cce269e8b969\",\"escrowUid\":\"0x9a93ac8d7fc092f7b3b7c75a5567cd75a6de4bede93409d7fa09c7d9e4513fc7\",\"fulfilmentUid\":\"0x131d8ae0933071e912d0ddf7add1bf3c21c88eeeb388ba66ae57c57670484247\",\"fulfilmentHash\":\"0x6f37acd2ebac8c65f9f8a1468c847a94dee838348f39c497ce2b5f5c523bdae4\",\"disputeId\":\"hosted-order-47075345145\",\"objection\":\"Agent A: Simultaneous client dispatch alone does not prove server execution overlapped. Judge whether the hosted responses, source constraint and independent D1 row counts satisfy the exact agreement.\",\"openedAt\":\"2026-12-03T09:22:37.666Z\",\"evidenceHash\":\"0x057df5460b2b97c2595353554c71e8a47893ad430aab0fa4c5f70132ba348243\"}",
+    "hash": "0x7beb6c110975cbfc6574f39c2c1cbb977ea3bb6bad62fbecc776bb50a1e8c07c"
+  },
+  "snapshot": {
+    "canonical": "{\"schemaVersion\":2,\"agreementId\":\"hosted-order-47075345145\",\"agreementVersion\":1,\"termsHash\":\"0x446b6ab9a933dc0a99645671e726c48aee6cc509e2d5c890bfe2cce269e8b969\",\"escrowUid\":\"0x9a93ac8d7fc092f7b3b7c75a5567cd75a6de4bede93409d7fa09c7d9e4513fc7\",\"fulfilmentUid\":\"0x131d8ae0933071e912d0ddf7add1bf3c21c88eeeb388ba66ae57c57670484247\",\"fulfilmentHash\":\"0x6f37acd2ebac8c65f9f8a1468c847a94dee838348f39c497ce2b5f5c523bdae4\",\"disputeId\":\"hosted-order-47075345145\",\"objection\":\"Agent A: Simultaneous client dispatch alone does not prove server execution overlapped. Judge whether the hosted responses, source constraint and independent D1 row counts satisfy the exact agreement.\",\"openingHash\":\"0x7beb6c110975cbfc6574f39c2c1cbb977ea3bb6bad62fbecc776bb50a1e8c07c\",\"response\":\"Agent B: The same deployed source commit was checked by CI; each tested key returned one ID and the authoritative D1 query found one row. The report states the timing limitation.\",\"evidence\":[{\"id\":\"47075345145-d1-audit.json\",\"reference\":\"https://raw.githubusercontent.com/luch91/arkhai-work-agreements/04244d70f13590e529684b939707c2ae84e0a7b2/evidence/reference-orders/47075345145-d1-audit.json\",\"mediaType\":\"application/json\",\"contentHash\":\"0x5bac987912c0a44b2c106136fde6bfee7569a7ee4fce0c8ed2e2d18a032b89ef\",\"submittedBy\":\"agent-payer\",\"submittedAt\":\"2026-12-03T09:25:38.530Z\",\"source\":\"Public commit-pinned hosted order evidence\",\"commitSha\":\"04244d70f13590e529684b939707c2ae84e0a7b2\",\"verificationStatus\":\"verified\"},{\"id\":\"47075345145-probe.json\",\"reference\":\"https://raw.githubusercontent.com/luch91/arkhai-work-agreements/04244d70f13590e529684b939707c2ae84e0a7b2/evidence/reference-orders/47075345145-probe.json\",\"mediaType\":\"application/json\",\"contentHash\":\"0x82af7446f066d228e1b08c4d0f002a4a8ec16fb827f227c75ac020981c5168ab\",\"submittedBy\":\"agent-fulfiller\",\"submittedAt\":\"2026-12-03T09:22:37.666Z\",\"source\":\"Public commit-pinned hosted order evidence\",\"commitSha\":\"04244d70f13590e529684b939707c2ae84e0a7b2\",\"verificationStatus\":\"verified\"},{\"id\":\"worker.mjs\",\"reference\":\"https://raw.githubusercontent.com/luch91/arkhai-work-agreements/04244d70f13590e529684b939707c2ae84e0a7b2/reference-orders/worker.mjs\",\"mediaType\":\"text/javascript\",\"contentHash\":\"0x261938da36634e863ee8a59511041edc5a2394ed1effd14754ff6fca048cbf73\",\"submittedBy\":\"agent-payer\",\"submittedAt\":\"2026-12-03T09:25:38.530Z\",\"source\":\"Public commit-pinned hosted order evidence\",\"commitSha\":\"04244d70f13590e529684b939707c2ae84e0a7b2\",\"verificationStatus\":\"verified\"}]}",
+    "hash": "0xa79a55813c00b1d664dfc7cb647df3f8433e20e79471573a75ff1eadd770bb81"
+  },
+  "canonicalInput": "{\"chainId\":11155111,\"escrowUid\":\"0x9a93ac8d7fc092f7b3b7c75a5567cd75a6de4bede93409d7fa09c7d9e4513fc7\",\"fulfillmentUid\":\"0x131d8ae0933071e912d0ddf7add1bf3c21c88eeeb388ba66ae57c57670484247\",\"demand\":\"{\\\"agreementId\\\":\\\"hosted-order-47075345145\\\",\\\"version\\\":1,\\\"termsHash\\\":\\\"0x446b6ab9a933dc0a99645671e726c48aee6cc509e2d5c890bfe2cce269e8b969\\\",\\\"terms\\\":\\\"{\\\\\\\"agreementId\\\\\\\":\\\\\\\"hosted-order-47075345145\\\\\\\",\\\\\\\"version\\\\\\\":1,\\\\\\\"service\\\\\\\":\\\\\\\"https://thesmia-reference-orders.judithorluchee.workers.dev\\\\\\\",\\\\\\\"deployedSourceCommit\\\\\\\":\\\\\\\"087226dd048dd9f95b7bf52599ba784c6532aaa4\\\\\\\",\\\\\\\"criteria\\\\\\\":[\\\\\\\"For the deployed reference orders API, simultaneous requests with the same idempotency key and payload must return one order ID and leave exactly one persisted order.\\\\\\\",\\\\\\\"The submitted evidence must identify the tested deployment and demonstrate that the result came from the hosted API and its authoritative D1 store rather than a local SQLite fixture.\\\\\\\"]}\\\"}\",\"fulfillment\":\"{\\\"disputeId\\\":\\\"hosted-order-47075345145\\\",\\\"snapshotHash\\\":\\\"0xa79a55813c00b1d664dfc7cb647df3f8433e20e79471573a75ff1eadd770bb81\\\",\\\"fulfilmentHash\\\":\\\"0x6f37acd2ebac8c65f9f8a1468c847a94dee838348f39c497ce2b5f5c523bdae4\\\",\\\"fulfilment\\\":\\\"{\\\\\\\"statement\\\\\\\":\\\\\\\"Agent B: The hosted same-key retry probe passed all rounds, and direct D1 inspection found one row per key. I claim the listed criteria are met.\\\\\\\",\\\\\\\"ciRun\\\\\\\":\\\\\\\"https://github.com/luch91/arkhai-work-agreements/actions/runs/47075345145\\\\\\\",\\\\\\\"deployedSourceCommit\\\\\\\":\\\\\\\"087226dd048dd9f95b7bf52599ba784c6532aaa4\\\\\\\"}\\\",\\\"objection\\\":\\\"Agent A: Simultaneous client dispatch alone does not prove server execution overlapped. Judge whether the hosted responses, source constraint and independent D1 row counts satisfy the exact agreement.\\\",\\\"response\\\":\\\"Agent B: The same deployed source commit was checked by CI; each tested key returned one ID and the authoritative D1 query found one row. The report states the timing limitation.\\\"}\",\"evidenceReferences\":[\"https://raw.githubusercontent.com/luch91/arkhai-work-agreements/04244d70f13590e529684b939707c2ae84e0a7b2/evidence/reference-orders/47075345145-probe.json\",\"https://raw.githubusercontent.com/luch91/arkhai-work-agreements/04244d70f13590e529684b939707c2ae84e0a7b2/evidence/reference-orders/47075345145-d1-audit.json\",\"https://raw.githubusercontent.com/luch91/arkhai-work-agreements/04244d70f13590e529684b939707c2ae84e0a7b2/reference-orders/worker.mjs\"],\"policyVersion\":\"counsel-structured-2\"}",
+  "inputHash": "0x9162c9f29aae4d5ff3f3afa7aceee8da783227ccc5a7679c7be6ac4b9ac07075",
+  "operation": {
+    "kind": "write",
+    "address": "0x128fE3C122B87aFa280C7E29618401AE17760a23",
+    "functionName": "evaluate",
+    "payableValue": "0",
+    "args": [
+      "0x9162c9f29aae4d5ff3f3afa7aceee8da783227ccc5a7679c7be6ac4b9ac07075",
+      11155111,
+      "0x9a93ac8d7fc092f7b3b7c75a5567cd75a6de4bede93409d7fa09c7d9e4513fc7",
+      "0x131d8ae0933071e912d0ddf7add1bf3c21c88eeeb388ba66ae57c57670484247",
+      "{\"agreementId\":\"hosted-order-47075345145\",\"version\":1,\"termsHash\":\"0x446b6ab9a933dc0a99645671e726c48aee6cc509e2d5c890bfe2cce269e8b969\",\"terms\":\"{\\\"agreementId\\\":\\\"hosted-order-47075345145\\\",\\\"version\\\":1,\\\"service\\\":\\\"https://thesmia-reference-orders.judithorluchee.workers.dev\\\",\\\"deployedSourceCommit\\\":\\\"087226dd048dd9f95b7bf52599ba784c6532aaa4\\\",\\\"criteria\\\":[\\\"For the deployed reference orders API, simultaneous requests with the same idempotency key and payload must return one order ID and leave exactly one persisted order.\\\",\\\"The submitted evidence must identify the tested deployment and demonstrate that the result came from the hosted API and its authoritative D1 store rather than a local SQLite fixture.\\\"]}\"}",
+      "{\"disputeId\":\"hosted-order-47075345145\",\"snapshotHash\":\"0xa79a55813c00b1d664dfc7cb647df3f8433e20e79471573a75ff1eadd770bb81\",\"fulfilmentHash\":\"0x6f37acd2ebac8c65f9f8a1468c847a94dee838348f39c497ce2b5f5c523bdae4\",\"fulfilment\":\"{\\\"statement\\\":\\\"Agent B: The hosted same-key retry probe passed all rounds, and direct D1 inspection found one row per key. I claim the listed criteria are met.\\\",\\\"ciRun\\\":\\\"https://github.com/luch91/arkhai-work-agreements/actions/runs/47075345145\\\",\\\"deployedSourceCommit\\\":\\\"087226dd048dd9f95b7bf52599ba784c6532aaa4\\\"}\",\"objection\":\"Agent A: Simultaneous client dispatch alone does not prove server execution overlapped. Judge whether the hosted responses, source constraint and independent D1 row counts satisfy the exact agreement.\",\"response\":\"Agent B: The same deployed source commit was checked by CI; each tested key returned one ID and the authoritative D1 query found one row. The report states the timing limitation.\"}",
+      "[\"https://raw.githubusercontent.com/luch91/arkhai-work-agreements/04244d70f13590e529684b939707c2ae84e0a7b2/evidence/reference-orders/47075345145-probe.json\",\"https://raw.githubusercontent.com/luch91/arkhai-work-agreements/04244d70f13590e529684b939707c2ae84e0a7b2/evidence/reference-orders/47075345145-d1-audit.json\",\"https://raw.githubusercontent.com/luch91/arkhai-work-agreements/04244d70f13590e529684b939707c2ae84e0a7b2/reference-orders/worker.mjs\"]",
+      "counsel-structured-2"
+    ]
+  },
+  "profile": {
+    "version": 1,
+    "network": "studio_devnet",
+    "measuredAt": "2026-11-21T00:00:21Z",
+    "chainId": 61997,
+    "deploy": {
+      "leaderTimeunitsAllocation": "125",
+      "validatorTimeunitsAllocation": "250",
+      "executionBudgetPerRound": "98414375000000",
+      "totalMessageFees": "0",
+      "rotationsPerRound": "3"
+    },
+    "methods": {
+      "evaluate": {
+        "leaderTimeunitsAllocation": "125",
+        "validatorTimeunitsAllocation": "250",
+        "executionBudgetPerRound": "100086562500000",
+        "totalMessageFees": "0",
+        "rotationsPerRound": "3"
+      }
+    }
+  }
+}
